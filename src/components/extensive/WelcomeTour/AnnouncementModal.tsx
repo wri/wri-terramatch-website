@@ -10,8 +10,8 @@ const BODY_LINK_CSS = {
 };
 
 export interface AnnouncementModalProps {
+  open: boolean;
   title: string;
-  /** Translated HTML string; it is sanitized before rendering. */
   body: string;
   primaryCtaLabel: string;
   primaryCtaHref: string;
@@ -23,6 +23,7 @@ export interface AnnouncementModalProps {
 }
 
 const AnnouncementModal: FC<AnnouncementModalProps> = ({
+  open,
   title,
   body,
   primaryCtaLabel,
@@ -36,20 +37,20 @@ const AnnouncementModal: FC<AnnouncementModalProps> = ({
   const sanitizedBody = useMemo(() => DOMPurify.sanitize(body, { ADD_ATTR: ["target"] }), [body]);
 
   const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) onSkip();
+    (isOpen: boolean) => {
+      if (!isOpen) onSkip();
     },
     [onSkip]
   );
 
   return (
     <ModalConfirmation
-      open
+      open={open}
       onOpenChange={handleOpenChange}
       title={title}
-      // contentLayout="custom"
+      size="large"
       content={
-        <Flex direction="column" gap={5}>
+        <Flex direction="column" gap={5} px={2}>
           <Text
             textStyle="400"
             color="neutral.900"
