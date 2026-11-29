@@ -51,5 +51,13 @@ export const usePolygonFilterFacetCounts = ({
     enabled: enabled && scope?.entityUuid != null && !debouncedFilters.showDeleted
   });
 
-  return data?.facetCounts;
+  // A new selection is a new request, so `data` is empty until it loads. Keep showing the last counts for the same
+  // entity meanwhile so the labels update in place instead of dropping their counts on every change.
+  const scopeKey = `${scope?.entityName}:${scope?.entityUuid}`;
+  const [previous, setPrevious] = useState<{ scopeKey: string; counts: PolygonFacetCounts }>();
+  useEffect(() => {
+    if (data?.facetCounts != null) setPrevious({ scopeKey, counts: data.facetCounts });
+  }, [data?.facetCounts, scopeKey]);
+
+  return data?.facetCounts ?? (previous?.scopeKey === scopeKey ? previous.counts : undefined);
 };
