@@ -2,8 +2,12 @@ import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { useRouter } from "next/router";
-import { FC, useMemo, useState } from "react";
+import { FC, useCallback, useMemo, useState } from "react";
 
+import {
+  useEntityIndexAnalytics,
+  useEntityIndexSearchTracking
+} from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import { getStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -50,6 +54,28 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const statusOptions = useMemo(() => getStatusOptions(t), [t]);
   const updateOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
+  const analytics = useEntityIndexAnalytics();
+  const { trackSearchQueryChanged } = useEntityIndexSearchTracking();
+
+  const applyFilters = useCallback(
+    (nextStatuses: string[], nextUpdates: string[]) => {
+      analytics?.trackFiltersChanged({
+        previous: { status: statuses, change_request_status: updates },
+        next: { status: nextStatuses, change_request_status: nextUpdates }
+      });
+      onApplyFilters(nextStatuses, nextUpdates);
+    },
+    [analytics, onApplyFilters, statuses, updates]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      onQueryChange(query);
+      trackSearchQueryChanged(query);
+    },
+    [onQueryChange, trackSearchQueryChanged]
+  );
+
   const activeFilterLabels = useMemo<SelectedFilter[]>(
     () => [
       ...(statuses.length === 0
@@ -58,7 +84,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Status"),
               label: statuses.map(status => statusOptions.find(option => option.value === status)?.title ?? status),
-              onRemove: () => onApplyFilters([], updates)
+              onRemove: () => applyFilters([], updates)
             }
           ]),
       ...(updates.length === 0
@@ -67,11 +93,11 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Updates"),
               label: updates.map(update => updateOptions.find(option => option.value === update)?.title ?? update),
-              onRemove: () => onApplyFilters(statuses, [])
+              onRemove: () => applyFilters(statuses, [])
             }
           ])
     ],
-    [onApplyFilters, statusOptions, statuses, t, updateOptions, updates]
+    [applyFilters, statusOptions, statuses, t, updateOptions, updates]
   );
 
   const addNurseryButton = {
@@ -112,12 +138,12 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         displayResults: "none",
         count: nurseryCount,
         label: nurseryCount === 1 ? t("Nursery") : t("Nurseries"),
-        onQueryChange
+        onQueryChange: handleQueryChange
       }}
       selectedFilters={activeFilterLabels}
       showClearFilters={activeFilterLabels.length > 0}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => onApplyFilters([], [])}
+      onClearFilters={() => applyFilters([], [])}
       button={embeddedInProject ? addNurseryButton : undefined}
     />
   );
@@ -165,7 +191,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         open={isFilterDrawerOpen}
         statuses={statuses}
         updates={updates}
-        onApplyFilters={onApplyFilters}
+        onApplyFilters={applyFilters}
         onOpenChange={setIsFilterDrawerOpen}
       />
     </>

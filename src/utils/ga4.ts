@@ -39,7 +39,12 @@ export type FormSectionEventName = "section_started" | "section_completed" | "se
 
 export type MetricsCardEventName = "metrics_card_viewed" | "metrics_card_cta_clicked" | "metrics_card_tooltip_engaged";
 
-export type MetricsCardEntityType = "project-report" | "site-report" | "nursery-report" | "financial-report";
+export type MetricsCardEntityType =
+  | "project"
+  | "project-report"
+  | "site-report"
+  | "nursery-report"
+  | "financial-report";
 
 export type ReportEventName =
   | "report_opened"

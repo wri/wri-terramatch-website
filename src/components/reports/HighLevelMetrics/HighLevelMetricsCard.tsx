@@ -13,7 +13,7 @@ type MetricsCardAnalyticsContextValue = {
   onTooltipEngaged: (metricLabel: string) => void;
 };
 
-const MetricsCardAnalyticsContext = createContext<MetricsCardAnalyticsContextValue | null>(null);
+export const MetricsCardAnalyticsContext = createContext<MetricsCardAnalyticsContextValue | null>(null);
 
 export const useMetricsCardAnalyticsContext = (): MetricsCardAnalyticsContextValue | null =>
   useContext(MetricsCardAnalyticsContext);

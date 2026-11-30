@@ -2,6 +2,7 @@ import { Box } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC } from "react";
 
+import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import { getThemedColor } from "@/lib/theme";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
@@ -12,6 +13,7 @@ import { isNurseryEditable } from "../nurseryIndexSubmit";
 
 const NurseryIndexEditButton: FC<{ nursery: NurseryIndexRow }> = ({ nursery }) => {
   const t = useT();
+  const analytics = useEntityIndexAnalytics();
   const { handleEdit, EditModals } = useGetEditEntityHandler({
     entityName: "nurseries",
     entityUUID: nursery.uuid,
@@ -30,7 +32,10 @@ const NurseryIndexEditButton: FC<{ nursery: NurseryIndexRow }> = ({ nursery }) =
         <ActionCell
           button={{
             children: t("Edit"),
-            onClick: () => handleEdit(),
+            onClick: () => {
+              analytics?.trackRowActionClicked({ actionType: "edit", entityType: "nursery", status: nursery.status });
+              handleEdit();
+            },
             leftIcon: (
               <EditIcon
                 css={{
