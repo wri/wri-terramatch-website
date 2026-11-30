@@ -18,6 +18,7 @@ import Toolbar from "@/redesignComponents/navigation/Toolbar/Toolbar";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
+import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
 
 import { ALL_PROJECTS_VIEW_VALUE, getReportsIndexUrl, withReportsIndexReturn } from "../reportIndex.utils";
 import { ReportPeriodOptions } from "../reportPeriodFilter";
@@ -57,6 +58,18 @@ type ReportsIndexHeaderProps = {
   showViewSelector?: boolean;
 };
 
+const joinSorted = (values: string[]) => [...values].sort().join(",");
+
+const toIndexFilterValues = (
+  filters: ReportFilterState,
+  format: ReturnType<typeof useDate>["format"]
+): IndexFilterValues => ({
+  report_type: joinSorted(filters.reportTypes),
+  status: joinSorted(filters.statuses),
+  updates: joinSorted(filters.updateStatuses),
+  due_date: formatReportPeriodLabel(filters, format) ?? ""
+});
+
 const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   activeTab,
   source,
@@ -81,7 +94,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const router = useRouter();
   const { format } = useDate();
   const { filters, setFilters } = useReportsContext();
-  const { trackFilterApplied, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
+  const { trackFiltersChanged, trackSearchQueryChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
 
@@ -93,11 +106,27 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const statusOptions = useMemo(() => getReportStatusOptions(t), [t]);
   const updateStatusOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
 
+  // Every filter change the user makes (drawer Apply, chip removal, Clear all) goes through here. The
+  // filters the page sets up itself call setFilters directly, so they aren't reported as filter usage.
   const updateActiveFilters = useCallback(
     (next: ReportFilterState) => {
+      trackFiltersChanged({
+        previous: toIndexFilterValues(selectedFilters, format),
+        next: toIndexFilterValues(entityProfile ? next : getFiltersForReportsTab(next, activeTab), format),
+        dateDimension:
+          getReportPeriodControl(activeTab, next.reportTypes) === "date-range" ? "disturbance_date" : "due_date"
+      });
       setFilters(next);
     },
-    [setFilters]
+    [activeTab, entityProfile, format, selectedFilters, setFilters, trackFiltersChanged]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      onQueryChange?.(query);
+      trackSearchQueryChanged(query, activeTab === "additional-reports" ? "project" : "profile_name");
+    },
+    [activeTab, onQueryChange, trackSearchQueryChanged]
   );
 
   useEffect(() => {
@@ -177,24 +206,6 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateActiveFilters,
     updateStatusOptions
   ]);
-
-  const applyFilters = useCallback(
-    (filters: ReportFilterState) => {
-      const hasDateFilter =
-        filters.dueDateFrom !== "" || filters.dueDateTo !== "" || filters.dueMonth !== "" || filters.dueYear !== "";
-      if (hasDateFilter) {
-        trackFilterApplied({
-          filterField: "due_date",
-          filterValue: formatReportPeriodLabel(filters, format) ?? "",
-          isDefaultFilter: false,
-          dateDimension:
-            getReportPeriodControl(activeTab, filters.reportTypes) === "date-range" ? "disturbance_date" : "due_date"
-        });
-      }
-      updateActiveFilters(filters);
-    },
-    [activeTab, format, trackFilterApplied, updateActiveFilters]
-  );
 
   const clearFilters = useCallback(() => {
     updateActiveFilters(EMPTY_REPORT_FILTERS);
@@ -303,7 +314,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
                   count: reportCount,
                   label: t("Reports"),
                   cacheKey: activeTab,
-                  onQueryChange
+                  onQueryChange: handleQueryChange
                 }
           }
           showSearchInput={showSearchInput}
@@ -333,7 +344,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         activeTab={activeTab}
         filters={selectedFilters}
         periodOptions={periodOptions}
-        onApplyFilters={applyFilters}
+        onApplyFilters={updateActiveFilters}
         onOpenChange={setIsFilterDrawerOpen}
         source={source}
         entityProfile={entityProfile}
