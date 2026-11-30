@@ -14,6 +14,7 @@ import CookieBanner from "@/components/extensive/CookieBanner/CookieBanner";
 import ModalRoot from "@/components/extensive/Modal/ModalRoot";
 import DashboardLayout from "@/components/generic/Layout/DashboardLayout";
 import * as environment from "@/constants/environment";
+import DesignSystemLocale from "@/context/designSystemLocale.provider";
 import EntityScopeFromRouter from "@/context/EntityScopeFromRouter";
 import FloatNotificationProvider from "@/context/floatNotification.provider";
 import { LoadingProvider } from "@/context/loaderAdmin.provider";
@@ -116,44 +117,46 @@ const _App = ({ Component, pageProps }: AppProps) => {
 
   return (
     <ChakraProvider value={system}>
-      <ToastProvider>
-        <WRIToast />
-        <WrappedReduxProvider>
-          <Bootstrap>
-            <LayoutShellProvider>
-              <LoadingProvider>
-                <NotificationProvider>
-                  <ModalProvider>
-                    <EntityScopeFromRouter>
-                      {isOnDashboards ? (
-                        <DashboardStack>
-                          <Component {...pageProps} />
-                        </DashboardStack>
-                      ) : isAdmin ? (
-                        <AdminStack>
-                          <Component {...pageProps} />
-                        </AdminStack>
-                      ) : isOnPolygonReview ? (
-                        <PolygonReviewStack>
-                          <Component {...pageProps} />
-                        </PolygonReviewStack>
-                      ) : isOnSite ? (
-                        <SiteStack>
-                          <Component {...pageProps} />
-                        </SiteStack>
-                      ) : (
-                        <PDStack>
-                          <Component {...pageProps} />
-                        </PDStack>
-                      )}
-                    </EntityScopeFromRouter>
-                  </ModalProvider>
-                </NotificationProvider>
-              </LoadingProvider>
-            </LayoutShellProvider>
-          </Bootstrap>
-        </WrappedReduxProvider>
-      </ToastProvider>
+      <DesignSystemLocale>
+        <ToastProvider>
+          <WRIToast />
+          <WrappedReduxProvider>
+            <Bootstrap>
+              <LayoutShellProvider>
+                <LoadingProvider>
+                  <NotificationProvider>
+                    <ModalProvider>
+                      <EntityScopeFromRouter>
+                        {isOnDashboards ? (
+                          <DashboardStack>
+                            <Component {...pageProps} />
+                          </DashboardStack>
+                        ) : isAdmin ? (
+                          <AdminStack>
+                            <Component {...pageProps} />
+                          </AdminStack>
+                        ) : isOnPolygonReview ? (
+                          <PolygonReviewStack>
+                            <Component {...pageProps} />
+                          </PolygonReviewStack>
+                        ) : isOnSite ? (
+                          <SiteStack>
+                            <Component {...pageProps} />
+                          </SiteStack>
+                        ) : (
+                          <PDStack>
+                            <Component {...pageProps} />
+                          </PDStack>
+                        )}
+                      </EntityScopeFromRouter>
+                    </ModalProvider>
+                  </NotificationProvider>
+                </LoadingProvider>
+              </LayoutShellProvider>
+            </Bootstrap>
+          </WrappedReduxProvider>
+        </ToastProvider>
+      </DesignSystemLocale>
     </ChakraProvider>
   );
 };
