@@ -29,7 +29,6 @@ export type PolygonToastId = (typeof POLYGON_TOAST_IDS)[keyof typeof POLYGON_TOA
 export type PolygonBackgroundToastId = `${PolygonToastId}-${string}`;
 
 export const showPolygonProgressToast = (
-  t: (key: string) => string,
   label: string,
   id: PolygonToastId | PolygonBackgroundToastId,
   caption?: string
@@ -38,10 +37,9 @@ export const showPolygonProgressToast = (
     label,
     caption,
     id,
-    type: "info",
+    type: "general",
     placement: POLYGON_TOAST_PLACEMENT,
     duration: POLYGON_PROGRESS_TOAST_DURATION_MS,
-    closableLabel: t("Close"),
     icon: createElement(LoadingIcon, {
       boxSize: 7,
       color: "primary.700",

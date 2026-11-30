@@ -513,7 +513,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return null;
       }
 
-      showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+      showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
 
       try {
         const createdPolygon = await saveNewSitePolygon({
@@ -580,7 +580,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return null;
       }
 
-      showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+      showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
 
       try {
         const previousPolygonUuid = geometryPolygonUuid !== "" ? geometryPolygonUuid : undefined;
@@ -757,7 +757,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    showPolygonProgressToast(t, toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
+    showPolygonProgressToast(toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
 
     try {
       const response = await loadAnrPlotGeometryGeoJson({ sitePolygonUuid });
@@ -861,7 +861,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
+    showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
 
     try {
       await downloadPolygonGeoJson(geometryPolygonUuid, polygon?.name ?? "polygon");
@@ -949,7 +949,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return;
       }
 
-      showPolygonProgressToast(t, getSubmittingProgressLabel(t, 1), POLYGON_TOAST_IDS.submitting);
+      showPolygonProgressToast(getSubmittingProgressLabel(t, 1), POLYGON_TOAST_IDS.submitting);
 
       const submitted = await submitPolygonWithData(polygon, comment);
       if (submitted) {

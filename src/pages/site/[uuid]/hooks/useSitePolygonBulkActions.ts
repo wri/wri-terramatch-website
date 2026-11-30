@@ -1046,7 +1046,6 @@ export const useSitePolygonBulkActions = ({
         });
       } else {
         showPolygonProgressToast(
-          t,
           getDownloadingPolygonsProgressLabel(t, geometryPolygonUuids.length),
           POLYGON_TOAST_IDS.downloading
         );
@@ -1164,7 +1163,7 @@ export const useSitePolygonBulkActions = ({
 
       try {
         setIsBulkUpdatingPolygons(true);
-        showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+        showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
         await updatePolygonAttributes(payload, attributeChanges);
         setShowBulkEditDrawer(false);
         setBulkEditPayload(null);
