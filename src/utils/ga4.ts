@@ -1,3 +1,5 @@
+import { pickBy } from "lodash";
+
 import { POLYGON_REVIEW_PATH } from "@/pages/polygon-review/utils/polygonReviewUrl";
 import { PAGE_CONTEXT_POLYGONS_INDEX } from "@/utils/analytics/pageContext";
 
@@ -69,9 +71,83 @@ export type SideNavigationEventName =
   | "side_nav_item_clicked"
   | "side_nav_tooltip_viewed";
 
-export type Ga4EntityType = "project" | "site" | "nursery" | "unknown";
+export type Ga4EntityType = "project" | "site" | "nursery";
 
-type Ga4EventParams = Record<string, string | number | boolean | null | undefined>;
+/** Every parameter key sent by any GA4 event. Keep this list alphabetical. */
+const GA4_PARAM_KEYS = [
+  "accordion_context",
+  "accordion_label",
+  "action_type",
+  "active_filter_count",
+  "attention_count",
+  "card_type",
+  "country_facet_used",
+  "current_section",
+  "date_dimension",
+  "download_scope",
+  "eligible_count",
+  "entity_id",
+  "entity_type",
+  "entry_point",
+  "error_type",
+  "file_format",
+  "filter_action",
+  "filter_field",
+  "filter_type",
+  "filter_value",
+  "form_step_id",
+  "framework",
+  "framework_facet_used",
+  "from_status",
+  "has_mixed_eligibility",
+  "input_method",
+  "is_active_item",
+  "is_default_filter",
+  "issue_count",
+  "issue_type",
+  "link_label",
+  "link_url",
+  "metric_label",
+  "metric_name",
+  "metric_scope",
+  "nav_action",
+  "nav_item",
+  "nav_state",
+  "open_mode",
+  "outcome",
+  "page_context",
+  "period_status",
+  "polygon_count",
+  "polygon_id",
+  "polygon_source",
+  "polygon_type",
+  "result_count",
+  "search_scope",
+  "section_name",
+  "sections_complete",
+  "sections_with_feedback",
+  "selected_count",
+  "selection_count",
+  "selection_method",
+  "sort_direction",
+  "sort_field",
+  "source",
+  "status",
+  "target_section",
+  "to_status",
+  "tooltip_trigger",
+  "user_role",
+  "validation_result",
+  "visible_item_count",
+  "visible_items",
+  "warning_type"
+] as const;
+
+type Ga4ParamKey = (typeof GA4_PARAM_KEYS)[number];
+
+type Ga4ParamValue = string | number | boolean;
+
+export type Ga4EventParams = Partial<Record<Ga4ParamKey, Ga4ParamValue | null>>;
 
 declare global {
   interface Window {
@@ -85,25 +161,32 @@ const toPolygonEntityType = (entityType?: string | null): string => {
   if (normalized.includes("project")) return "project";
   if (normalized.includes("site")) return "site";
   if (normalized.includes("nurser")) return "nursery";
-  return normalized.length > 0 ? normalized : "unknown";
+  return normalized;
 };
 
-const sanitizeParams = (params: Ga4EventParams): Record<string, string | number | boolean> => {
-  const entries = Object.entries(params).map(([key, value]) => [key, value ?? "unknown"]);
-  return Object.fromEntries(entries) as Record<string, string | number | boolean>;
+const toGa4Value = (value?: Ga4ParamValue | null): Ga4ParamValue | undefined =>
+  value == null || value === "" ? undefined : value;
+
+// GTM keeps every dataLayer key until a later push overwrites it, so each push sets every key.
+// An undefined value clears the key, and GA4 then omits that parameter from the hit.
+const pushToDataLayer = (eventName: string, params: Ga4EventParams): void => {
+  window.dataLayer = window.dataLayer ?? [];
+  window.dataLayer.push({
+    event: eventName,
+    ...Object.fromEntries(GA4_PARAM_KEYS.map(key => [key, toGa4Value(params[key])]))
+  });
 };
 
 const trackGa4Event = (eventName: string, params: Ga4EventParams): void => {
   if (typeof window === "undefined") return;
-  const safeParams = sanitizeParams(params);
 
-  window.dataLayer = window.dataLayer ?? [];
-  window.dataLayer.push({
-    event: eventName,
-    ...safeParams
-  });
-
-  window.gtag?.("event", eventName, safeParams);
+  pushToDataLayer(eventName, params);
+  // gtag keeps no state between events, so it only needs the parameters that have a value.
+  window.gtag?.(
+    "event",
+    eventName,
+    pickBy(params, value => toGa4Value(value) != null)
+  );
 };
 
 export const getPolygonAnalyticsContext = ({
@@ -114,7 +197,7 @@ export const getPolygonAnalyticsContext = ({
   entityId?: string | null;
 }) => ({
   entity_type: toPolygonEntityType(entityType),
-  entity_id: entityId ?? ""
+  entity_id: entityId
 });
 
 export const getFormSectionAnalyticsContext = ({
@@ -124,40 +207,30 @@ export const getFormSectionAnalyticsContext = ({
   formStepId,
   errorType
 }: {
-  entityType: Exclude<Ga4EntityType, "unknown"> | MetricsCardEntityType;
+  entityType: Ga4EntityType | MetricsCardEntityType;
   entityId?: string | null;
   sectionName: string;
   formStepId: string;
   errorType?: string | null;
 }) => ({
   entity_type: entityType,
-  entity_id: entityId ?? "unknown",
+  entity_id: entityId,
   section_name: sectionName,
   form_step_id: formStepId,
-  ...(errorType != null && errorType !== "" ? { error_type: errorType } : {})
+  error_type: errorType
 });
 
 const getPolygonsIndexPageContext = (): string | undefined =>
   window.location.pathname === POLYGON_REVIEW_PATH ? PAGE_CONTEXT_POLYGONS_INDEX : undefined;
 
-export const trackPolygonEvent = (eventName: PolygonEventName, params: Ga4EventParams): void => {
-  if (typeof window === "undefined") {
-    return;
-  }
+export const trackPolygonEvent = (eventName: PolygonEventName, { source, ...params }: Ga4EventParams): void => {
+  if (typeof window === "undefined") return;
 
-  const { source, ...rest } = params;
-  const normalizedParams = source != null ? { ...rest, polygon_source: source } : rest;
-
-  const pageContext = getPolygonsIndexPageContext();
-
-  const payload = Object.fromEntries(
-    Object.entries({ event: eventName, page_context: pageContext, ...normalizedParams }).filter(
-      ([, value]) => value != null
-    )
-  );
-
-  window.dataLayer = window.dataLayer ?? [];
-  window.dataLayer.push(payload);
+  pushToDataLayer(eventName, {
+    page_context: getPolygonsIndexPageContext(),
+    ...params,
+    polygon_source: source ?? params.polygon_source
+  });
 };
 
 export const trackFormSectionEvent = (eventName: FormSectionEventName, params: Ga4EventParams): void => {
@@ -174,8 +247,8 @@ export const getMetricsCardAnalyticsContext = ({
   metricLabel?: string | null;
 }) => ({
   entity_type: entityType,
-  entity_id: entityId ?? "",
-  ...(metricLabel != null && metricLabel !== "" ? { metric_label: metricLabel } : {})
+  entity_id: entityId,
+  metric_label: metricLabel
 });
 
 export const trackMetricsCardEvent = (eventName: MetricsCardEventName, params: Ga4EventParams): void => {
@@ -204,6 +277,5 @@ export type PolygonIssueEventName = "polygon_issue_clicked";
 export const trackPolygonIssueEvent = (eventName: PolygonIssueEventName, params: Ga4EventParams): void => {
   if (typeof window === "undefined") return;
 
-  const pageContext = getPolygonsIndexPageContext();
-  trackGa4Event(eventName, { ...(pageContext != null ? { page_context: pageContext } : {}), ...params });
+  trackGa4Event(eventName, { page_context: getPolygonsIndexPageContext(), ...params });
 };

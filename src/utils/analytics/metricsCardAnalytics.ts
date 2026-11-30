@@ -97,11 +97,9 @@ export const trackMetricsCardAnalyticsEvent = (
       metricLabel: isReportsIndex ? undefined : payload.metricLabel
     }),
     page_context: pageContext,
-    ...(payload.framework != null ? { framework: payload.framework } : {}),
-    ...(payload.metricScope != null ? { metric_scope: payload.metricScope } : {}),
-    ...(isReportsIndex && payload.metricLabel != null && payload.metricLabel !== ""
-      ? { metric_name: payload.metricLabel }
-      : {})
+    framework: payload.framework,
+    metric_scope: payload.metricScope,
+    metric_name: isReportsIndex ? payload.metricLabel : undefined
   });
 };
 export const trackMetricsCardViewedOnce = (payload: Omit<MetricsCardAnalyticsPayload, "metricLabel">): void => {
