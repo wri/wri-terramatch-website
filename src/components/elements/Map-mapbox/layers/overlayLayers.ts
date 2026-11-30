@@ -307,7 +307,6 @@ type AnrPlotOverlayState = {
   markerRoot: Root | null;
   pendingIdleRetry: { fn: () => void } | null;
   selectedPlotId: number | null;
-  polygonStatus: string | null;
   polygonName: string | null;
 };
 
@@ -410,7 +409,6 @@ function getAnrPlotOverlayState(map: MapboxMap): AnrPlotOverlayState {
     markerRoot: null,
     pendingIdleRetry: null,
     selectedPlotId: null,
-    polygonStatus: null,
     polygonName: null
   };
   anrPlotOverlayStateByMap.set(map, created);
@@ -461,12 +459,11 @@ export function removeAnrPlotGeometryOverlay(map: MapboxMap | null | undefined):
 export function upsertAnrPlotGeometryOverlay(
   map: MapboxMap,
   geojson: unknown,
-  options: { visible: boolean; polygonStatus?: string | null; polygonName?: string | null }
+  options: { visible: boolean; polygonName?: string | null }
 ): void {
   if (map == null) return;
   removeAnrPlotGeometryOverlay(map);
   const state = getAnrPlotOverlayState(map);
-  state.polygonStatus = options.polygonStatus ?? null;
   state.polygonName = options.polygonName ?? null;
   state.selectedPlotId = null;
 
