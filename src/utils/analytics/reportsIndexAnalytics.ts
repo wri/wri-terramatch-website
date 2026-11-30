@@ -12,7 +12,7 @@ import {
   ReportUserRole,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
-import { ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
+import { Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
 
 export type IndexSortField = "due_date" | "status" | "report_type";
 export type IndexSearchScope = "profile_name" | "project";
@@ -31,10 +31,7 @@ export type IndexFilterField = "report_type" | "status" | "due_date";
 export type IndexDateDimension = "disturbance_date" | "due_date";
 export type IndexPeriodStatus = "open" | "overdue";
 
-const trackReportsIndexAnalyticsEvent = (
-  eventName: ReportsIndexEventName,
-  params: Record<string, string | number | boolean | null | undefined>
-): void => {
+const trackReportsIndexAnalyticsEvent = (eventName: ReportsIndexEventName, params: Ga4EventParams): void => {
   trackReportsIndexEvent(eventName, {
     page_context: PAGE_CONTEXT_REPORTS_INDEX,
     ...params
@@ -79,7 +76,7 @@ export const trackIndexFilterApplied = ({
     filter_field: filterField,
     filter_value: filterValue,
     is_default_filter: isDefaultFilter,
-    ...(dateDimension != null ? { date_dimension: dateDimension } : {})
+    date_dimension: dateDimension
   });
 };
 
@@ -191,7 +188,7 @@ export const trackReportOverviewAccordionExpanded = ({
     entityId,
     page_context: PAGE_CONTEXT_REPORT_OVERVIEW,
     accordion_context: accordionContext,
-    ...(accordionLabel != null && accordionLabel !== "" ? { accordion_label: accordionLabel } : {})
+    accordion_label: accordionLabel
   });
 };
 

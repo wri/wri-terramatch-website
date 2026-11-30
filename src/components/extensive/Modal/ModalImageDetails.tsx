@@ -133,10 +133,7 @@ const ModalImageDetails: FC<ModalImageDetailProps> = ({
     try {
       await Promise.all(updatePromises);
       openNotification("success", t("Success!"), t("Image updated successfully"));
-      trackPolygonEvent("polygon_image_edited", {
-        ...getMediaAnalyticsContext(),
-        polygon_id: "unknown"
-      });
+      trackPolygonEvent("polygon_image_edited", getMediaAnalyticsContext());
       reloadGalleryImages?.();
 
       const updatedData = {
