@@ -4,16 +4,18 @@ import { FC, useCallback, useState } from "react";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 
-import { PolygonFilterState } from "../../site/[uuid]/components/polygonFilter.constants";
+import { CalcAreaBounds, PolygonFilterState } from "../../site/[uuid]/components/polygonFilter.constants";
 import PolygonFilterDrawer from "../../site/[uuid]/components/PolygonFilterDrawer";
 
 type PolygonReviewToolbarProps = {
   projectUuid?: string;
   matchingPolygonCount?: number;
   projectPolygonCount?: number;
+  calcAreaBounds?: CalcAreaBounds;
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
   searchResetKey: number;
+  isLocked: boolean;
   onSearchChange: (search: string) => void;
   onApplyFilters: (filters: PolygonFilterState) => void;
   onClearFilters: () => void;
@@ -23,9 +25,11 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
   projectUuid,
   matchingPolygonCount,
   projectPolygonCount,
+  calcAreaBounds,
   polygonFilters,
   activeFilterLabels,
   searchResetKey,
+  isLocked,
   onSearchChange,
   onApplyFilters,
   onClearFilters
@@ -53,7 +57,13 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
               : t("of {total} polygons", { total: projectPolygonCount.toLocaleString("en-US") })
         }}
         selectedFilters={activeFilterLabels}
-        lockedMessage={projectUuid != null ? undefined : t("Select a project to search and filter polygons")}
+        lockedMessage={
+          projectUuid == null
+            ? t("Select a project to search and filter polygons")
+            : isLocked
+            ? t("Search and filters are unavailable while polygons are processing")
+            : undefined
+        }
         showClearFilters={activeFilterLabels.length > 0}
         onClearFilters={onClearFilters}
         onClickFilterButton={openFilterDrawer}
@@ -63,6 +73,7 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
         filters={polygonFilters}
         isAdminReview
         siteFilterProjectUuid={projectUuid}
+        calcAreaBounds={calcAreaBounds}
         onApplyFilters={onApplyFilters}
         onClearFilters={onClearFilters}
         onOpenChange={setIsFilterDrawerOpen}

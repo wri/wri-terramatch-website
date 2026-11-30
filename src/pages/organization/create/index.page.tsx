@@ -1,67 +1,65 @@
+import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
+import Link from "next/link";
 import { useRouter } from "next/router";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import Modal from "@/components/extensive/Modal/Modal";
 import { ModalId } from "@/components/extensive/Modal/ModalConst";
 import WizardForm from "@/components/extensive/WizardForm";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
-import { useGadmOptions } from "@/connections/Gadm";
 import { deleteOrganisation, updateOrganisation, useMyOrg, useOrganisation } from "@/connections/Organisation";
+import { useMyUser } from "@/connections/User";
+import { helpCenterLink } from "@/constants/links";
 import { Framework } from "@/context/framework.provider";
 import { useModalContext } from "@/context/modal.provider";
-import { useLocalStepsProvider } from "@/context/wizardForm.provider";
-import { OrganisationUpdateAttributes } from "@/generated/v3/userService/userServiceSchemas";
-import { formDefaultValues } from "@/helpers/customForms";
+import { logout } from "@/generated/v3/utils";
+import { normalizedFormData } from "@/helpers/customForms";
+import { useFormUpdate } from "@/hooks/useFormUpdate";
+import { useOrganisationForm } from "@/hooks/useOrganisationForm";
+import ApiSlice from "@/store/apiSlice";
 import Log from "@/utils/log";
-
-import { getSteps } from "./getCreateOrganisationSteps";
 
 const CreateOrganisationForm = () => {
   const t = useT();
   const router = useRouter();
+  const [, { user }] = useMyUser();
   const [, { organisationId }] = useMyOrg();
   const { openModal, closeModal } = useModalContext();
-  const countryOptions = useGadmOptions({ level: 0 });
 
   const uuid = (organisationId || router?.query?.uuid) as string;
 
-  const [orgLoaded, { data: orgData, update, isUpdating: isLoading, updateFailure }] = useOrganisation(
-    uuid != null ? { id: uuid } : {}
-  );
-
-  const isSuccess = useMemo(() => {
-    if (updateFailure != null) return false;
-    if (isLoading) return false;
-    return orgData != null;
-  }, [updateFailure, isLoading, orgData]);
+  const [orgLoaded, { data: orgData }] = useOrganisation(uuid != null ? { id: uuid } : {});
+  const { models, fieldsProvider, defaultValues, isReady } = useOrganisationForm(uuid);
+  const { updateEntityAnswers, entityAnswersUpdating } = useFormUpdate("organisations", uuid);
 
   const handleSubmit = useCallback(async () => {
     if (uuid == null) return;
     try {
       await updateOrganisation({ status: "pending-approval" }, { id: uuid });
+      // users/me may predate the creation of this org; reload it so that useMyOrg reports the new org.
+      if (user != null) ApiSlice.pruneCache("users", [user.uuid]);
       router.push("/organization/create/confirm");
     } catch (error) {
       Log.error("Failed to submit organization:", error);
     }
-  }, [uuid, router]);
+  }, [uuid, user, router]);
 
   const handleDeleteDraft = useCallback(async () => {
     if (uuid == null) return;
     try {
       await deleteOrganisation(uuid);
-      router.push("/assign");
+      // users/me still relates the user to the deleted organisation; reload it so that useMyOrg
+      // reports that the user no longer has one.
+      if (user != null) ApiSlice.pruneCache("users", [user.uuid]);
+      router.push("/organization/assign");
       closeModal(ModalId.WARNING);
     } catch (error) {
       Log.error("Failed to delete draft organization:", error);
     }
-  }, [uuid, router, closeModal]);
-
-  const formSteps = useMemo(() => getSteps(t, countryOptions ?? []), [countryOptions, t]);
-  const provider = useLocalStepsProvider(formSteps);
-  const defaultValues = useMemo(() => formDefaultValues(orgData ?? {}, provider), [orgData, provider]);
+  }, [uuid, user, router, closeModal]);
 
   const onBackFirstStep = (shouldHideWarning?: boolean) => {
     if (shouldHideWarning) {
@@ -85,32 +83,57 @@ const CreateOrganisationForm = () => {
     );
   };
 
-  const models = useMemo(() => ({ model: "organisations", uuid } as const), [uuid]);
+  // Save and Exit logs the user out; wait for any in-flight save to finish first so it isn't cut off.
+  const [exitRequested, setExitRequested] = useState(false);
+  useEffect(() => {
+    if (exitRequested && !entityAnswersUpdating) logout(router);
+  }, [entityAnswersUpdating, exitRequested, router]);
+
+  const saveAndCloseModal = useMemo(
+    () => ({
+      content: (
+        <Text as="span" textStyle="400">
+          {t(
+            "TerraMatch will save the information you’ve entered, and you’ll be logged out. Next time you log in, you’ll be prompted to complete this form. You must submit your organization profile, and have a reviewer approve it, before you can access any funding opportunities. For additional guidance, you can access the {helpCenter}.",
+            {
+              helpCenter: (
+                <Link href={helpCenterLink} target="_blank" rel="noopener noreferrer" className="underline">
+                  {t("TerraMatch Help Center")}
+                </Link>
+              )
+            }
+          )}
+        </Text>
+      ),
+      onConfirm: () => setExitRequested(true)
+    }),
+    [t]
+  );
 
   const onChange = useCallback(
-    (data: Dictionary<unknown>) => {
-      if (update == null || uuid == null) return;
-      const attributes = data as unknown as OrganisationUpdateAttributes;
-      update(attributes);
-    },
-    [update, uuid]
+    (data: Dictionary<unknown>) => updateEntityAnswers({ answers: normalizedFormData(data, fieldsProvider) }),
+    [fieldsProvider, updateEntityAnswers]
   );
 
   return (
     <BackgroundLayout>
-      <LoadingContainer loading={!orgLoaded && uuid != null}>
+      <LoadingContainer loading={uuid != null && (!orgLoaded || !isReady)}>
         <WizardForm
           framework={Framework.UNDEFINED}
           models={models}
-          fieldsProvider={provider}
-          formStatus={isSuccess ? "saved" : isLoading ? "saving" : undefined}
+          fieldsProvider={fieldsProvider}
+          formStatus={entityAnswersUpdating ? "saving" : "saved"}
           defaultValues={defaultValues}
           onChange={onChange}
           onSubmit={handleSubmit}
-          submitButtonDisable={isLoading}
+          submitButtonDisable={entityAnswersUpdating}
           onBackFirstStep={onBackFirstStep}
           title={t("Create Organization")}
-          hideSaveAndCloseButton
+          saveAndCloseModal={saveAndCloseModal}
+          summaryOptions={{
+            title: t("Review Details"),
+            downloadButtonText: t("Download")
+          }}
           roundedCorners
           entity={orgData ?? undefined}
         />

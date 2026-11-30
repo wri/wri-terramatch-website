@@ -145,6 +145,18 @@ export type SitePolygonsIndexQueryParams = {
    */
   plantingStatus?: "no-restoration-expected" | "not-started" | "in-progress" | "replacement-planting" | "completed";
   /**
+   * Inclusive lower bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMin?: number;
+  /**
+   * Inclusive upper bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMax?: number;
+  /**
    * Filter results by polygon status
    */
   ["polygonStatus[]"]?: ("draft" | "pending-approval" | "information-required" | "approved")[];
@@ -613,7 +625,7 @@ export type GetSitePolygonsGeoJsonQueryParams = {
    */
   projectUuid?: string;
   /**
-   * Include extended data from site_polygon_data table
+   * Include the uploaded file's extra attributes (site_polygon_data table) as a JSON string in `extraAttributes`
    *
    * @default true
    */
@@ -695,7 +707,7 @@ export type GetSitePolygonsGeoJsonVariables = {
 /**
  * Export site polygons as GeoJSON FeatureCollection.
  *     Provide exactly one of: uuid (single polygon), siteUuid (all active polygons in a site), or projectUuid (all active polygons across all sites in a project).
- *     Use includeExtendedData to include additional data from site_polygon_data table.
+ *     Use includeExtendedData to include the uploaded file's extra attributes (site_polygon_data table) as a JSON string in the extraAttributes property.
  *     Use geometryOnly to return only geometry without properties (only applicable when using uuid).
  */
 export const getSitePolygonsGeoJson = new V3ApiEndpoint<
@@ -772,8 +784,9 @@ export type CreateSitePolygonsGeoJsonExportVariables = {
 };
 
 /**
- * Provide exactly one of projectUuids, siteUuids or polygonUuids. The file is written to S3
- *     in the background; the completed delayed job payload holds a fileDownloads resource with a signed URL.
+ * Provide exactly one of projectUuids, siteUuids or polygonUuids and an optional format (geojson by
+ *     default, or csv). The file is written to S3 in the background; the completed delayed job payload holds a
+ *     fileDownloads resource with a signed URL.
  */
 export const createSitePolygonsGeoJsonExport = new V3ApiEndpoint<
   CreateSitePolygonsGeoJsonExportResponse,
@@ -809,6 +822,18 @@ export type SitePolygonsMapIndexQueryParams = {
    * Filter results by the planting status of the project's latest approved project report
    */
   plantingStatus?: "no-restoration-expected" | "not-started" | "in-progress" | "replacement-planting" | "completed";
+  /**
+   * Inclusive lower bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMin?: number;
+  /**
+   * Inclusive upper bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMax?: number;
   /**
    * Scope results to site UUID(s). mapIndex requires siteId[] and / or projectId[].
    */
@@ -1031,6 +1056,18 @@ export type SitePolygonsSummaryQueryParams = {
    * Filter results by the planting status of the project's latest approved project report
    */
   plantingStatus?: "no-restoration-expected" | "not-started" | "in-progress" | "replacement-planting" | "completed";
+  /**
+   * Inclusive lower bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMin?: number;
+  /**
+   * Inclusive upper bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMax?: number;
   /**
    * Scope results to site UUID(s). mapIndex requires siteId[] and / or projectId[].
    */
@@ -4631,6 +4668,114 @@ export const projectsMapIndex = new V3ApiEndpoint<
   {}
 >("/research/v3/projects/mapIndex", "GET");
 
+export type ProjectsFilterOptionsQueryParams = {
+  /**
+   * Filter results by project framework key(s)
+   */
+  ["frameworkKey[]"]?: (
+    | "terrafund-non-profits"
+    | "terrafund-enterprises"
+    | "epa-ghana-pilot"
+    | "ppc"
+    | "hbf"
+    | "fundo-flora"
+    | "wcb"
+    | "barka-fund"
+    | "polygon-monitoring"
+  )[];
+  /**
+   * Filter results by project country code(s)
+   */
+  ["country[]"]?: string[];
+  /**
+   * Filter results by project organisation UUID(s)
+   */
+  ["organisationUuid[]"]?: string[];
+  /**
+   * Filter results by the planting status of the project's latest approved project report
+   */
+  plantingStatus?: "no-restoration-expected" | "not-started" | "in-progress" | "replacement-planting" | "completed";
+  /**
+   * Filter results by selected project UUID(s)
+   */
+  ["projectUuid[]"]?: string[];
+  /**
+   * Case-insensitive partial match on organisation name. Narrows only the organisation options.
+   */
+  organisationSearch?: string;
+  /**
+   * Case-insensitive partial match on project name. Narrows only the project options.
+   */
+  projectSearch?: string;
+};
+
+export type ProjectsFilterOptionsError = Fetcher.ErrorWrapper<
+  | {
+      status: 400;
+      payload: {
+        /**
+         * @example 400
+         */
+        statusCode: number;
+        /**
+         * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+>;
+
+export type ProjectsFilterOptionsResponse = {
+  meta?: {
+    /**
+     * @example projectFilterOptions
+     */
+    resourceType?: string;
+  };
+  data?: {
+    /**
+     * @example projectFilterOptions
+     */
+    type?: string;
+    /**
+     * @format uuid
+     */
+    id?: string;
+    attributes?: Schemas.ProjectFilterOptionsDto;
+  };
+};
+
+export type ProjectsFilterOptionsVariables = {
+  queryParams?: ProjectsFilterOptionsQueryParams;
+};
+
+/**
+ * Returns one resource with `organisations`, `frameworkKeys`, `countries` and `projects` option
+ *     lists. Each list counts accessible projects and is narrowed by every selected filter except its own, so selecting
+ *     a framework, country, organisation or project narrows the other lists. Organisations appear only when they own at
+ *     least one matching accessible project. `organisationSearch` and `projectSearch` are case-insensitive partial
+ *     matches that narrow only their own list.
+ */
+export const projectsFilterOptions = new V3ApiEndpoint<
+  ProjectsFilterOptionsResponse,
+  ProjectsFilterOptionsError,
+  ProjectsFilterOptionsVariables,
+  {}
+>("/research/v3/projects/filterOptions", "GET");
+
 export const operationsByTag = {
   sitePolygons: {
     createSitePolygons,
@@ -4685,5 +4830,5 @@ export const operationsByTag = {
     researchTreeCountUpdate,
     researchTreeCountDelete
   },
-  projects: { projectsMapIndex }
+  projects: { projectsMapIndex, projectsFilterOptions }
 };
