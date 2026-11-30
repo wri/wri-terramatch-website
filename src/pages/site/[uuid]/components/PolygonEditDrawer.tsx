@@ -47,8 +47,6 @@ interface PolygonEditDrawerProps {
   onValidationCleared?: PolygonValidationClearedCallback;
   onPolygonUpdated?: (polygon: SitePolygonLightDto) => void;
   onSuppressMapSelectionHighlightChange?: (value: boolean) => void;
-  onDeletingChange?: (isDeleting: boolean, count?: number) => void;
-  onSubmittingChange?: (isSubmitting: boolean, count?: number) => void;
   onRequestApproveModal?: () => void;
   onRequestInformationModal?: () => void;
   defaultTab?: PolygonEditDrawerTab;
@@ -66,8 +64,6 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
   onValidationCleared,
   onPolygonUpdated,
   onSuppressMapSelectionHighlightChange,
-  onDeletingChange,
-  onSubmittingChange,
   onRequestApproveModal,
   onRequestInformationModal,
   defaultTab = "edit"
@@ -422,8 +418,6 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
                       onPolygonUpdated={onPolygonUpdated}
                       onUnsavedChangesInvalidatingValidationChange={setHasUnsavedChangesInvalidatingValidation}
                       onSuppressMapSelectionHighlightChange={onSuppressMapSelectionHighlightChange}
-                      onDeletingChange={onDeletingChange}
-                      onSubmittingChange={onSubmittingChange}
                     />
                   )}
                   {activeTab === "systemValidation" && (
