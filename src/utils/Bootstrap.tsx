@@ -18,10 +18,15 @@ export const isPolygonReviewPath = (path: string) => POLYGON_REVIEW_PATH_PATTERN
 const useRedirect = () => {
   const router = useRouter();
   const [loaded, { user, isAdmin, isFunderOrGovernment }] = useMyUser();
-  const [, { organisation, organisationId, userStatus }] = useMyOrg();
+  const [orgLoaded, { organisation, organisationId, userStatus }] = useMyOrg();
+
+  // Users that have not joined an organisation yet are restricted to the org assign / pending screens,
+  // so for them we recalculate on every route change to catch client side navigation.
+  const isOrgRestricted = organisationId == null || userStatus === "pending";
+  const restrictedPath = isOrgRestricted ? router.asPath : undefined;
 
   return useMemo(() => {
-    if (!loaded) return;
+    if (!loaded || !orgLoaded) return;
 
     Log.info("Calculating potential redirect", { from: router.asPath });
     const matcher = new PathMatcher(router.asPath);
@@ -58,18 +63,15 @@ const useRedirect = () => {
 
       matcher.when(isAdmin)?.ensure("/admin");
 
-      matcher.if(
-        organisation == null,
-        () => matcher.ensure("/organization/assign"),
-        () => matcher.exact("/organization")?.redirect(`/organization/${organisationId}`)
-      );
+      matcher.when(organisationId == null)?.ensure("/organization/assign");
       matcher.when(userStatus === "pending")?.ensure("/organization/status/pending");
+      matcher.exact("/organization")?.redirect(`/organization/${organisationId}`);
       matcher.if(
-        organisation!.status === "draft",
+        organisation?.status === "draft",
         () => matcher.ensure("/organization/create"),
         () => {
           matcher.if(
-            organisation!.status === "rejected",
+            organisation?.status === "rejected",
             () => matcher.ensure("/organization/status/rejected"),
             () => matcher.startsWith("/organization/create")?.ensure("/organization/create/confirm")
           );
@@ -87,11 +89,11 @@ const useRedirect = () => {
       } else throw error;
     }
 
-    // Ignoring changes to router. This should only calculate on initial page load, or when something
-    // important about the current user changes. Where the user can navigate to from there is
-    // determined by the navigational items available to them on the page.
+    // Ignoring changes to router (except for org restricted users, via restrictedPath). This should only
+    // calculate on initial page load, or when something important about the current user changes. Where
+    // the user can navigate to from there is determined by the navigational items available to them on the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, organisation, organisationId, user, userStatus]);
+  }, [loaded, orgLoaded, organisation, organisationId, user, userStatus, restrictedPath]);
 };
 
 const useLanguageTransition = () => {

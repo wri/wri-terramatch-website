@@ -76,7 +76,7 @@ const ViewImageGalleryButton: FC<ViewGalleryButtonProps> = ({ imageGalleryRef, c
               entityType: entityTypeFromScope,
               entityId: entityUuidFromScope
             }),
-            polygon_id: editPolygon?.uuid ?? "unknown"
+            polygon_id: editPolygon?.uuid
           });
           scrollToElement();
         }}

@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { FC, memo, useCallback, useState } from "react";
 
 import AttentionBadge from "@/components/extensive/EntityIndex/AttentionBadge";
+import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import type { ProjectNurseriesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useIndexAccordionOpen } from "@/hooks/useIndexAccordionOpen";
 import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
@@ -30,14 +31,18 @@ const NurseryProjectSection: FC<NurseryProjectSectionProps> = ({
   openResetKey
 }) => {
   const t = useT();
+  const analytics = useEntityIndexAnalytics();
   const [open, setOpen] = useIndexAccordionOpen({ defaultOpen, resetKey: openResetKey });
   const [loadRequested, setLoadRequested] = useState(defaultOpen);
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
-      if (nextOpen) setLoadRequested(true);
+      if (nextOpen) {
+        setLoadRequested(true);
+        analytics?.trackAccordionExpanded(meta.uuid);
+      }
       setOpen(nextOpen);
     },
-    [setOpen]
+    [analytics, meta.uuid, setOpen]
   );
 
   const nurseries = useNurseryProjectRows(meta, filters, loadRequested);

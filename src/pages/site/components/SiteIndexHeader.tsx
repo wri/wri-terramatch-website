@@ -2,14 +2,20 @@ import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { useRouter } from "next/router";
-import { FC, useMemo, useState } from "react";
+import { FC, useCallback, useMemo, useRef, useState } from "react";
 
+import {
+  useEntityIndexAnalytics,
+  useEntityIndexSearchTracking
+} from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
+import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
 import { PlusIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
-import type { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
+import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 
@@ -57,6 +63,60 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   const router = useRouter();
   const isMobile = useIsMobile();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const analytics = useEntityIndexAnalytics();
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking();
+  const suggestionsEnabled = !embeddedInProject && selectedProject === ALL_PROJECTS_VIEW;
+  const [suggestionQuery, setSuggestionQuery] = useState("");
+  const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
+  const [, { data: suggestionResults }] = useEntityFuzzySearch({
+    entity: "sites",
+    search: suggestionQuery,
+    enabled: suggestionsEnabled
+  });
+
+  const suggestionOptions = useMemo<ListItemProps[]>(
+    () => (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+    [suggestionResults]
+  );
+
+  const ignoreClearAfterPickRef = useRef(false);
+
+  const handleSearchQueryChange = useCallback(
+    (query: string) => {
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      if (!suggestionsEnabled || query.trim() === "") {
+        onQueryChange(query);
+        trackSearchQueryChanged(query);
+      }
+      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+    },
+    [onQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled, trackSearchQueryChanged]
+  );
+
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      onQueryChange(option.label);
+      trackSearchSubmitted(option.label);
+    },
+    [onQueryChange, trackSearchSubmitted]
+  );
+
+  const applyFilters = useCallback(
+    (nextStatusFilters: SiteIndexFilterStatus[], nextUpdateFilters: SiteIndexFilterUpdate[]) => {
+      analytics?.trackFiltersChanged({
+        previous: { status: statusFilters, change_request_status: updateFilters },
+        next: { status: nextStatusFilters, change_request_status: nextUpdateFilters }
+      });
+      onApplyFilters(nextStatusFilters, nextUpdateFilters);
+    },
+    [analytics, onApplyFilters, statusFilters, updateFilters]
+  );
+
   const selectedFilters = useMemo<SelectedFilter[]>(
     () => [
       ...(statusFilters.length === 0
@@ -67,7 +127,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
               label: statusFilters.map(
                 status => getSiteIndexStatusOptions(t).find(option => option.value === status)?.label ?? status
               ),
-              onRemove: () => onApplyFilters([], updateFilters)
+              onRemove: () => applyFilters([], updateFilters)
             }
           ]),
       ...(updateFilters.length === 0
@@ -78,11 +138,11 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
               label: updateFilters.map(
                 update => getSiteIndexUpdateOptions(t).find(option => option.value === update)?.label ?? update
               ),
-              onRemove: () => onApplyFilters(statusFilters, [])
+              onRemove: () => applyFilters(statusFilters, [])
             }
           ])
     ],
-    [onApplyFilters, statusFilters, t, updateFilters]
+    [applyFilters, statusFilters, t, updateFilters]
   );
 
   const addSiteButton = {
@@ -130,15 +190,16 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       search={{
         label: siteCount === 1 ? t("Site") : t("Sites"),
         placeholder: t("Search"),
-        options: [],
-        displayResults: "none",
-        onQueryChange,
-        isLoading: filtering,
+        options: suggestionsEnabled ? suggestionOptions : [],
+        displayResults: suggestionsEnabled ? "text" : "none",
+        onSelect: handleSuggestionSelect,
+        onQueryChange: handleSearchQueryChange,
+        isLoading: suggestionsEnabled ? false : filtering,
         count: siteCount
       }}
       selectedFilters={selectedFilters}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => onApplyFilters([], [])}
+      onClearFilters={() => applyFilters([], [])}
       showClearFilters={selectedFilters.length > 0}
       button={embeddedInProject ? addSiteButton : undefined}
     />
@@ -188,7 +249,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
         filters={statusFilters}
         updateFilters={updateFilters}
         onOpenChange={setIsFilterDrawerOpen}
-        onApplyFilters={onApplyFilters}
+        onApplyFilters={applyFilters}
       />
     </>
   );

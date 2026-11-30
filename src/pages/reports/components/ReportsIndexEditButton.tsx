@@ -1,7 +1,8 @@
 import { Box } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { FC } from "react";
+import { FC, useCallback } from "react";
 
+import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import { getThemedColor } from "@/lib/theme";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
 import { EditIcon } from "@/redesignComponents/foundations/Icons";
@@ -13,6 +14,12 @@ import { useReportEditHandler } from "../useReportEditHandler";
 const ReportsIndexEditButton: FC<{ report: ReportIndexItem; indexHref?: string }> = ({ report, indexHref }) => {
   const t = useT();
   const { editReport, EditModals } = useReportEditHandler(report, indexHref);
+  const { trackRowActionClicked } = useReportsIndexAnalytics();
+
+  const handleEdit = useCallback(() => {
+    trackRowActionClicked({ actionType: "edit", entityType: report.type, status: report.status });
+    editReport();
+  }, [editReport, report.status, report.type, trackRowActionClicked]);
 
   if (!isReportEditable(report)) return null;
 
@@ -23,7 +30,7 @@ const ReportsIndexEditButton: FC<{ report: ReportIndexItem; indexHref?: string }
         <ActionCell
           button={{
             children: t("Edit"),
-            onClick: editReport,
+            onClick: handleEdit,
             leftIcon: (
               <EditIcon
                 css={{

@@ -203,8 +203,8 @@ export const trackPolygonDownloaded = ({
     ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
     polygon_type: polygonType,
     download_scope: entityType === "projects" ? "project" : "site",
-    ...(polygonId != null && polygonId !== "" ? { polygon_id: polygonId } : {}),
-    ...(polygonCount != null ? { polygon_count: polygonCount } : {})
+    polygon_id: polygonId,
+    polygon_count: polygonCount
   });
 };
 

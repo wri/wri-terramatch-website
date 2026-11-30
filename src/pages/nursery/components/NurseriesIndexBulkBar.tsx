@@ -1,15 +1,19 @@
-import { FC, useCallback, useState } from "react";
+import { FC, useCallback, useEffect, useRef, useState } from "react";
 
+import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import { EntityIndexModalItem, EntityIndexModals } from "@/components/generic/EntityIndexModals/EntityIndexModals";
 import EntitySubmissionProbe from "@/components/generic/EntityIndexModals/EntitySubmissionProbe";
 import { useEntityIndexModalsCopy } from "@/components/generic/EntityIndexModals/useEntityIndexModalsCopy";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
+import type { EntityIndexBulkActionType } from "@/utils/analytics/entityIndexAnalytics";
 
 import { useNurseriesSelectionActions, useNurseriesSelectionState } from "../NurseriesSelection.provider";
 import type { NurseryIndexRow } from "../nurseryIndex.types";
-import { isNurserySubmittable } from "../nurseryIndexSubmit";
+import { isNurseryDeletable, isNurserySubmittable } from "../nurseryIndexSubmit";
 import { useNurseriesBulkActions } from "../useNurseriesBulkActions";
 import NurseriesIndexBulkActionToolbar from "./NurseriesIndexBulkActionToolbar";
+
+const isAnyNursery = () => true;
 
 type NurseriesIndexBulkBarProps = {
   onNurseriesChanged: () => void;
@@ -24,6 +28,29 @@ const NurseriesIndexBulkBar: FC<NurseriesIndexBulkBarProps> = ({ onNurseriesChan
   const [submittedItems, setSubmittedItems] = useState<EntityIndexModalItem[]>([]);
   const [completeness, setCompleteness] = useState<Record<string, boolean>>({});
   const modalsCopy = useEntityIndexModalsCopy("nursery");
+  const analytics = useEntityIndexAnalytics();
+
+  const trackedSelectionCountRef = useRef(selectedNurseries.length);
+  useEffect(() => {
+    if (trackedSelectionCountRef.current === selectedNurseries.length) return;
+
+    trackedSelectionCountRef.current = selectedNurseries.length;
+    // Submit and delete only apply to draft and information required nurseries; delete is the narrower of the two.
+    analytics?.trackSelectionChanged({
+      selectionCount: selectedNurseries.length,
+      eligibleCount: selectedNurseries.filter(isNurserySubmittable).length
+    });
+  }, [analytics, selectedNurseries]);
+
+  const trackBulkAction = useCallback(
+    (actionType: EntityIndexBulkActionType, isEligible: (nursery: NurseryIndexRow) => boolean) =>
+      analytics?.trackBulkActionSubmitted({
+        actionType,
+        selectedCount: selectedNurseries.length,
+        eligibleCount: selectedNurseries.filter(isEligible).length
+      }),
+    [analytics, selectedNurseries]
+  );
 
   const handleCompleteness = useCallback((nurseryUuid: string, complete: boolean) => {
     setCompleteness(previous =>
@@ -61,16 +88,18 @@ const NurseriesIndexBulkBar: FC<NurseriesIndexBulkBarProps> = ({ onNurseriesChan
   }, [editNursery, handleEdit]);
 
   const handleConfirmDelete = useCallback(async () => {
+    trackBulkAction("delete", isNurseryDeletable);
     await handleDelete();
     clearSelection();
-  }, [clearSelection, handleDelete]);
+  }, [clearSelection, handleDelete, trackBulkAction]);
 
   const handleConfirmSubmit = useCallback(async () => {
+    trackBulkAction("submit", isNurserySubmittable);
     await handleSubmit();
     setSubmittedItems(selectedNurseries);
     setOpenSubmittedModal(true);
     clearSelection();
-  }, [clearSelection, handleSubmit, selectedNurseries]);
+  }, [clearSelection, handleSubmit, selectedNurseries, trackBulkAction]);
 
   return (
     <>
@@ -97,7 +126,10 @@ const NurseriesIndexBulkBar: FC<NurseriesIndexBulkBarProps> = ({ onNurseriesChan
           }
           setOpenDeleteModal(true);
         }}
-        onDownload={() => void handleDownload()}
+        onDownload={() => {
+          trackBulkAction("download", isAnyNursery);
+          void handleDownload();
+        }}
         onEdit={handleEditClick}
         onSubmit={() => {
           if (!canSubmit) {

@@ -6,6 +6,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useFullSite } from "@/connections/Entity";
+import { useProjectFilterOptions } from "@/connections/ProjectFilterOptions";
 import { useProjectMapIndex } from "@/connections/ProjectMapIndex";
 import { pruneSitePolygonsCache, useSitePolygons } from "@/connections/SitePolygons";
 import { useMyUser } from "@/connections/User";
@@ -54,15 +55,16 @@ import { useInitialPolygonReviewState } from "./hooks/useInitialPolygonReviewSta
 import { usePolygonReviewAnalytics } from "./hooks/usePolygonReviewAnalytics";
 import { useProjectPolygonBulkActions } from "./hooks/useProjectPolygonBulkActions";
 import { useProjectPolygonIssues } from "./hooks/useProjectPolygonIssues";
-import { useProjectPolygonMetrics } from "./hooks/useProjectPolygonMetrics";
+import { PolygonMetricTotals, useProjectPolygonMetrics } from "./hooks/useProjectPolygonMetrics";
 import { useSelectedProjectPolygons } from "./hooks/useSelectedProjectPolygons";
 import { toPolygonReviewTableRow } from "./utils/polygonReviewTableRow";
 import { POLYGON_REVIEW_PATH } from "./utils/polygonReviewUrl";
 import {
   EMPTY_PROJECT_CONTEXT_FILTERS,
-  filterProjects,
+  getProjectFacetFilters,
   ProjectContextFilters,
-  sortProjectsByName
+  sortProjectsByName,
+  toProjectFilterQuery
 } from "./utils/projectContextFilter";
 
 const NO_POLYGONS: SitePolygonLightDto[] = [];
@@ -82,10 +84,14 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   const t = useT();
   const router = useRouter();
   const [isUserLoaded, { isAdmin }] = useMyUser();
-  const [, { data: mapIndex }] = useProjectMapIndex({ enabled: isAdmin });
-
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [filters, setFilters] = useState<ProjectContextFilters>(EMPTY_PROJECT_CONTEXT_FILTERS);
+  const projectQuery = useMemo(
+    () => toProjectFilterQuery(selectedProject != null ? getProjectFacetFilters(selectedProject) : filters),
+    [filters, selectedProject]
+  );
+  const [, { data: mapIndex }] = useProjectMapIndex({ enabled: isAdmin, filter: projectQuery });
+  const [, { data: filterOptions }] = useProjectFilterOptions({ enabled: isAdmin, filter: projectQuery });
   const selectedProjectUuid = selectedProject?.uuid ?? null;
 
   const columns = useMemo(() => buildPolygonTableColumns(t, { showEntityColumns: true }), [t]);
@@ -183,8 +189,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   const metrics = useProjectPolygonMetrics({
     projectUuid: selectedProjectUuid,
     siteUuids,
-    polygonFilter: sitePolygonFilter,
-    selectedPolygonUuids
+    polygonFilter: sitePolygonFilter
   });
   const { overlapPolygonUuids, disturbancePolygonUuids } = useProjectPolygonIssues({
     projectUuid: selectedProjectUuid,
@@ -266,7 +271,6 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   );
 
   const projects = useMemo(() => sortProjectsByName(mapIndex?.projects ?? []), [mapIndex]);
-  const filteredProjects = useMemo(() => filterProjects(projects, filters), [filters, projects]);
 
   const { initialState, clearInitialStateQuery } = useInitialPolygonReviewState(isAdmin);
   // Not a ref: it must change in the same render as the scope, or the effect below clears the query params at once.
@@ -325,12 +329,33 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const polygonBulkActions = useProjectPolygonBulkActions({
     projectUuid: selectedProjectUuid,
+    pagePolygons,
     polygons: selectionPolygons,
     selectedRows,
     selectedRowIds,
     setSelectedRowIds
   });
-  const { validationZoomPolygonUuids, handleValidationZoomConsumed } = polygonBulkActions;
+  const {
+    validationZoomPolygonUuids,
+    handleValidationZoomConsumed,
+    selectedTreesPlanted,
+    selectedRestorationAreaRounded
+  } = polygonBulkActions;
+  const selectedMetrics = useMemo<PolygonMetricTotals | null | undefined>(() => {
+    if (selectedRowIds.size === 0) return undefined;
+    if (isSelectionLoading) return null;
+    return {
+      polygonCount: selectedRows.length,
+      treesPlanted: selectedTreesPlanted,
+      restorationAreaHa: selectedRestorationAreaRounded
+    };
+  }, [
+    isSelectionLoading,
+    selectedRestorationAreaRounded,
+    selectedRowIds.size,
+    selectedRows.length,
+    selectedTreesPlanted
+  ]);
   const polygonTableHighlight = useMemo(
     () => ({
       selectedPolygonUuids,
@@ -367,6 +392,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
           <ProjectContextPicker
             open={isPickerOpen}
             projects={projects}
+            filterOptions={filterOptions}
             filters={filters}
             selectedProject={selectedProject}
             onOpenChange={setIsPickerOpen}
@@ -383,6 +409,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
             projectUuid={selectedProject?.uuid}
             matchingPolygonCount={selectedProject != null ? indexTotal : undefined}
             projectPolygonCount={hasLevel2Filters ? metrics.project?.polygonCount : undefined}
+            calcAreaBounds={metrics.calcAreaBounds}
             polygonFilters={polygonFilters}
             activeFilterLabels={activeFilterLabels}
             searchResetKey={searchResetKey}
@@ -392,7 +419,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
             onClearFilters={clearPolygonFilters}
           />
           <PolygonReviewMap
-            projects={filteredProjects}
+            projects={projects}
             selectedProject={selectedProject}
             siteUuids={siteUuids}
             polygonFilter={sitePolygonFilter}
@@ -417,7 +444,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
                 <PolygonReviewMetrics
                   project={metrics.project}
                   filtered={metrics.filtered}
-                  selected={metrics.selected}
+                  selected={selectedMetrics}
                 />
                 <SitePolygonIssuesPanel
                   overlapCount={overlapPolygonUuids.length}

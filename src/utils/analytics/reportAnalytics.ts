@@ -1,7 +1,7 @@
 import { FormModelType } from "@/connections/Form";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { EntityName } from "@/types/common";
-import { ReportEventName, trackReportEvent } from "@/utils/ga4";
+import { Ga4EventParams, ReportEventName, trackReportEvent } from "@/utils/ga4";
 
 import { PageContext } from "./pageContext";
 
@@ -91,25 +91,16 @@ type ReportAnalyticsContext = {
   userRole?: ReportUserRole;
 };
 
-const getReportAnalyticsContext = ({ entityType, entityId, userRole }: ReportAnalyticsContext) => ({
-  entity_type: entityType,
-  entity_id: entityId,
-  ...(userRole != null ? { user_role: userRole } : {})
-});
-
 export const trackReportAnalyticsEvent = (
   eventName: ReportEventName,
-  params: ReportAnalyticsContext & Record<string, string | number | boolean | null | undefined>
+  { entityType, entityId, userRole, ...params }: ReportAnalyticsContext & Ga4EventParams
 ): void => {
-  const { entityType, entityId, userRole, ...rest } = params;
   if (entityId == null || entityId === "") return;
 
-  const optionalParams = Object.fromEntries(
-    Object.entries(rest).filter(([, value]) => value != null && value !== "")
-  ) as Record<string, string | number | boolean>;
-
   trackReportEvent(eventName, {
-    ...getReportAnalyticsContext({ entityType, entityId, userRole }),
-    ...optionalParams
+    entity_type: entityType,
+    entity_id: entityId,
+    user_role: userRole,
+    ...params
   });
 };
