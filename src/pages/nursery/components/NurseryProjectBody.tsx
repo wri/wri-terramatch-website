@@ -2,6 +2,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
+import EntityIndexMetricsAnalytics from "@/components/extensive/EntityIndex/EntityIndexMetricsAnalytics";
 import type { ProjectNurseriesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -40,18 +41,25 @@ const NurseryProjectBody: FC<NurseryProjectBodyProps> = ({
   return (
     <Flex p={4} bg="neutral.100" gap={5} flexDirection="column" data-table-scroll-anchor>
       {isMobile ? null : (
-        <MetricCard
-          className="w-fit min-w-[16rem]"
-          goal={nurseries.goal}
-          icon={<SeedlingsIcon />}
-          progress={meta.seedlingsGrownTotal}
-          title={t("Seedlings Grown")}
-          tooltipContent={t(SEEDLINGS_GROWN_TOOLTIP)}
-          variant="progressBar"
-          color="secondary.600"
-          selection={selectedRows.length > 0 ? selectedSeedlings : undefined}
-          filtered={isFiltered ? meta.seedlingsGrownMatching : undefined}
-        />
+        <EntityIndexMetricsAnalytics
+          projectUuid={meta.uuid}
+          frameworkKey={meta.frameworkKey}
+          metricScope={selectedRows.length > 0 ? "selected" : isFiltered ? "filtered" : "total"}
+        >
+          <MetricCard
+            className="w-fit min-w-[16rem]"
+            goal={nurseries.goal}
+            icon={<SeedlingsIcon />}
+            progress={meta.seedlingsGrownTotal}
+            title={t("Seedlings Grown")}
+            tooltipContent={t(SEEDLINGS_GROWN_TOOLTIP)}
+            variant="progressBar"
+            color="secondary.600"
+            selection={selectedRows.length > 0 ? selectedSeedlings : undefined}
+            filtered={isFiltered ? meta.seedlingsGrownMatching : undefined}
+            metricLabel="seedlings_grown"
+          />
+        </EntityIndexMetricsAnalytics>
       )}
       {!nurseries.loaded ? (
         <Flex minHeight="3rem" alignItems="center" gap={3}>

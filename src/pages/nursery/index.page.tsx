@@ -2,12 +2,14 @@ import { Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
+import EntityIndexAnalyticsProvider from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import IndexLoadingRow from "@/components/extensive/EntityIndex/IndexLoadingRow";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useIndexViewState } from "@/hooks/useIndexViewState";
 import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_NURSERIES_INDEX } from "@/utils/analytics/pageContext";
 
 import NurseriesIndexBulkBar from "./components/NurseriesIndexBulkBar";
 import NurseriesIndexHeader from "./components/NurseriesIndexHeader";
@@ -145,11 +147,13 @@ const NurseriesIndexPage: FC = () => {
   const t = useT();
 
   return (
-    <NurseriesSelectionProvider>
-      <ResponsiveTypography />
-      <title>{t("Nurseries")}</title>
-      <NurseriesIndexContent />
-    </NurseriesSelectionProvider>
+    <EntityIndexAnalyticsProvider pageContext={PAGE_CONTEXT_NURSERIES_INDEX}>
+      <NurseriesSelectionProvider>
+        <ResponsiveTypography />
+        <title>{t("Nurseries")}</title>
+        <NurseriesIndexContent />
+      </NurseriesSelectionProvider>
+    </EntityIndexAnalyticsProvider>
   );
 };
 

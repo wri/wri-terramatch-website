@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
+import EntityIndexAnalyticsProvider from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { toFramework } from "@/context/framework.provider";
 import type { ProjectFullDto, ProjectSitesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -20,6 +21,7 @@ import { useSiteIndexData } from "@/pages/site/components/useSiteIndexData";
 import { useSiteProjectRows } from "@/pages/site/components/useSiteProjectRows";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
+import { PAGE_CONTEXT_PROJECT_SITES_TAB } from "@/utils/analytics/pageContext";
 
 type ProjectSitesTabProps = {
   project: ProjectFullDto;
@@ -147,9 +149,11 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
 };
 
 const ProjectSitesTab: FC<ProjectSitesTabProps> = ({ project }) => (
-  <SiteIndexSelectionProvider>
-    <ProjectSitesTabContent project={project} />
-  </SiteIndexSelectionProvider>
+  <EntityIndexAnalyticsProvider pageContext={PAGE_CONTEXT_PROJECT_SITES_TAB}>
+    <SiteIndexSelectionProvider>
+      <ProjectSitesTabContent project={project} />
+    </SiteIndexSelectionProvider>
+  </EntityIndexAnalyticsProvider>
 );
 
 export default ProjectSitesTab;
