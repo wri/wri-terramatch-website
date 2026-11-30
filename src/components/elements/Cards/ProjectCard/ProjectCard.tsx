@@ -12,7 +12,7 @@ import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import NurseriesTable from "@/components/extensive/Tables/NurseriesTable";
 import SitesTable from "@/components/extensive/Tables/SitesTable";
 import { useReportingFramework } from "@/connections/ReportingFramework";
-import FrameworkProvider, { Framework } from "@/context/framework.provider";
+import FrameworkProvider, { FRAMEWORKS_WITHOUT_NURSERIES } from "@/context/framework.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { getEntityCombinedStatus } from "@/helpers/entity";
 import { useFrameworkTitle } from "@/hooks/useFrameworkTitle";
@@ -115,7 +115,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, title, children, className
             </ExpandedCard>
 
             <ExpandedCard
-              frameworksHide={[Framework.PPC]}
+              frameworksHide={FRAMEWORKS_WITHOUT_NURSERIES}
               headerChildren={
                 <>
                   <Icon name={IconNames.NURSERY_CIRCLE} width={44} className="fill-success" />
