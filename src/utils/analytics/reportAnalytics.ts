@@ -1,3 +1,4 @@
+import { EntityFullDto } from "@/connections/Entity";
 import { FormModelType } from "@/connections/Form";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { EntityName } from "@/types/common";
@@ -76,6 +77,14 @@ export const getAnalyticsUserRole = (): ReportUserRole => {
 
 export const isReportReopenedStatus = (status?: string | null): boolean =>
   status === "draft" || status === "information-required";
+
+// Disturbance reports are created in draft, so a draft that has never been saved is still a first open.
+export const isReportReopened = ({
+  status,
+  createdAt,
+  updatedAt
+}: Pick<EntityFullDto, "status" | "createdAt" | "updatedAt">): boolean =>
+  isReportReopenedStatus(status) && (status !== "draft" || updatedAt !== createdAt);
 
 const isUuid = (value: string): boolean => UUID_PATTERN.test(value);
 
