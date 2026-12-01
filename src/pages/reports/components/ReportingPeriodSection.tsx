@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { FC, ReactNode, useEffect, useMemo } from "react";
+import { FC, ReactNode, useCallback, useEffect, useMemo } from "react";
 
 import useCollectionsTotal from "@/components/extensive/TrackingCollapseGrid/hooks";
 import HighLevelMetricsCard from "@/components/reports/HighLevelMetrics/HighLevelMetricsCard";
@@ -180,13 +180,23 @@ const ReportingPeriodSection: FC<ReportingPeriodSectionProps> = ({
   const isAdmin = useIsAdmin();
   const isMobile = useIsMobile();
   const [open, setOpen] = useIndexAccordionOpen({ defaultOpen, resetKey: openResetKey, restoreOpen, storageKey });
-  const { trackAttentionDisplayed } = useReportsIndexAnalytics();
+  const { trackAttentionDisplayed, trackAccordionExpanded } = useReportsIndexAnalytics();
 
   useEffect(() => {
     if (expandForPeriodFilter) {
       setOpen(true);
     }
   }, [expandForPeriodFilter, setOpen]);
+
+  const handleOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      setOpen(nextOpen);
+      if (nextOpen && period.projectReportUuid != null) {
+        trackAccordionExpanded({ entityType: "project-report", entityId: period.projectReportUuid });
+      }
+    },
+    [period.projectReportUuid, setOpen, trackAccordionExpanded]
+  );
 
   const attentionCount = useMemo(() => getReportsRequiringAttention(period.reports), [period.reports]);
   const periodStatus = getReportingPeriodAnalyticsStatus(period.dueAt, period.reports, isAdmin);
@@ -222,7 +232,7 @@ const ReportingPeriodSection: FC<ReportingPeriodSectionProps> = ({
       <Accordion
         variant="quaternary"
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={handleOpenChange}
         className="bg-theme-neutral-100"
         classNameHeader="!mb-0"
         isScrollable={false}

@@ -11,6 +11,7 @@ import {
   ReportEntityType,
   resolveReportEntityType,
   resolveReportSectionName,
+  REVIEW_SECTION_NAME,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
 
@@ -22,7 +23,6 @@ type UseReportAnalyticsProps = {
   entityId?: string | null;
   feedbackFields?: string[] | null;
   initialValues?: Record<string, unknown>;
-  summaryTitle?: string;
   stepHasIssues: (stepId: string, validation: FormStepWithValidation["validation"]) => boolean;
 };
 
@@ -36,7 +36,6 @@ export const useReportAnalytics = ({
   entityId,
   feedbackFields,
   initialValues,
-  summaryTitle,
   stepHasIssues
 }: UseReportAnalyticsProps) => {
   const formModel = useMemo(() => getFormModel(models), [models]);
@@ -46,11 +45,11 @@ export const useReportAnalytics = ({
 
   const getSectionNameForIndex = useCallback(
     (stepIndex: number): string => {
-      if (stepIndex === summaryStepIndex) return summaryTitle?.trim() ?? "";
+      if (stepIndex === summaryStepIndex) return REVIEW_SECTION_NAME;
       if (stepIndex < 0 || stepIndex >= steps.length) return "";
       return resolveReportSectionName(fieldsProvider, steps[stepIndex].id);
     },
-    [fieldsProvider, steps, summaryStepIndex, summaryTitle]
+    [fieldsProvider, steps, summaryStepIndex]
   );
 
   const getReportContext = useCallback(

@@ -433,6 +433,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
                   )}
                   {activeTab === "comments" && (
                     <PolygonCommentContent
+                      siteUuid={resolvedSiteUuid}
                       polygonUuid={selectedPolygon?.uuid}
                       polygonStatus={selectedPolygon?.status}
                     />

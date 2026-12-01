@@ -49,7 +49,7 @@ import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
 import { getPolygonAnalyticsContext, trackPolygonEvent } from "@/utils/ga4";
 import Log from "@/utils/log";
-import { trackPolygonDownloaded, trackPolygonStatusChanged } from "@/utils/polygonAnalytics";
+import { trackPolygonDownloaded, trackPolygonStatusChanged, trackPolygonSubmitted } from "@/utils/polygonAnalytics";
 import { isSitePolygonEligibleForAnrMonitoringPlots } from "@/utils/sitePolygonAnrEligibility";
 import { getSingleSitePolygonApproveTooltip, isSitePolygonApprovable } from "@/utils/sitePolygonReview";
 import { getSingleSitePolygonSubmitTooltip, isSitePolygonSubmittable } from "@/utils/sitePolygonSubmit";
@@ -944,6 +944,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       const submitted = await runWithPolygonActionLock(() => submitPolygonWithData(polygon, comment));
       if (submitted) {
         completePolygonProgressToast(POLYGON_TOAST_IDS.submitting, toastLabels.submittingComplete);
+        trackPolygonSubmitted({ polygonCount: 1 });
       } else {
         closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
       }
