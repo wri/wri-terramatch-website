@@ -31,9 +31,11 @@ import {
   EMPTY_POLYGON_FILTERS,
   formatCalcAreaRange,
   PolygonFilterState,
+  selectedOptionValues,
   SiteFilterOption,
   SUBMISSION_CYCLE_LABELS,
-  SUBMISSION_CYCLE_OPTIONS
+  SUBMISSION_CYCLE_OPTIONS,
+  withOptionCounts
 } from "./polygonFilter.constants";
 
 type CheckboxChange = { checked?: boolean | "indeterminate" };
@@ -42,24 +44,6 @@ const SUBMISSION_CYCLE_SELECT_OPTIONS = SUBMISSION_CYCLE_OPTIONS.map(value => ({
   value,
   label: SUBMISSION_CYCLE_LABELS[value]
 }));
-
-const selectedOptionValues = <T extends string>(options: { value: T }[], selected: string[]): T[] =>
-  options.filter(({ value }) => selected.includes(value)).map(({ value }) => value);
-
-type SelectOption<T extends string> = { value: T; label: string };
-
-/** Appends each option's polygon count to its label; options are left as-is until counts have loaded. */
-const withOptionCounts = <T extends string>(
-  t: ReturnType<typeof useT>,
-  options: SelectOption<T>[],
-  counts: Record<string, number> | undefined
-): SelectOption<T>[] =>
-  counts == null
-    ? options
-    : options.map(option => ({
-        ...option,
-        label: t("{label} ({count})", { label: option.label, count: (counts[option.value] ?? 0).toLocaleString() })
-      }));
 
 const isoStringToDateValue = (value: string): DateValue | undefined => {
   if (value === "") return undefined;

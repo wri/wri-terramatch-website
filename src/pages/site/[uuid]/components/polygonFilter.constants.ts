@@ -67,6 +67,25 @@ export const EMPTY_POLYGON_FILTERS: PolygonFilterState = {
   showDeleted: false
 };
 
+type SelectOption<T extends string> = { value: T; label: string };
+
+/** Keeps only the selected values that exist in the option list, typed as that list's values. */
+export const selectedOptionValues = <T extends string>(options: { value: T }[], selected: string[]): T[] =>
+  options.filter(({ value }) => selected.includes(value)).map(({ value }) => value);
+
+/** Appends each option's polygon count to its label; options are left as-is until counts have loaded. */
+export const withOptionCounts = <T extends string>(
+  t: Translate,
+  options: SelectOption<T>[],
+  counts: Record<string, number> | undefined
+): SelectOption<T>[] =>
+  counts == null
+    ? options
+    : options.map(option => ({
+        ...option,
+        label: t("{label} ({count})", { label: option.label, count: (counts[option.value] ?? 0).toLocaleString() })
+      }));
+
 /** Converts drawer filter state (applied or draft) plus a search term into the v3 site polygon query filter. */
 export const toSitePolygonFilter = (filters: PolygonFilterState, search: string) => {
   const filter: Record<string, unknown> = {};
