@@ -86,7 +86,7 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
       {showToolbar && (
         <>
           <ToolbarTable
-            className="!bg-theme-neutral-200 sticky top-11 z-10 !px-6 !pb-6 !pt-5"
+            className="sticky top-11 z-10 !bg-theme-neutral-200 !px-6 !pb-6 !pt-5"
             classNameContentLeft="w-full"
             classNameContentSearch="w-[15.25rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
             search={{
