@@ -94,7 +94,7 @@ const PolygonSystemValidationContent: FC<PolygonSystemValidationContentProps> = 
     });
 
     const relatedPartnerUuids = collectRelatedPartnerUuidsFromFixability([fixabilityResult]);
-    showPolygonProgressToast(t, getFixingOverlapsProgressLabel(t, 1), POLYGON_TOAST_IDS.fixingOverlaps);
+    showPolygonProgressToast(getFixingOverlapsProgressLabel(t, 1), POLYGON_TOAST_IDS.fixingOverlaps);
 
     try {
       const response = await clipPolygonListAsync([polygonUuid]);

@@ -190,7 +190,7 @@ export const useUploadPolygons = ({
       const fileFormats = files.map(file => inferUploadFileFormat(file.name)).join(",");
       trackPolygonUploadAttempted({ siteUuid, fileFormat: fileFormats });
 
-      showPolygonProgressToast(t, labels.progress, toastId);
+      showPolygonProgressToast(labels.progress, toastId);
 
       try {
         const responses = await Promise.all(files.map(file => runGeometryUpload(file, siteUuid, upload)));
@@ -238,7 +238,7 @@ export const useUploadPolygons = ({
         onError(errorMessage);
       }
     },
-    [onDuplicateDetected, onError, onUploadSuccess, siteHasExistingPolygons, siteUuid, t]
+    [onDuplicateDetected, onError, onUploadSuccess, siteHasExistingPolygons, siteUuid]
   );
 
   const uploadNewFiles = useCallback(

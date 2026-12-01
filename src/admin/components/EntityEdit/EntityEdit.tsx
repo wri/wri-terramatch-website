@@ -21,7 +21,7 @@ import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
 import {
   getAnalyticsUserRole,
-  isReportReopenedStatus,
+  isReportReopened,
   PAGE_CONTEXT_REPORT_OVERVIEW,
   resolveReportEntityTypeFromEntityName,
   trackReportAnalyticsEvent
@@ -90,7 +90,7 @@ const EntityEditDisplay = () => {
 
     trackReportAnalyticsEvent("report_opened", analyticsContext);
 
-    if (isReportReopenedStatus(entity.status)) {
+    if (isReportReopened(entity)) {
       trackReportAnalyticsEvent("report_reopened", analyticsContext);
     }
   }, [entity, entityLoading, entityUUID, isTrackedReport, reportEntityType]);

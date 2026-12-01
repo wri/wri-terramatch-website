@@ -73,7 +73,7 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
 
     const filename = polygonName != null && polygonName !== "" ? formatFileName(polygonName) : "polygon";
 
-    showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
+    showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
 
     try {
       await downloadPolygonGeoJson(polygonUuid, filename);

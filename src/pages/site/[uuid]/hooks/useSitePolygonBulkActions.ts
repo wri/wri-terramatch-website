@@ -393,7 +393,7 @@ export const useSitePolygonBulkActions = ({
       return;
     }
 
-    showPolygonProgressToast(t, getDeletingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.deleting);
+    showPolygonProgressToast(getDeletingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.deleting);
     try {
       await runWithPolygonActionLock(() => deletePolygons(sitePolygonUuids));
       clearDeletedSelection();
@@ -820,7 +820,7 @@ export const useSitePolygonBulkActions = ({
         return;
       }
 
-      showPolygonProgressToast(t, getSubmittingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.submitting);
+      showPolygonProgressToast(getSubmittingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.submitting);
       try {
         const response = await runWithPolygonActionLock(() => changePolygonStatus(sitePolygonUuids, statusChange));
         closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
@@ -908,7 +908,7 @@ export const useSitePolygonBulkActions = ({
         return;
       }
 
-      showPolygonProgressToast(t, getApprovingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.approving);
+      showPolygonProgressToast(getApprovingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.approving);
       try {
         const response = await runWithPolygonActionLock(() => changePolygonStatus(sitePolygonUuids, statusChange));
         closePolygonProgressToast(POLYGON_TOAST_IDS.approving);
@@ -960,7 +960,6 @@ export const useSitePolygonBulkActions = ({
       }
 
       showPolygonProgressToast(
-        t,
         getRequestingInformationProgressLabel(t, sitePolygonUuids.length),
         POLYGON_TOAST_IDS.requestingInformation
       );
@@ -1052,7 +1051,6 @@ export const useSitePolygonBulkActions = ({
         });
       } else {
         showPolygonProgressToast(
-          t,
           getDownloadingPolygonsProgressLabel(t, geometryPolygonUuids.length),
           POLYGON_TOAST_IDS.downloading
         );
@@ -1172,7 +1170,7 @@ export const useSitePolygonBulkActions = ({
 
       try {
         setIsBulkUpdatingPolygons(true);
-        showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+        showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
         await runWithPolygonActionLock(async () => {
           await updatePolygonAttributes(payload, attributeChanges);
           setShowBulkEditDrawer(false);

@@ -50,7 +50,7 @@ export const usePolygonBackgroundJob = () => {
         if (getPathname(url) !== startPathname) closePolygonProgressToast(toastId);
       };
 
-      showPolygonProgressToast(t, toastLabels[job].label, toastId, toastLabels[job].caption);
+      showPolygonProgressToast(toastLabels[job].label, toastId, toastLabels[job].caption);
       events.on("routeChangeStart", closeOnPageLeave);
       try {
         await run();
@@ -63,6 +63,6 @@ export const usePolygonBackgroundJob = () => {
         events.off("routeChangeStart", closeOnPageLeave);
       }
     },
-    [events, t, toastLabels]
+    [events, toastLabels]
   );
 };

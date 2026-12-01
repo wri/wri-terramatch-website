@@ -44,7 +44,7 @@ export const usePolygonGeoJsonExport = (projectUuid: string | undefined) => {
           run: exportPolygons
         });
       } else {
-        showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t), POLYGON_TOAST_IDS.downloading);
+        showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t), POLYGON_TOAST_IDS.downloading);
         try {
           await exportPolygons();
           completePolygonProgressToast(POLYGON_TOAST_IDS.downloading, t("Download Complete"));
