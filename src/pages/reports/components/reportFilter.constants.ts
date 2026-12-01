@@ -43,11 +43,23 @@ export const isProgressReportType = (
 ): value is Extract<ReportTypeOption, "project-report" | "site-report" | "nursery-report"> =>
   value === "project-report" || value === "site-report" || value === "nursery-report";
 
-export const getInitialProgressFilters = (
+const REPORT_TYPE_OPTIONS: ReportTypeOption[] = [
+  "project-report",
+  "site-report",
+  "nursery-report",
+  "disturbance-report",
+  "srp-report",
+  "financial-report"
+];
+
+const isReportTypeOption = (value: string | undefined): value is ReportTypeOption =>
+  REPORT_TYPE_OPTIONS.some(option => option === value);
+
+export const getInitialReportFilters = (
   source: "project" | "site" | "nursery",
   reportType?: string
 ): ReportFilterState => {
-  if (isProgressReportType(reportType)) {
+  if (isReportTypeOption(reportType)) {
     return { ...EMPTY_REPORT_FILTERS, reportTypes: [reportType] };
   }
   return getDefaultProgressFiltersForSource(source);

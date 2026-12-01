@@ -15,6 +15,8 @@ import { countryCodeToFlag } from "../ProjectHeader/projectHeader.utils";
 export interface OrganisationHeaderProps {
   name: string;
   logoSrc?: string;
+  logoScale?: number;
+  logoPosition?: { x: number; y: number };
   organisationType?: string;
   country?: string;
   countryCode?: string;
@@ -32,6 +34,8 @@ export interface OrganisationHeaderProps {
 const OrganisationHeader: FC<OrganisationHeaderProps> = ({
   name,
   logoSrc,
+  logoScale,
+  logoPosition,
   organisationType,
   country,
   countryCode,
@@ -60,7 +64,13 @@ const OrganisationHeader: FC<OrganisationHeaderProps> = ({
       className="items-center mobile:flex-col mobile:items-start"
     >
       <Flex gap={6} alignItems="flex-start">
-        <OrganisationLogo src={logoSrc} alt={name} onEditClick={onLogoClick} />
+        <OrganisationLogo
+          src={logoSrc}
+          alt={name}
+          scale={logoScale}
+          position={logoPosition}
+          onEditClick={onLogoClick}
+        />
 
         <Flex flexDirection="column" gap={2}>
           <Text as="h1" textStyle="800-bold" color="primary.900">

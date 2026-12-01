@@ -7,17 +7,24 @@ import { resolveRemSizeValue } from "@/lib/sizing";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { EditIcon } from "@/redesignComponents/foundations/Icons";
 
-const LOGO_SIZE_REM = resolveRemSizeValue(20);
+export const LOGO_SIZE = 20;
+const LOGO_SIZE_REM = resolveRemSizeValue(LOGO_SIZE);
 
 export interface OrganisationLogoProps {
   src?: string;
   alt: string;
+  scale?: number;
+  position?: { x: number; y: number };
   onEditClick: () => void;
   className?: string;
 }
 
-const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, onEditClick, className }) => {
+const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position, onEditClick, className }) => {
   const t = useT();
+
+  const transforms: string[] = [];
+  if (position != null) transforms.push(`translate(${position.x}px, ${position.y}px)`);
+  if (scale != null && !Number.isNaN(scale)) transforms.push(`scale(${scale})`);
 
   if (src == null) {
     return (
@@ -51,7 +58,12 @@ const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, onEditClick, cl
       background="neutral.100"
       className={classNames("group", className)}
     >
-      <img src={src} alt={alt} className="h-full w-full object-cover" />
+      <img
+        src={src}
+        alt={alt}
+        className="h-full w-full object-cover"
+        style={transforms.length > 0 ? { transform: transforms.join(" ") } : undefined}
+      />
       <Flex
         position="absolute"
         inset={0}

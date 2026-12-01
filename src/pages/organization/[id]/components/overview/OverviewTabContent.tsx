@@ -1,4 +1,4 @@
-import { Box, Flex, Text } from "@chakra-ui/react";
+import { Box, Flex, Spinner, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { useRouter } from "next/router";
 import { FC, useCallback } from "react";
@@ -10,7 +10,8 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ChartEmptyState from "@/redesignComponents/dataDisplay/Charts/ChartEmptyState";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 
-import { useOrganizationEditModal } from "../edit/useOrganizationEditModal";
+import { getOrganisationEditUrl, ORGANISATION_PROJECTS_URL } from "../organisationUrls";
+import { useOrganisationFormSections } from "../useOrganisationFormSections";
 import About from "./About";
 import FinancialCharts from "./FinancialCharts";
 import KeyIndicatorsInsights from "./KeyIndicatorsInsights";
@@ -25,15 +26,34 @@ type OverviewTabContentProps = {
 const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigateToTab }) => {
   const t = useT();
   const router = useRouter();
-  const handleEdit = useOrganizationEditModal(organization);
+  const organisationUuid = organization?.uuid;
 
-  const { description, type, projects, latestFinancialReport, setUpSteps } = useOrganisationOverview(organization);
+  const {
+    description,
+    type,
+    currency,
+    totalProjects,
+    projectsLoaded,
+    projects,
+    financialIndicators,
+    fundingTypes,
+    latestReportUuid
+  } = useOrganisationOverview(organization);
+  const { isReady: sectionsReady, sections } = useOrganisationFormSections(organisationUuid);
   const hasDescription = description != null && description.trim() !== "";
-  const isSetUpComplete = setUpSteps.every(({ completed }) => completed);
-  const latestReportUuid = latestFinancialReport?.uuid;
+  const firstUnstartedSection = sections.find(({ started }) => !started);
+
+  const editSection = useCallback(
+    (sectionId?: string) => {
+      if (organisationUuid != null) router.push(getOrganisationEditUrl(organisationUuid, sectionId));
+    },
+    [organisationUuid, router]
+  );
+  const continueSetUp = useCallback(() => editSection(firstUnstartedSection?.id), [editSection, firstUnstartedSection]);
+  const addInformation = useCallback(() => editSection(sections[0]?.id), [editSection, sections]);
 
   const goToDetails = useCallback(() => navigateToTab("organization_details"), [navigateToTab]);
-  const goToProjects = useCallback(() => navigateToTab("projects"), [navigateToTab]);
+  const goToProjects = useCallback(() => router.push(ORGANISATION_PROJECTS_URL), [router]);
   const goToLatestReport = useCallback(() => {
     if (latestReportUuid != null) router.push(`/reports/financial-report/${latestReportUuid}`);
   }, [latestReportUuid, router]);
@@ -56,26 +76,26 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                 : undefined
             }
           >
-            <About description={hasDescription ? description : null} onAddInformation={handleEdit} />
+            <About description={hasDescription ? description : null} onAddInformation={addInformation} />
           </PageItem>
           <PageItem title={t("Key Indicators & Insights")} flexProps={{ gap: 2 }}>
-            {projects.length > 0 && (
+            {totalProjects > 0 && (
               <Flex alignItems="center" gap={1}>
                 <Text textStyle="200" color="neutral.700">
                   {t("Across")}
                 </Text>
                 <Button type="button" variant="borderless" size="small" onClick={goToProjects}>
-                  {projects.length === 1 ? t("1 Project") : t("{count} Projects", { count: projects.length })}
+                  {totalProjects === 1 ? t("1 Project") : t("{count} Projects", { count: totalProjects })}
                 </Button>
               </Flex>
             )}
-            <KeyIndicatorsInsights projects={projects} />
+            {projectsLoaded && <KeyIndicatorsInsights projects={projects} />}
           </PageItem>
           <PageItem
             title={t("Organization Financials")}
             flexProps={{ gap: 2 }}
             buttonProps={
-              latestFinancialReport != null
+              latestReportUuid != null
                 ? {
                     variant: "secondary",
                     size: "small",
@@ -89,8 +109,13 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
             <Text textStyle="200" color="neutral.700">
               {t("Annual figures for the whole organization, from its financial history")}
             </Text>
-            {latestFinancialReport != null ? (
-              <FinancialCharts report={latestFinancialReport} organisationType={type} />
+            {latestReportUuid != null ? (
+              <FinancialCharts
+                financialIndicators={financialIndicators}
+                fundingTypes={fundingTypes}
+                currency={currency}
+                organisationType={type}
+              />
             ) : (
               <ChartEmptyState message={t("Charts will appear once this organization submits a financial report.")} />
             )}
@@ -104,13 +129,19 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
           buttonProps={{
             variant: "primary",
             size: "small",
-            children: isSetUpComplete ? t("Edit") : t("Continue"),
+            children: firstUnstartedSection == null ? t("Edit") : t("Continue"),
             rightIcon: <ChevronRightIcon boxSize={4} />,
-            onClick: handleEdit
+            onClick: continueSetUp
           }}
         >
           <Box backgroundColor="neutral.100" padding={5} borderRadius={1}>
-            <OrganizationSetUpSection steps={setUpSteps} onEditStep={handleEdit} />
+            {sectionsReady ? (
+              <OrganizationSetUpSection sections={sections} onEditSection={editSection} />
+            ) : (
+              <Flex alignItems="center" justifyContent="center" minHeight="120px">
+                <Spinner size="sm" />
+              </Flex>
+            )}
           </Box>
         </PageItem>
       </Flex>

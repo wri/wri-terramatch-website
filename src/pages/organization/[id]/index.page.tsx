@@ -5,16 +5,14 @@ import { ReactElement, useCallback, useMemo } from "react";
 
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useOrganisation } from "@/connections/Organisation";
-import { getReportsIndexUrl } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { OrganizationIcon } from "@/redesignComponents/foundations/Icons";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 
 import OrganizationDetailsTabContent from "./components/details/OrganizationDetailsTabContent";
-import FinancialTabContent from "./components/financial/FinancialTabContent";
+import { getOrganisationFinancialReportsUrl, ORGANISATION_PROJECTS_URL } from "./components/organisationUrls";
 import OrganizationBanner from "./components/OrganizationBanner";
 import OverviewTabContent from "./components/overview/OverviewTabContent";
-import ProjectsTabContent from "./components/projects/ProjectsTabContent";
 import TeamTabContent from "./components/team/TeamTabContent";
 
 type TabItem = {
@@ -54,17 +52,11 @@ const OrganizationPage = () => {
   const gotoTeamMembers = useCallback(() => navigateToTab("team"), [navigateToTab]);
 
   const goToFinancialReports = useCallback(
-    () =>
-      router.push(
-        getReportsIndexUrl("organisation", organizationId, {
-          tab: "additional-reports",
-          reportType: "financial-report"
-        })
-      ),
+    () => router.push(getOrganisationFinancialReportsUrl(organizationId)),
     [organizationId, router]
   );
 
-  const goToProjects = useCallback(() => router.push("/my-projects"), [router]);
+  const goToProjects = useCallback(() => router.push(ORGANISATION_PROJECTS_URL), [router]);
 
   const tabItems = useMemo<TabItem[]>(
     () => [
@@ -77,16 +69,6 @@ const OrganizationPage = () => {
         key: "organization_details",
         title: t("Organization Details"),
         body: <OrganizationDetailsTabContent organization={organisation ?? undefined} />
-      },
-      {
-        key: "financial_information",
-        title: t("Financial Information"),
-        body: <FinancialTabContent organization={organisation ?? undefined} />
-      },
-      {
-        key: "projects",
-        title: t("Projects"),
-        body: <ProjectsTabContent />
       },
       {
         key: "team",

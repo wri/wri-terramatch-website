@@ -1,43 +1,52 @@
+import { last, sortBy } from "lodash";
 import { useMemo } from "react";
 
-import { OrganisationFullDto } from "@/generated/v3/userService/userServiceSchemas";
+import { useProjectMetaIndex } from "@/connections/Entity";
+import {
+  useOrganisationFinancialIndicators,
+  useOrganisationFinancialReports,
+  useOrganisationFundingTypes
+} from "@/connections/Organisation";
+import { APPROVED } from "@/constants/statuses";
+import { FinancialReportLightDto, OrganisationFullDto } from "@/generated/v3/userService/userServiceSchemas";
 
-import { useOrganisationFormSections } from "../details/useOrganisationFormSections";
-import { MOCK_LATEST_FINANCIAL_REPORT, MOCK_ORGANISATION_PROJECTS } from "./organizationOverview.mock";
-import { OrganisationLatestFinancialReport, OrganisationProjectTotals, OrganisationSetUpStep } from "./types";
+const PROJECTS_PAGE_SIZE = 100;
 
-export type OrganisationOverview = {
-  description: string | null;
-  type: string | null;
-  projects: OrganisationProjectTotals[];
-  /** `null` when the organization has no financial report yet. */
-  latestFinancialReport: OrganisationLatestFinancialReport | null;
-  setUpSteps: OrganisationSetUpStep[];
-};
+export const getLatestApprovedReportUuid = (
+  financialReports: Pick<FinancialReportLightDto, "uuid" | "status" | "yearOfReport" | "dueAt">[]
+) =>
+  last(
+    sortBy(
+      financialReports.filter(({ status }) => status === APPROVED),
+      ({ yearOfReport }) => yearOfReport ?? -Infinity,
+      ({ dueAt }) => dueAt ?? ""
+    )
+  )?.uuid;
 
-/**
- * Everything the Overview tab renders, in one place.
- *
- * `description` and `type` already come from the organization. TODO TM-4219: `projects` and
- * `latestFinancialReport` are mocked until their endpoints exist; this hook is the single swap point, so the
- * Overview components don't need to change when they are connected.
- */
-export const useOrganisationOverview = (organization?: OrganisationFullDto): OrganisationOverview => {
-  const formSections = useOrganisationFormSections();
+export const useOrganisationOverview = (organization?: OrganisationFullDto) => {
+  const organisationUuid = organization?.uuid ?? "";
+  const [, { financialIndicators }] = useOrganisationFinancialIndicators({ organisationUuid });
+  const [, { fundingTypes }] = useOrganisationFundingTypes({ organisationUuid });
+  const [, { financialReports }] = useOrganisationFinancialReports({ organisationUuid });
 
-  const setUpSteps = useMemo(
-    () => formSections.map(({ id, title, completed }) => ({ id, title, completed })),
-    [formSections]
-  );
+  const [projectsLoaded, { data: projects }] = useProjectMetaIndex({
+    enabled: organisationUuid !== "",
+    filter: { organisationUuid },
+    pageNumber: 1,
+    pageSize: PROJECTS_PAGE_SIZE
+  });
 
-  return useMemo(
-    () => ({
-      description: organization?.description ?? null,
-      type: organization?.type ?? null,
-      projects: MOCK_ORGANISATION_PROJECTS,
-      latestFinancialReport: MOCK_LATEST_FINANCIAL_REPORT,
-      setUpSteps
-    }),
-    [organization?.description, organization?.type, setUpSteps]
-  );
+  const latestReportUuid = useMemo(() => getLatestApprovedReportUuid(financialReports), [financialReports]);
+
+  return {
+    description: organization?.description ?? null,
+    type: organization?.type ?? null,
+    currency: organization?.currency ?? null,
+    totalProjects: organization?.totalProjects ?? 0,
+    projectsLoaded,
+    projects: projects ?? [],
+    financialIndicators,
+    fundingTypes,
+    latestReportUuid
+  };
 };

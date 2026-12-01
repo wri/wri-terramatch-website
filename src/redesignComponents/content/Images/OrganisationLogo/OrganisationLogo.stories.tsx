@@ -10,7 +10,9 @@ const meta: Meta<typeof OrganisationLogo> = {
   tags: ["autodocs"],
   argTypes: {
     src: { control: "text", description: "Logo URL; shows the add-logo placeholder when empty" },
-    alt: { control: "text", description: "Alternative text for the logo" }
+    alt: { control: "text", description: "Alternative text for the logo" },
+    scale: { control: "number", description: "Zoom applied to the logo" },
+    position: { control: "object", description: "Offset of the logo, in pixels" }
   },
   args: {
     alt: "Organisation Name",
@@ -26,6 +28,10 @@ const LOGO_SRC = "images/logos/harit-bharat-fund.png";
 
 export const Default: Story = {
   args: { src: LOGO_SRC }
+};
+
+export const ZoomedAndOffset: Story = {
+  args: { src: LOGO_SRC, scale: 1.5, position: { x: 40, y: -20 } }
 };
 
 export const NotAvailable: Story = {};

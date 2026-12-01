@@ -1,6 +1,7 @@
 import { Box, Grid } from "@chakra-ui/react";
 import { FC, useMemo } from "react";
 
+import { FinancialIndicatorDto, FundingTypeDto } from "@/generated/v3/userService/userServiceSchemas";
 import CurrentRatioChart from "@/pages/reports/financial-report/[uuid]/components/overview/CurrentRatioChart";
 import ExternalFinanceChart from "@/pages/reports/financial-report/[uuid]/components/overview/ExternalFinanceChart";
 import NetProfitChart from "@/pages/reports/financial-report/[uuid]/components/overview/NetProfitChart";
@@ -11,26 +12,31 @@ import {
   NON_PROFIT_ORGANISATION_TYPE
 } from "@/utils/financialReport";
 
-import { OrganisationLatestFinancialReport } from "./types";
-
 type FinancialChartsProps = {
-  report: OrganisationLatestFinancialReport;
-  organisationType?: string | null;
+  financialIndicators: FinancialIndicatorDto[];
+  fundingTypes: FundingTypeDto[];
+  currency: string | null;
+  organisationType: string | null;
 };
 
-const FinancialCharts: FC<FinancialChartsProps> = ({ report, organisationType }) => {
+const FinancialCharts: FC<FinancialChartsProps> = ({
+  financialIndicators,
+  fundingTypes,
+  currency,
+  organisationType
+}) => {
   const isEnterprise = organisationType !== NON_PROFIT_ORGANISATION_TYPE;
 
   const { summaries, externalFinance } = useMemo(() => {
-    const yearSummaries = getFinancialYearSummaries(report.financialCollection ?? [], report.currency);
+    const yearSummaries = getFinancialYearSummaries(financialIndicators, currency);
     return {
       summaries: yearSummaries,
       externalFinance: getExternalFinanceByYear(
-        report.fundingTypes ?? [],
+        fundingTypes,
         yearSummaries.map(({ year }) => year)
       )
     };
-  }, [report]);
+  }, [currency, financialIndicators, fundingTypes]);
 
   return (
     <Grid templateColumns={{ base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }} gap={4}>

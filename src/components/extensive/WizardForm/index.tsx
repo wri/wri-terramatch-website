@@ -24,6 +24,7 @@ import WizardFormProvider, {
   ProjectFormDetails
 } from "@/context/wizardForm.provider";
 import { DisturbanceReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { isFormStepStarted } from "@/helpers/customForms";
 import { entityLinkHeaderMap, mapEntityTitle, mapStatusToTagState } from "@/helpers/entityFormLinkHeader";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useDownloadFormAnswers } from "@/hooks/useDownloadFormAnswers";
@@ -35,7 +36,7 @@ import { disturbanceReportTitle } from "@/pages/reports/disturbance-report/[uuid
 import { getReportsIndexHrefFromQuery, getReportsIndexUrl } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
-import { NurseryIcon, ReportsIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
+import { NurseryIcon, OrganizationIcon, ReportsIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
 import { ProjectIcon } from "@/redesignComponents/foundations/Icons/NavigationSections/ProjectIcon";
 import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLinkAdapter";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
@@ -101,6 +102,7 @@ export interface WizardFormProps {
 
   header?: {
     hide?: boolean;
+    hideStatus?: boolean;
   };
 
   // Footer
@@ -122,6 +124,7 @@ export interface WizardFormProps {
   roundedCorners?: boolean;
   className?: string;
   cancelEditForm?: () => void;
+  onCancel?: () => void;
   redirectEntityPage?: string;
 
   adminListPath?: string;
@@ -131,6 +134,8 @@ export interface WizardFormProps {
 
   /** When true, step errors and field validation messages are hidden until the user submits a step or reopens the form. */
   deferValidation?: boolean;
+
+  optionalSteps?: boolean;
 }
 
 function WizardForm(props: WizardFormProps) {
@@ -233,7 +238,8 @@ function WizardForm(props: WizardFormProps) {
     stepHasIssues
   });
 
-  const hasValidationErrorInAnyStep = steps.some(({ validation }) => stepIsIncomplete(validation));
+  const hasValidationErrorInAnyStep =
+    props.optionalSteps !== true && steps.some(({ validation }) => stepIsIncomplete(validation));
 
   Log.debug("Form Values", formValues);
   Log.debug("Form Errors", formHook.formState.errors);
@@ -398,6 +404,7 @@ function WizardForm(props: WizardFormProps) {
             "absolute right-0 left-0 z-20 shadow-[0_-2px_6px_-1px_rgba(0,0,0,0.10)]",
             isAdmin ? "bottom-0" : "bottom-[0px]"
           )}
+          cancelButtonProps={props.onCancel == null ? undefined : { children: t("Cancel"), onClick: props.onCancel }}
           primaryButtonProps={{
             children: t(`${selectedStepIndex === lastIndex ? "Submit" : "Next"}`),
             disabled: hasValidationErrorInAnyStep && selectedStepIndex === lastIndex,
@@ -450,11 +457,14 @@ function WizardForm(props: WizardFormProps) {
 
   const getStepTabState = useCallback(
     (stepId: string, validation: (typeof steps)[number]["validation"]): TabItem["state"] => {
+      if (props.optionalSteps === true) {
+        return isFormStepStarted(props.fieldsProvider, stepId, formValues) ? "complete" : "unstarted";
+      }
       if (stepIsIncomplete(validation) || stepHasFeedbackIssues(stepId)) return "error";
       if (validation.isValidSync(formValues)) return "complete";
       return "unstarted";
     },
-    [formValues, stepHasFeedbackIssues, stepIsIncomplete]
+    [formValues, props.fieldsProvider, props.optionalSteps, stepHasFeedbackIssues, stepIsIncomplete]
   );
 
   const stepTabItems = useMemo(
@@ -472,7 +482,8 @@ function WizardForm(props: WizardFormProps) {
       title: t(`{title}`, { title: props.summaryOptions?.title }),
       renderBody: () => {
         const submitButtonDisable =
-          props.submitButtonDisable || steps.some(({ validation }) => stepIsIncomplete(validation));
+          props.submitButtonDisable ||
+          (props.optionalSteps !== true && steps.some(({ validation }) => stepIsIncomplete(validation)));
         return (
           <SummaryItem
             title={props.summaryOptions?.title!}
@@ -482,6 +493,8 @@ function WizardForm(props: WizardFormProps) {
             setSelectedStepIndex={setSelectedStepIndex}
             onSubmitStep={onSubmitStep}
             submitButtonDisable={submitButtonDisable}
+            submitButtonText={props.submitButtonText}
+            onCancel={props.onCancel}
             hideSubmitButton={props.summaryOptions?.hideSubmitButton}
             models={models}
             enableSaveChangesButton={isEntityApproved}
@@ -510,6 +523,9 @@ function WizardForm(props: WizardFormProps) {
       props.summaryOptions?.downloadButtonText,
       props.summaryOptions?.hideSubmitButton,
       props.submitButtonDisable,
+      props.submitButtonText,
+      props.onCancel,
+      props.optionalSteps,
       models,
       steps,
       formHook,
@@ -546,7 +562,15 @@ function WizardForm(props: WizardFormProps) {
         { label: t("Edit"), link: `/form/submission/${entity?.uuid ?? ""}` }
       ];
     } else if (models[0]?.model === "organisations") {
-      return [{ label: t("Edit"), link: `/organization/create?uuid=${entity?.uuid ?? ""}` }];
+      return props.redirectEntityPage == null
+        ? [{ label: t("Edit"), link: `/organization/create?uuid=${entity?.uuid ?? ""}` }]
+        : [
+            {
+              label: t("Organization"),
+              link: props.redirectEntityPage,
+              icon: <OrganizationIcon className="!text-theme-primary-900" />
+            }
+          ];
     } else if (models.length > 0) {
       return entityLinkHeaderMap({
         isAdmin,
@@ -736,9 +760,17 @@ function WizardForm(props: WizardFormProps) {
                 <div className="bg-theme-neutral-300 pt-[1px]">
                   <PageHeader
                     title={pageHeaderTitle}
-                    label={models[0]?.model.includes("Reports") ? t("Report Status:") : t("Set Up Status:")}
+                    label={
+                      props.header?.hideStatus === true
+                        ? undefined
+                        : models[0]?.model.includes("Reports")
+                        ? t("Report Status:")
+                        : t("Set Up Status:")
+                    }
                     tag={
-                      mapStatusToTagState(entity?.status) ? { state: mapStatusToTagState(entity?.status)! } : undefined
+                      props.header?.hideStatus !== true && mapStatusToTagState(entity?.status)
+                        ? { state: mapStatusToTagState(entity?.status)! }
+                        : undefined
                     }
                   />
                 </div>

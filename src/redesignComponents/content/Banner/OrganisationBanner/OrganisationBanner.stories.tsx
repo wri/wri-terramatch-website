@@ -34,6 +34,7 @@ const baseArgs = {
 };
 
 const headerActions = {
+  onLogoClick: action("Logo clicked"),
   onEditClick: action("Edit clicked"),
   onDownloadClick: action("Download clicked"),
   onAddTeamClick: action("Add team clicked"),

@@ -6,36 +6,37 @@ import { EditIcon } from "@/redesignComponents/foundations/Icons";
 import { ProgressSteps } from "@/redesignComponents/status/ProgressIndicator/ProgressSteps";
 import { StepProps } from "@/redesignComponents/status/ProgressIndicator/types";
 
-import { OrganisationSetUpStep } from "./types";
+import { OrganisationFormSection } from "../useOrganisationFormSections";
 
 type OrganizationSetUpSectionProps = {
-  steps: OrganisationSetUpStep[];
-  onEditStep: () => void;
+  sections: OrganisationFormSection[];
+  onEditSection: (sectionId: string) => void;
 };
 
-const OrganizationSetUpSection: FC<OrganizationSetUpSectionProps> = ({ steps, onEditStep }) => {
+/** Organisation sections are optional, so an unstarted one is shown as available to add, never as an error. */
+const OrganizationSetUpSection: FC<OrganizationSetUpSectionProps> = ({ sections, onEditSection }) => {
   const t = useT();
 
   const progressSteps = useMemo<StepProps[]>(
     () =>
-      steps.map(({ title, completed }, index) => ({
+      sections.map(({ id, title, started }, index) => ({
         index: index + 1,
-        status: completed ? "completed" : "available",
+        status: started ? "completed" : "available",
         label: title,
-        onClick: onEditStep,
+        onClick: () => onEditSection(id),
         actions: (
           <Button
             type="button"
             variant="borderless"
             size="small"
-            leftIcon={completed ? <EditIcon boxSize={3} /> : undefined}
-            onClick={onEditStep}
+            leftIcon={started ? <EditIcon boxSize={3} /> : undefined}
+            onClick={() => onEditSection(id)}
           >
-            {completed ? t("Edit") : t("Add")}
+            {started ? t("Edit") : t("Add")}
           </Button>
         )
       })),
-    [onEditStep, steps, t]
+    [onEditSection, sections, t]
   );
 
   return <ProgressSteps steps={progressSteps} />;
