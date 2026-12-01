@@ -50,7 +50,6 @@ export const ModalId = {
   SHAPE_PROPERTIES_MODAL: "ShapePropertiesModal",
   WELCOME_MODAL: "WelcomeModal",
   WHATS_NEW_MODAL: "WhatsNewModal",
-  POLYGON_SUBMISSION_ANNOUNCEMENT: "PolygonSubmissionAnnouncement",
   WARNING: "Warning",
   MODAL_RUN_ANALYSIS: "ModalRunAnalysis",
   MODAL_NOTES: "ModalNotes",
