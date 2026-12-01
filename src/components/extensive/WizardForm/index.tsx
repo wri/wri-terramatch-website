@@ -229,7 +229,6 @@ function WizardForm(props: WizardFormProps) {
     entityId: models[0]?.uuid ?? entity?.uuid,
     feedbackFields: entity?.feedbackFields,
     initialValues: initialFormValues.current!,
-    summaryTitle: props.summaryOptions?.title,
     stepHasIssues
   });
 
@@ -493,7 +492,6 @@ function WizardForm(props: WizardFormProps) {
             reportSummaryAnalytics={
               reportAnalytics.isTrackingEnabled
                 ? {
-                    reviewSectionName: props.summaryOptions?.title?.trim() ?? t("Review Details"),
                     onFeedbackBannerDisplayed: reportAnalytics.trackFeedbackBannerDisplayed,
                     onAccordionExpanded: reportAnalytics.trackAccordionExpanded
                   }
