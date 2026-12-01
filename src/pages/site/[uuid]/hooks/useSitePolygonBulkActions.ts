@@ -36,7 +36,8 @@ import {
   trackPolygonDeleted,
   trackPolygonDownloaded,
   trackPolygonRunValidationClicked,
-  trackPolygonStatusChanged
+  trackPolygonStatusChanged,
+  trackPolygonSubmitted
 } from "@/utils/polygonAnalytics";
 
 import type { OverlapFixPolygon } from "../components/Modals/OverlapFix";
@@ -810,12 +811,18 @@ export const useSitePolygonBulkActions = ({
         actionType: "submit",
         defaultFromStatus: POLYGON_DRAFT
       };
+      const submitAndTrack = async () => {
+        const response = await changePolygonStatus(sitePolygonUuids, statusChange);
+        trackPolygonSubmitted({ polygonCount: sitePolygonUuids.length });
+        return response;
+      };
+
       if (isPolygonBackgroundJob(sitePolygonUuids.length)) {
         void runPolygonBackgroundJob({
           job: "submitting",
           completeLabel: toastLabels.submittingComplete,
           errorLabel: t("Error Submitting Polygons"),
-          run: () => changePolygonStatus(sitePolygonUuids, statusChange)
+          run: submitAndTrack
         });
         return;
       }
@@ -824,7 +831,7 @@ export const useSitePolygonBulkActions = ({
       setSubmittingPolygonCount(sitePolygonUuids.length);
 
       try {
-        const response = await changePolygonStatus(sitePolygonUuids, statusChange);
+        const response = await submitAndTrack();
 
         const trimmedComment = comment.trim();
         setSubmittedPolygonComment(

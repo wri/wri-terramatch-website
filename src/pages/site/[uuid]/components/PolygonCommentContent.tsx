@@ -12,6 +12,7 @@ import CommentInput from "@/redesignComponents/content/Message/CommentInput";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
 import Log from "@/utils/log";
+import { trackPolygonCommented } from "@/utils/polygonAnalytics";
 
 const VALID_FILE_TYPES = [
   "application/pdf",
@@ -27,6 +28,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_FILES = 5;
 
 interface PolygonCommentContentProps {
+  siteUuid: string;
   polygonUuid?: string;
   polygonStatus?: string | null;
 }
@@ -73,7 +75,7 @@ const mapCommentAttachments = (comment: AuditStatusDto): ExistingDraftAttachment
       url: attachment.url!
     })) ?? [];
 
-const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ polygonUuid = "", polygonStatus }) => {
+const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polygonUuid = "", polygonStatus }) => {
   const t = useT();
   const [, { user }] = useMyUser();
   const editFileInputRef = useRef<HTMLInputElement>(null);
@@ -375,6 +377,11 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ polygonUuid = "
     [editingCommentUuid, hasValidPolygonUuid, polygonUuid, refetch, resetEditingState, t]
   );
 
+  const handleCommentCreated = useCallback(() => {
+    trackPolygonCommented({ siteUuid, polygonId: polygonUuid });
+    refetch?.();
+  }, [polygonUuid, refetch, siteUuid]);
+
   const currentUserName = formatAuthorName(user?.firstName, user?.lastName);
   const isLoading = hasValidPolygonUuid && !isLoaded;
 
@@ -430,7 +437,7 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ polygonUuid = "
           auditEntity="sitePolygons"
           auditEntityUuid={polygonUuid}
           auditEntityStatus={polygonStatus}
-          onCommentCreated={() => refetch?.()}
+          onCommentCreated={handleCommentCreated}
         />
       </Flex>
     </Flex>
