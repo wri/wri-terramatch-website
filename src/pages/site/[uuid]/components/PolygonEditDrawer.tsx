@@ -5,6 +5,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getUnreadCommentCount, useAuditStatuses } from "@/connections/AuditStatus";
 import { useMyUser } from "@/connections/User";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import type { PolygonEditDrawerPolygon, PolygonEditDrawerTab } from "@/context/polygonEditDrawer.types";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import ButtonGroup from "@/redesignComponents/actions/Buttons/ButtonGroup/ButtonGroup";
@@ -80,6 +81,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
   const saveAndRunValidationRef = useRef<(() => Promise<boolean>) | null>(null);
   const hasUnsavedChangesRef = useRef<(() => boolean) | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const isActionLocked = usePolygonActionLocked();
   const [showSaveConfirmationModal, setShowSaveConfirmationModal] = useState(false);
   const [isSubmitWithUnsavedChangesModal, setIsSubmitWithUnsavedChangesModal] = useState(false);
   const [hasPendingOverlapFixSave, setHasPendingOverlapFixSave] = useState(false);
@@ -453,7 +455,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
                         children: t("Save"),
                         variant: "primary",
                         loading: isSaving,
-                        disabled: isSaveDisabled || isSaving,
+                        disabled: isSaveDisabled || isSaving || isActionLocked,
                         onClick: () => {
                           if (hasPendingOverlapFixSave && !isCreateMode) {
                             requestSaveConfirmationModal(hasUnsavedChangesRef.current?.() ?? false);

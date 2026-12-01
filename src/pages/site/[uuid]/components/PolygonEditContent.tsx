@@ -25,7 +25,7 @@ import { POLYGON_APPROVED, POLYGON_PENDING_APPROVAL } from "@/constants/polygonS
 import { useAnrMapOverlayOptional } from "@/context/anrMapOverlay.provider";
 import { Framework, useFrameworkContext } from "@/context/framework.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
-import { runWithPolygonActionLock } from "@/context/polygonActionLock.store";
+import { runWithPolygonActionLock, usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useRestorationPracticeOptions } from "@/hooks/translation/useRestorationPracticeOptions";
 import { useTargetLandUseOptions } from "@/hooks/translation/useTargetLandUseOptions";
@@ -226,6 +226,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 }) => {
   const t = useT();
   const isAdmin = useIsAdmin();
+  const isActionLocked = usePolygonActionLocked();
   const { framework } = useFrameworkContext();
   const [, { data: customAttributeDefinitionsData }] = usePolygonAttributeDefinitions({
     frameworkKey: framework,
@@ -645,11 +646,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
   );
 
   const savePolygonData = useCallback(
-    async (options?: SavePolygonFlowOptions): Promise<SitePolygonLightDto | null> => {
-      return runWithPolygonActionLock(() =>
-        isCreateMode ? saveNewPolygonFlow(options) : saveExistingPolygonFlow(options)
-      );
-    },
+    (options?: SavePolygonFlowOptions): Promise<SitePolygonLightDto | null> =>
+      runWithPolygonActionLock(() => (isCreateMode ? saveNewPolygonFlow(options) : saveExistingPolygonFlow(options))),
     [isCreateMode, saveExistingPolygonFlow, saveNewPolygonFlow]
   );
 
@@ -863,7 +861,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
 
     try {
-      await runWithPolygonActionLock(() => downloadPolygonGeoJson(geometryPolygonUuid, polygon?.name ?? "polygon"));
+      await downloadPolygonGeoJson(geometryPolygonUuid, polygon?.name ?? "polygon");
       if (resolvedSiteUuid !== "") {
         trackPolygonDownloaded({
           entityUuid: resolvedSiteUuid,
@@ -948,6 +946,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       const submitted = await runWithPolygonActionLock(() => submitPolygonWithData(polygon, comment));
       if (submitted) {
         completePolygonProgressToast(POLYGON_TOAST_IDS.submitting, toastLabels.submittingComplete);
+      } else {
+        closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
       }
     },
     [polygon, showStatusToast, submitPolygonWithData, t, toastLabels.submittingComplete]
@@ -1318,12 +1318,18 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
             <FloatingActionToolbar
               className="bg-theme-neutral-200"
               items={[
-                { label: t("Delete"), onClick: onRequestDeleteModal, labelColor: "error.500" },
-                { label: t("Download"), onClick: () => void handleDownloadPolygon() },
+                {
+                  label: t("Delete"),
+                  onClick: onRequestDeleteModal,
+                  labelColor: "error.500",
+                  disabled: isActionLocked
+                },
+                { label: t("Download"), onClick: () => void handleDownloadPolygon(), disabled: isActionLocked },
                 isAdmin
                   ? {
                       label: t("Review"),
                       onClick: () => {},
+                      disabled: isActionLocked,
                       infoTooltip: !isPolygonApprovable ? approveTooltip : undefined,
                       otherActions: [
                         {
@@ -1341,7 +1347,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                     }
                   : {
                       label: t("Submit"),
-                      disabled: !isPolygonSubmittable,
+                      disabled: isActionLocked || !isPolygonSubmittable,
                       infoTooltip: !isPolygonSubmittable ? submitTooltip : undefined,
                       onClick: handleRequestSubmit
                     }

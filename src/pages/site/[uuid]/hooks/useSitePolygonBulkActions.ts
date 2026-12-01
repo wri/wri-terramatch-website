@@ -23,7 +23,7 @@ import {
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import { runWithPolygonActionLock } from "@/context/polygonActionLock.store";
 import { openPolygonEditDrawerForSitePolygon } from "@/context/polygonEditDrawer.utils";
-import { setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
+import { getPolygonRowIsSelected, setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
 import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
@@ -360,6 +360,9 @@ export const useSitePolygonBulkActions = ({
     const parentSiteUuids = new Set(
       entityName === "sites" ? [entityUuid] : deletedRows.map(({ entity }) => entity?.siteUuid).filter(isNotNull)
     );
+    const clearDeletedSelection = () => {
+      if (deletedRows.some(({ id }) => getPolygonRowIsSelected(id))) clearBulkTableSelection();
+    };
     const trackDeleted = () => {
       trackPolygonDeleted({
         siteUuid: parentSiteUuids.size === 1 ? Array.from(parentSiteUuids)[0] : undefined,
@@ -383,6 +386,7 @@ export const useSitePolygonBulkActions = ({
         errorLabel: t("Error Deleting Polygons"),
         run: async () => {
           await deletePolygons(sitePolygonUuids);
+          clearDeletedSelection();
           trackDeleted();
         }
       });
@@ -392,6 +396,7 @@ export const useSitePolygonBulkActions = ({
     showPolygonProgressToast(t, getDeletingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.deleting);
     try {
       await runWithPolygonActionLock(() => deletePolygons(sitePolygonUuids));
+      clearDeletedSelection();
       trackDeleted();
       setDeletePolygonModal(false);
       setDeletePayload(null);
@@ -402,7 +407,16 @@ export const useSitePolygonBulkActions = ({
       showToast({ label: t("Error Deleting Polygons"), type: "error", placement: "bottom", duration: 5000 });
       throw error;
     }
-  }, [deletePayload, deletePolygons, entityName, entityUuid, runPolygonBackgroundJob, t, toastLabels]);
+  }, [
+    clearBulkTableSelection,
+    deletePayload,
+    deletePolygons,
+    entityName,
+    entityUuid,
+    runPolygonBackgroundJob,
+    t,
+    toastLabels
+  ]);
 
   const runPolygonValidation = useCallback(
     async (polygons: ValidatablePolygon[], options?: PolygonValidationJobsStartedOptions) => {
@@ -1043,7 +1057,9 @@ export const useSitePolygonBulkActions = ({
           POLYGON_TOAST_IDS.downloading
         );
         try {
-          await runWithPolygonActionLock(() => downloadPolygons(geometryPolygonUuids, downloadSitePolygons, format));
+          const download = () => downloadPolygons(geometryPolygonUuids, downloadSitePolygons, format);
+          const isSinglePolygonGeoJson = format === "geojson" && geometryPolygonUuids.length === 1;
+          await (isSinglePolygonGeoJson ? download() : runWithPolygonActionLock(download));
           completePolygonProgressToast(POLYGON_TOAST_IDS.downloading, toastLabels.downloadingPolygonsComplete);
         } catch (error) {
           Log.error("Failed to download selected polygons:", error);

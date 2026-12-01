@@ -5,7 +5,7 @@ import type { FC } from "react";
 import { useCallback, useMemo } from "react";
 
 import { downloadPolygonGeoJson, formatFileName } from "@/components/elements/Map-mapbox/utils";
-import { runWithPolygonActionLock, usePolygonActionLocked } from "@/context/polygonActionLock.store";
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
@@ -76,7 +76,7 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
     showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
 
     try {
-      await runWithPolygonActionLock(() => downloadPolygonGeoJson(polygonUuid, filename));
+      await downloadPolygonGeoJson(polygonUuid, filename);
       completePolygonProgressToast(POLYGON_TOAST_IDS.downloading, toastLabels.downloadingPolygonsComplete);
     } catch {
       closePolygonProgressToast(POLYGON_TOAST_IDS.downloading);
