@@ -16,6 +16,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import DisturbanceReportBanner from "@/redesignComponents/content/Banner/DisturbanceReportBanner/DisturbanceReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -139,6 +140,7 @@ const DisturbanceReportContent: FC<DisturbanceReportContentProps> = ({ disturban
       <ResponsiveTypography />
       <title>{disturbanceReportTitle(disturbanceReport)}</title>
       <DisturbanceReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={disturbanceReport}
         title={disturbanceReportTitle(disturbanceReport)}
         breadcrumbs={breadcrumbs}
