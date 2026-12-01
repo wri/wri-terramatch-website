@@ -1,18 +1,26 @@
 import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { ComponentProps, FC, useCallback, useMemo, useState } from "react";
+import { ComponentProps, FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import ModalSubmit from "@/redesignComponents/containers/Modal/ModalSubmit";
 
 import type { ReportIndexItem } from "../reportIndex.types";
-import { isNothingToReportAllowedFor } from "../reportIndex.utils";
+import {
+  isNothingToReportAllowedFor,
+  isReportNothingToReportEligible,
+  isReportSubmittable
+} from "../reportIndex.utils";
 import { useReportsSelectionActions, useReportsSelectionState } from "../ReportsSelection.provider";
 import { useReportEditHandler } from "../useReportEditHandler";
 import { useReportsBulkActions } from "../useReportsBulkActions";
 import ReportsBulkActionToolbar from "./ReportsBulkActionToolbar";
 
 type ToolbarProps = ComponentProps<typeof ReportsBulkActionToolbar>;
+
+const isBulkActionEligible = (report: ReportIndexItem) =>
+  isReportSubmittable(report) || isReportNothingToReportEligible(report);
 
 const SingleReportBulkActionToolbar: FC<
   Omit<ToolbarProps, "onEdit"> & { report: ReportIndexItem; indexHref?: string }
@@ -32,6 +40,18 @@ const ReportsIndexBulkBar: FC<{ indexHref?: string }> = ({ indexHref }) => {
   const [isNothingToReportModalOpen, setIsNothingToReportModalOpen] = useState(false);
   const { selectedReports } = useReportsSelectionState();
   const { clearSelection } = useReportsSelectionActions();
+  const { trackSelectionChanged } = useReportsIndexAnalytics();
+
+  const trackedSelectionCountRef = useRef(selectedReports.length);
+  useEffect(() => {
+    if (trackedSelectionCountRef.current === selectedReports.length) return;
+
+    trackedSelectionCountRef.current = selectedReports.length;
+    trackSelectionChanged({
+      selectionCount: selectedReports.length,
+      eligibleCount: selectedReports.filter(isBulkActionEligible).length
+    });
+  }, [selectedReports, trackSelectionChanged]);
 
   const {
     isDownloading,

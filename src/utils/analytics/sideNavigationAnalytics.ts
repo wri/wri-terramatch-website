@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import { PAGE_CONTEXT_SIDE_NAVIGATION } from "@/utils/analytics/pageContext";
-import { SideNavigationEventName, trackSideNavigationEvent } from "@/utils/ga4";
+import { Ga4EventParams, SideNavigationEventName, trackSideNavigationEvent } from "@/utils/ga4";
 
 export type SideNavItem =
   | "organization"
@@ -22,7 +22,7 @@ const VISIBLE_ITEMS_MAX_LENGTH = 100;
 
 let sideNavDisplayedTracked = false;
 
-const trackEvent = (eventName: SideNavigationEventName, params: Record<string, string | number | boolean>): void => {
+const trackEvent = (eventName: SideNavigationEventName, params: Ga4EventParams): void => {
   trackSideNavigationEvent(eventName, { page_context: PAGE_CONTEXT_SIDE_NAVIGATION, ...params });
 };
 

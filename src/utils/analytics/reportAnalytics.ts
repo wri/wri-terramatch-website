@@ -1,7 +1,8 @@
+import { EntityFullDto } from "@/connections/Entity";
 import { FormModelType } from "@/connections/Form";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { EntityName } from "@/types/common";
-import { ReportEventName, trackReportEvent } from "@/utils/ga4";
+import { Ga4EventParams, ReportEventName, trackReportEvent } from "@/utils/ga4";
 
 import { PageContext } from "./pageContext";
 
@@ -77,6 +78,14 @@ export const getAnalyticsUserRole = (): ReportUserRole => {
 export const isReportReopenedStatus = (status?: string | null): boolean =>
   status === "draft" || status === "information-required";
 
+// Disturbance reports are created in draft, so a draft that has never been saved is still a first open.
+export const isReportReopened = ({
+  status,
+  createdAt,
+  updatedAt
+}: Pick<EntityFullDto, "status" | "createdAt" | "updatedAt">): boolean =>
+  isReportReopenedStatus(status) && (status !== "draft" || updatedAt !== createdAt);
+
 const isUuid = (value: string): boolean => UUID_PATTERN.test(value);
 
 export const resolveReportSectionName = (fieldsProvider: FormFieldsProvider, stepId: string): string => {
@@ -91,25 +100,16 @@ type ReportAnalyticsContext = {
   userRole?: ReportUserRole;
 };
 
-const getReportAnalyticsContext = ({ entityType, entityId, userRole }: ReportAnalyticsContext) => ({
-  entity_type: entityType,
-  entity_id: entityId,
-  ...(userRole != null ? { user_role: userRole } : {})
-});
-
 export const trackReportAnalyticsEvent = (
   eventName: ReportEventName,
-  params: ReportAnalyticsContext & Record<string, string | number | boolean | null | undefined>
+  { entityType, entityId, userRole, ...params }: ReportAnalyticsContext & Ga4EventParams
 ): void => {
-  const { entityType, entityId, userRole, ...rest } = params;
   if (entityId == null || entityId === "") return;
 
-  const optionalParams = Object.fromEntries(
-    Object.entries(rest).filter(([, value]) => value != null && value !== "")
-  ) as Record<string, string | number | boolean>;
-
   trackReportEvent(eventName, {
-    ...getReportAnalyticsContext({ entityType, entityId, userRole }),
-    ...optionalParams
+    entity_type: entityType,
+    entity_id: entityId,
+    user_role: userRole,
+    ...params
   });
 };
