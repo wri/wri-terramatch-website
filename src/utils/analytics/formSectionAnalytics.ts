@@ -25,6 +25,12 @@ export const resolveFormSectionEntityType = (model?: FormModelType | null): Form
   return TRACKED_ENTITY_TYPES[model] ?? null;
 };
 
+const SECTION_NUMBER_PREFIX = /^\d+\.\s+/;
+
+/** The GA4 section name of a form step: its title without the leading number ("1. General Progress" → "General Progress"). */
+export const toAnalyticsSectionName = (title?: string | null): string =>
+  (title ?? "").trim().replace(SECTION_NUMBER_PREFIX, "");
+
 export const extractErrorType = (errors: FieldErrors): string | undefined => {
   const [firstFieldName] = Object.keys(errors);
   if (firstFieldName == null) return undefined;

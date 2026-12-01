@@ -4,6 +4,7 @@ import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { EntityName } from "@/types/common";
 import { Ga4EventParams, ReportEventName, trackReportEvent } from "@/utils/ga4";
 
+import { toAnalyticsSectionName } from "./formSectionAnalytics";
 import { PageContext } from "./pageContext";
 
 /** GA4 entity_type values for reports. Disturbance and SRP use the same kebab-case as the index/report routes. */
@@ -88,10 +89,12 @@ export const isReportReopened = ({
 
 const isUuid = (value: string): boolean => UUID_PATTERN.test(value);
 
+/** GA4 section name of the review step, sent in English whatever the UI language. */
+export const REVIEW_SECTION_NAME = "Review Details";
+
 export const resolveReportSectionName = (fieldsProvider: FormFieldsProvider, stepId: string): string => {
-  const title = fieldsProvider.step(stepId)?.title?.trim();
-  if (title == null || title === "" || isUuid(title)) return "";
-  return title;
+  const title = toAnalyticsSectionName(fieldsProvider.step(stepId)?.title);
+  return title === "" || isUuid(title) ? "" : title;
 };
 
 type ReportAnalyticsContext = {

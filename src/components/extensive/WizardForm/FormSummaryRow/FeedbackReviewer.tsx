@@ -6,6 +6,7 @@ import { ReportSummaryAnalyticsProps } from "@/components/extensive/WizardForm/F
 import { useFieldsProvider } from "@/context/wizardForm.provider";
 import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
 import AccordionHeader from "@/redesignComponents/containers/Accordion/AccordionHeader";
+import { REVIEW_SECTION_NAME } from "@/utils/analytics/reportAnalytics";
 
 import { FormEntry } from "./types";
 
@@ -49,7 +50,7 @@ const FeedbackReviewer: FC<FeedbackReviewerProps> = ({
     }
 
     feedbackBannerTracked.current = true;
-    reportSummaryAnalytics.onFeedbackBannerDisplayed(reportSummaryAnalytics.reviewSectionName);
+    reportSummaryAnalytics.onFeedbackBannerDisplayed(REVIEW_SECTION_NAME);
   }, [entries.length, hasFeedbackText, reportSummaryAnalytics]);
 
   if (entries.length === 0 && !hasFeedbackText) return null;
