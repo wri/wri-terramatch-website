@@ -94,6 +94,12 @@ export const getUpdatingPolygonsProgressLabel = (t: TranslateFn, count: number) 
 export const getDeletingProgressLabel = (t: TranslateFn, count: number) =>
   polygonCountLabel(count, t("Deleting Polygon"), t("Deleting Polygons"));
 
+export const getApprovingProgressLabel = (t: TranslateFn, count: number) =>
+  polygonCountLabel(count, t("Approving Polygon"), t("Approving Polygons"));
+
+export const getRequestingInformationProgressLabel = (t: TranslateFn, count: number) =>
+  polygonCountLabel(count, t("Requesting Information for Polygon"), t("Requesting Information for Polygons"));
+
 export const getValidatingProgressLabel = (t: TranslateFn, count: number) =>
   polygonCountLabel(count, t("Validating Polygon"), t("Validating Polygons"));
 

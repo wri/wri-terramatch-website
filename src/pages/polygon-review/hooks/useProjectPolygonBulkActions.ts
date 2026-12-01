@@ -191,7 +191,7 @@ export const useProjectPolygonBulkActions = ({
   });
 
   const { pendingValidationPolygonUuids } = validationState;
-  const { isValidatingPolygons, isDeletingPolygons } = bulkActions;
+  const { isValidatingPolygons } = bulkActions;
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
 
   return {
@@ -206,19 +206,15 @@ export const useProjectPolygonBulkActions = ({
     handleValidationZoomConsumed: validationState.handleValidationZoomConsumed,
     openPolygonEditDrawerByPolygonId,
     clearBulkTableSelection,
-    isTableLocked: isValidationInProgress || isDeletingPolygons,
+    isTableLocked: isValidationInProgress,
     tableLoadingLabel: getPolygonTableLoadingLabel({
       t,
       isFixingOverlaps: false,
       fixingOverlapsCount: 0,
-      isSubmittingPolygons: false,
-      submittingPolygonCount: 0,
       isValidatingPolygons: isValidationInProgress,
       validatingPolygonCount: isValidatingPolygons
         ? bulkActions.validatingPolygonCount
-        : pendingValidationPolygonUuids.length,
-      isDeletingPolygons,
-      deletingPolygonCount: bulkActions.deletingPolygonCount
+        : pendingValidationPolygonUuids.length
     })
   };
 };

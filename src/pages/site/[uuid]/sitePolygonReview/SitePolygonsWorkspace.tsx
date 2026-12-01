@@ -403,14 +403,10 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     requestedInformationPolygonNames,
     requestedInformationComment,
     isBulkUpdatingPolygons,
-    isDeletingPolygons,
     isDownloadingSelectedPolygons,
     isFixingOverlaps,
-    isSubmittingPolygons,
     isValidatingPolygons,
-    deletingPolygonCount,
     fixingOverlapsCount,
-    submittingPolygonCount,
     validatingPolygonCount,
     approvePolygons,
     requestInformationForPolygons,
@@ -430,8 +426,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     handleOpenDeletePolygonModal,
     handleOpenSubmitPolygonsModal,
     handlePolygonApprovedModalChange,
-    handlePolygonDeletingChange,
-    handlePolygonSubmittingChange,
     handlePolygonSubmittedModalChange,
     handleProceedToBulkSubmitConfirmation,
     handleSubmitPolygonConfirmationModalChange,
@@ -503,10 +497,8 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
   );
 
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
-  const isMapPolygonsLoading =
-    !mapIndexLoaded || isValidationInProgress || isFixingOverlaps || isDeletingPolygons || isSubmittingPolygons;
-  const isTableSectionLoading =
-    isTablePolygonsLoading || isValidationInProgress || isFixingOverlaps || isDeletingPolygons || isSubmittingPolygons;
+  const isMapPolygonsLoading = !mapIndexLoaded || isValidationInProgress || isFixingOverlaps;
+  const isTableSectionLoading = isTablePolygonsLoading || isValidationInProgress || isFixingOverlaps;
   const freezeCameraZoom =
     isMapPolygonsLoading || pendingValidationPolygonUuids.length > 0 || validationZoomPolygonUuids.length > 0;
   const startDrawing = useStartSitePolygonDrawing({ onClearTableSelection: clearTableSelection });
@@ -669,12 +661,8 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     t,
     isFixingOverlaps,
     fixingOverlapsCount,
-    isSubmittingPolygons,
-    submittingPolygonCount,
     isValidatingPolygons: isValidationInProgress,
-    validatingPolygonCount: isValidatingPolygons ? validatingPolygonCount : pendingValidationPolygonUuids.length,
-    isDeletingPolygons,
-    deletingPolygonCount
+    validatingPolygonCount: isValidatingPolygons ? validatingPolygonCount : pendingValidationPolygonUuids.length
   });
 
   return (
@@ -687,8 +675,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
         onRunValidation={runPolygonValidation}
         onRunValidationWithResultsModal={runValidationWithResultsModal}
         onValidationCleared={clearValidationUi}
-        onPolygonDeletingChange={handlePolygonDeletingChange}
-        onPolygonSubmittingChange={handlePolygonSubmittingChange}
         onRequestApproveModal={isAdminReview ? handleDrawerRequestApproveModal : undefined}
         onRequestInformationModal={isAdminReview ? handleDrawerRequestInformationModal : undefined}
       />

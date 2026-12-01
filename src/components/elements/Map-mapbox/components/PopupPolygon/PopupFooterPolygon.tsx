@@ -5,6 +5,7 @@ import type { FC } from "react";
 import { useCallback, useMemo } from "react";
 
 import { downloadPolygonGeoJson, formatFileName } from "@/components/elements/Map-mapbox/utils";
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
@@ -60,9 +61,10 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
   onRunValidation
 }) => {
   const t = useT();
+  const isActionLocked = usePolygonActionLocked();
   const toastLabels = useMemo(() => getPolygonOperationToastLabels(t), [t]);
-  const canDownload = polygonUuid != null && polygonUuid !== "";
-  const canRunValidation = polygonUuid != null && polygonUuid !== "" && onRunValidation != null;
+  const canDownload = polygonUuid != null && polygonUuid !== "" && !isActionLocked;
+  const canRunValidation = polygonUuid != null && polygonUuid !== "" && onRunValidation != null && !isActionLocked;
 
   const handleDownload = useCallback(async () => {
     if (!canDownload) {
@@ -83,11 +85,11 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
   }, [canDownload, polygonName, polygonUuid, t, toastLabels]);
 
   const handleSubmit = useCallback(async () => {
-    if (submitDisabled || onSubmit == null) {
+    if (submitDisabled || isActionLocked || onSubmit == null) {
       return;
     }
     await onSubmit();
-  }, [onSubmit, submitDisabled]);
+  }, [isActionLocked, onSubmit, submitDisabled]);
 
   if (tooltipType === "view") {
     return (
@@ -124,7 +126,7 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
           size="small"
           leftIcon={<EditIcon />}
           onClick={onEdit}
-          disabled={onEdit == null}
+          disabled={isActionLocked || onEdit == null}
           className="flex-auto"
         >
           {t("Edit")}
@@ -133,6 +135,7 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
           <MultiActionButton
             mainActionLabel={t("Review")}
             mainActionOnClick={noop}
+            disabled={isActionLocked}
             otherActions={[
               {
                 label: t("Approve"),
@@ -172,7 +175,7 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
       >
         {t("Download")}
       </Button>
-      <Button variant="secondary" size="small" leftIcon={<EditIcon />} onClick={onEdit}>
+      <Button variant="secondary" size="small" leftIcon={<EditIcon />} onClick={onEdit} disabled={isActionLocked}>
         {t("Edit")}
       </Button>
       <Flex alignItems="center" gap={1.5} minWidth={0}>
@@ -180,7 +183,7 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
           variant="primary"
           size="small"
           onClick={() => void handleSubmit()}
-          disabled={submitDisabled}
+          disabled={submitDisabled || isActionLocked}
           className="min-w-0 flex-1"
         >
           {t("Submit")}

@@ -21,8 +21,9 @@ import {
   POLYGON_PENDING_APPROVAL
 } from "@/constants/polygonStatuses";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { runWithPolygonActionLock } from "@/context/polygonActionLock.store";
 import { openPolygonEditDrawerForSitePolygon } from "@/context/polygonEditDrawer.utils";
-import { setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
+import { getPolygonRowIsSelected, setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
 import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
@@ -58,8 +59,12 @@ import {
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
+  getApprovingProgressLabel,
+  getDeletingProgressLabel,
   getDownloadingPolygonsProgressLabel,
   getPolygonOperationToastLabels,
+  getRequestingInformationProgressLabel,
+  getSubmittingProgressLabel,
   POLYGON_TOAST_IDS,
   showPolygonErrorToast,
   showPolygonProgressToast
@@ -196,10 +201,6 @@ export const useSitePolygonBulkActions = ({
   const [validatingPolygonCount, setValidatingPolygonCount] = useState(0);
   const [isFixingOverlaps, setIsFixingOverlaps] = useState(false);
   const [fixingOverlapsCount, setFixingOverlapsCount] = useState(0);
-  const [isDeletingPolygons, setIsDeletingPolygons] = useState(false);
-  const [deletingPolygonCount, setDeletingPolygonCount] = useState(0);
-  const [isSubmittingPolygons, setIsSubmittingPolygons] = useState(false);
-  const [submittingPolygonCount, setSubmittingPolygonCount] = useState(0);
 
   const refreshPolygonData = useCallback(
     async ({ refreshValidations = false }: { refreshValidations?: boolean } = {}) => {
@@ -360,6 +361,9 @@ export const useSitePolygonBulkActions = ({
     const parentSiteUuids = new Set(
       entityName === "sites" ? [entityUuid] : deletedRows.map(({ entity }) => entity?.siteUuid).filter(isNotNull)
     );
+    const clearDeletedSelection = () => {
+      if (deletedRows.some(({ id }) => getPolygonRowIsSelected(id))) clearBulkTableSelection();
+    };
     const trackDeleted = () => {
       trackPolygonDeleted({
         siteUuid: parentSiteUuids.size === 1 ? Array.from(parentSiteUuids)[0] : undefined,
@@ -383,17 +387,17 @@ export const useSitePolygonBulkActions = ({
         errorLabel: t("Error Deleting Polygons"),
         run: async () => {
           await deletePolygons(sitePolygonUuids);
+          clearDeletedSelection();
           trackDeleted();
         }
       });
       return;
     }
 
-    setIsDeletingPolygons(true);
-    setDeletingPolygonCount(sitePolygonUuids.length);
-
+    showPolygonProgressToast(getDeletingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.deleting);
     try {
-      await deletePolygons(sitePolygonUuids);
+      await runWithPolygonActionLock(() => deletePolygons(sitePolygonUuids));
+      clearDeletedSelection();
       trackDeleted();
       setDeletePolygonModal(false);
       setDeletePayload(null);
@@ -403,11 +407,17 @@ export const useSitePolygonBulkActions = ({
       closePolygonProgressToast(POLYGON_TOAST_IDS.deleting);
       showToast({ label: t("Error Deleting Polygons"), type: "error", placement: "bottom", duration: 5000 });
       throw error;
-    } finally {
-      setIsDeletingPolygons(false);
-      setDeletingPolygonCount(0);
     }
-  }, [deletePayload, deletePolygons, entityName, entityUuid, runPolygonBackgroundJob, t, toastLabels]);
+  }, [
+    clearBulkTableSelection,
+    deletePayload,
+    deletePolygons,
+    entityName,
+    entityUuid,
+    runPolygonBackgroundJob,
+    t,
+    toastLabels
+  ]);
 
   const runPolygonValidation = useCallback(
     async (polygons: ValidatablePolygon[], options?: PolygonValidationJobsStartedOptions) => {
@@ -514,16 +524,6 @@ export const useSitePolygonBulkActions = ({
   const handleBulkRunValidation = useCallback(() => {
     void runValidationWithResultsModal(selectedSitePolygons);
   }, [runValidationWithResultsModal, selectedSitePolygons]);
-
-  const handlePolygonDeletingChange = useCallback((isDeleting: boolean, count = 0) => {
-    setIsDeletingPolygons(isDeleting);
-    setDeletingPolygonCount(count);
-  }, []);
-
-  const handlePolygonSubmittingChange = useCallback((isSubmitting: boolean, count = 0) => {
-    setIsSubmittingPolygons(isSubmitting);
-    setSubmittingPolygonCount(count);
-  }, []);
 
   const clearValidationUi = useCallback(
     async (geometryPolygonUuids: string[]) => {
@@ -827,11 +827,10 @@ export const useSitePolygonBulkActions = ({
         return;
       }
 
-      setIsSubmittingPolygons(true);
-      setSubmittingPolygonCount(sitePolygonUuids.length);
-
+      showPolygonProgressToast(getSubmittingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.submitting);
       try {
-        const response = await submitAndTrack();
+        const response = await runWithPolygonActionLock(submitAndTrack);
+        closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
 
         const trimmedComment = comment.trim();
         setSubmittedPolygonComment(
@@ -850,9 +849,6 @@ export const useSitePolygonBulkActions = ({
         closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
         showToast({ label: t("Error Submitting Polygons"), type: "error", placement: "bottom", duration: 5000 });
         throw error;
-      } finally {
-        setIsSubmittingPolygons(false);
-        setSubmittingPolygonCount(0);
       }
     },
     [changePolygonStatus, runPolygonBackgroundJob, t, toastLabels, user?.firstName, user?.lastName]
@@ -919,8 +915,10 @@ export const useSitePolygonBulkActions = ({
         return;
       }
 
+      showPolygonProgressToast(getApprovingProgressLabel(t, sitePolygonUuids.length), POLYGON_TOAST_IDS.approving);
       try {
-        const response = await changePolygonStatus(sitePolygonUuids, statusChange);
+        const response = await runWithPolygonActionLock(() => changePolygonStatus(sitePolygonUuids, statusChange));
+        closePolygonProgressToast(POLYGON_TOAST_IDS.approving);
         setApprovedPolygonComment(
           buildStatusChangeComment(
             comment,
@@ -932,6 +930,7 @@ export const useSitePolygonBulkActions = ({
         schedulePolygonApprovedModal();
       } catch (error) {
         Log.error("Failed to approve selected polygons:", error);
+        closePolygonProgressToast(POLYGON_TOAST_IDS.approving);
         showToast({ label: t("Error Approving Polygons"), type: "error", placement: "bottom", duration: 5000 });
         throw error;
       }
@@ -967,8 +966,13 @@ export const useSitePolygonBulkActions = ({
         return;
       }
 
+      showPolygonProgressToast(
+        getRequestingInformationProgressLabel(t, sitePolygonUuids.length),
+        POLYGON_TOAST_IDS.requestingInformation
+      );
       try {
-        const response = await changePolygonStatus(sitePolygonUuids, statusChange);
+        const response = await runWithPolygonActionLock(() => changePolygonStatus(sitePolygonUuids, statusChange));
+        closePolygonProgressToast(POLYGON_TOAST_IDS.requestingInformation);
         setRequestedInformationComment(
           buildStatusChangeComment(
             comment,
@@ -980,6 +984,7 @@ export const useSitePolygonBulkActions = ({
         scheduleInformationRequestedModal();
       } catch (error) {
         Log.error("Failed to request information for selected polygons:", error);
+        closePolygonProgressToast(POLYGON_TOAST_IDS.requestingInformation);
         showToast({
           label: t("Error Requesting Information for Polygons"),
           type: "error",
@@ -1057,7 +1062,9 @@ export const useSitePolygonBulkActions = ({
           POLYGON_TOAST_IDS.downloading
         );
         try {
-          await downloadPolygons(geometryPolygonUuids, downloadSitePolygons, format);
+          const download = () => downloadPolygons(geometryPolygonUuids, downloadSitePolygons, format);
+          const isSinglePolygonGeoJson = format === "geojson" && geometryPolygonUuids.length === 1;
+          await (isSinglePolygonGeoJson ? download() : runWithPolygonActionLock(download));
           completePolygonProgressToast(POLYGON_TOAST_IDS.downloading, toastLabels.downloadingPolygonsComplete);
         } catch (error) {
           Log.error("Failed to download selected polygons:", error);
@@ -1171,10 +1178,12 @@ export const useSitePolygonBulkActions = ({
       try {
         setIsBulkUpdatingPolygons(true);
         showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
-        await updatePolygonAttributes(payload, attributeChanges);
-        setShowBulkEditDrawer(false);
-        setBulkEditPayload(null);
-        await refreshUpdatedPolygons(payload.geometryPolygonUuids);
+        await runWithPolygonActionLock(async () => {
+          await updatePolygonAttributes(payload, attributeChanges);
+          setShowBulkEditDrawer(false);
+          setBulkEditPayload(null);
+          await refreshUpdatedPolygons(payload.geometryPolygonUuids);
+        });
         completePolygonProgressToast(POLYGON_TOAST_IDS.savingChanges, toastLabels.savingChangesComplete);
       } catch (error) {
         Log.error("Failed to update selected polygon details:", error);
@@ -1206,14 +1215,10 @@ export const useSitePolygonBulkActions = ({
     requestedInformationPolygonNames,
     requestedInformationComment,
     isBulkUpdatingPolygons,
-    isDeletingPolygons,
     isDownloadingSelectedPolygons,
     isFixingOverlaps,
-    isSubmittingPolygons,
     isValidatingPolygons,
-    deletingPolygonCount,
     fixingOverlapsCount,
-    submittingPolygonCount,
     validatingPolygonCount,
     approvePolygons,
     requestInformationForPolygons,
@@ -1233,8 +1238,6 @@ export const useSitePolygonBulkActions = ({
     handleOpenDeletePolygonModal,
     handleOpenSubmitPolygonsModal,
     handlePolygonApprovedModalChange,
-    handlePolygonDeletingChange,
-    handlePolygonSubmittingChange,
     handlePolygonSubmittedModalChange,
     handleProceedToBulkSubmitConfirmation,
     handleSubmitPolygonConfirmationModalChange,
