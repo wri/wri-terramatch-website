@@ -16,9 +16,8 @@ import {
   MyProjectsFilterOptions,
   MyProjectsFilters
 } from "../myProjectsFilters";
+import AddProjectAccessCodeModal from "./AddProjectAccessCodeModal";
 import MyProjectsFilterDrawer from "./MyProjectsFilterDrawer";
-
-const CREATE_PROJECT_PATH = "/project/reporting-framework-select";
 
 type MyProjectsHeaderProps = {
   projectCount: number;
@@ -42,6 +41,7 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   const t = useT();
   const router = useRouter();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [isAccessCodeModalOpen, setIsAccessCodeModalOpen] = useState(false);
 
   const selectedFilters = useMemo<SelectedFilter[]>(() => {
     const labels = getFilterCategoryLabels(t);
@@ -54,7 +54,8 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
 
   const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), []);
   const clearFilters = useCallback(() => onApplyFilters(EMPTY_MY_PROJECTS_FILTERS), [onApplyFilters]);
-  const handleAddProject = useCallback(() => void router.push(CREATE_PROJECT_PATH), [router]);
+  const openAccessCodeModal = useCallback(() => setIsAccessCodeModalOpen(true), []);
+  const closeAccessCodeModal = useCallback(() => setIsAccessCodeModalOpen(false), []);
 
   return (
     <>
@@ -74,17 +75,18 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
               size="small"
               leftIcon={<PlusIcon boxSize="0.625rem" />}
               className="shrink-0 whitespace-nowrap"
-              onClick={handleAddProject}
+              onClick={openAccessCodeModal}
             >
               {t("Add New Project")}
             </Button>
           ) : undefined
         }
       />
+      {showAddProject && <AddProjectAccessCodeModal open={isAccessCodeModalOpen} onClose={closeAccessCodeModal} />}
       {showToolbar && (
         <>
           <ToolbarTable
-            className="sticky top-11 z-10 !bg-theme-neutral-200 !px-6 !pb-6 !pt-5"
+            className="!bg-theme-neutral-200 sticky top-11 z-10 !px-6 !pb-6 !pt-5"
             classNameContentLeft="w-full"
             classNameContentSearch="w-[15.25rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
             search={{
