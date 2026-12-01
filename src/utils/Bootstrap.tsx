@@ -63,7 +63,11 @@ const useRedirect = () => {
 
       matcher.when(isAdmin)?.ensure("/admin");
 
-      matcher.when(organisationId == null)?.ensure("/organization/assign");
+      matcher.if(organisationId == null, () => {
+        matcher.startsWith("/organization/create")?.allow();
+        matcher.startsWith("/organization/status/pending")?.allow();
+        matcher.ensure("/organization/assign");
+      });
       matcher.when(userStatus === "pending")?.ensure("/organization/status/pending");
       matcher.exact("/organization")?.redirect(`/organization/${organisationId}`);
       matcher.if(
