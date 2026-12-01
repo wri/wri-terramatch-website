@@ -18,6 +18,8 @@ interface PolygonToolbarProps {
   siteUuid: string;
   resultCount: number;
   polygonSearch: string;
+  /** The applied (debounced) search term, so the filter drawer's option counts match the table. */
+  appliedSearch: string;
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
   isAdminReview?: boolean;
@@ -30,6 +32,7 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
   siteUuid,
   resultCount,
   polygonSearch,
+  appliedSearch,
   polygonFilters,
   activeFilterLabels,
   isAdminReview = false,
@@ -96,7 +99,7 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
         filters={polygonFilters}
         isAdminReview={isAdminReview}
         facetCountScope={facetCountScope}
-        search={polygonSearch.trim()}
+        search={appliedSearch}
         onApplyFilters={handleApplyFilters}
         onClearFilters={handleOnClearFilters}
         onOpenChange={setIsFilterDrawerOpen}
