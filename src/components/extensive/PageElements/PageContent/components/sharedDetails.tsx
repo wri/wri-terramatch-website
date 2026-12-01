@@ -7,6 +7,7 @@ import { FC, Fragment, useMemo } from "react";
 import { PLANTING_STATUS_MAP } from "@/components/elements/Status/constants/statusMap";
 import { countFeedbackInStep, countUnresolvedFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUtils";
 import { useGetFormEntries } from "@/components/extensive/WizardForm/FormSummaryRow/getFormEntries";
+import { isStepStarted } from "@/components/extensive/WizardForm/stepProgressUtils";
 import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
 import { FormStepWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
 import { useFieldsProvider } from "@/context/wizardForm.provider";
@@ -37,12 +38,6 @@ import { EntryDefaultValueRenderer } from "./EntryDefaultValueRenderer";
 import SpecialEntryRenderer, { SPECIAL_ENTRY_TITLES } from "./SpecialEntryRenderer";
 
 export { getFieldsRequiringAttentionCount, plantsToNoCountRows } from "../utils/detailUtils";
-
-const EditButton: FC<{ onClick: () => void; text: string }> = ({ onClick, text }) => (
-  <Button variant="secondary" size="small" leftIcon={<EditIcon boxSize={4} />} onClick={onClick}>
-    {text}
-  </Button>
-);
 
 export type SharedDetailsProps = {
   step: FormStepWithValidation;
@@ -111,6 +106,7 @@ const SharedDetails: FC<SharedDetailsProps> = ({
     : validationFieldsRequiringAttention;
   const isValid = step.validation.isValidSync(formValues);
   const accordionHeaderStatus = !isValid || hasStepFeedback ? "error" : "complete";
+  const started = isStepStarted(fieldsProvider, step.id, formValues);
   const entries = useGetFormEntries({
     stepId: step.id,
     values: formValues,
@@ -174,7 +170,16 @@ const SharedDetails: FC<SharedDetailsProps> = ({
             }
           />
         }
-        actions={<EditButton onClick={() => navigateToEdit(step.id)} text={t("Edit")} />}
+        actions={
+          <Button
+            variant="secondary"
+            size="small"
+            leftIcon={started ? <EditIcon boxSize={4} /> : undefined}
+            onClick={() => navigateToEdit(step.id)}
+          >
+            {started ? t("Edit") : t("Add")}
+          </Button>
+        }
       >
         <Flex flexDirection="column" gap={3}>
           {entries.map((entry, index) => {
