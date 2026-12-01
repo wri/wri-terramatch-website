@@ -89,6 +89,56 @@ export function getCurrencySymbolPrefix(currencyCode: string | undefined): strin
   }
 }
 
+/** Shown in financial tables for a value that was never provided (as opposed to a zero). */
+export const EMPTY_FINANCIAL_VALUE = "-";
+
+export type FinancialValueFormat = "currency" | "ratio";
+
+/**
+ * Standard display for a value in a financial table: a missing value shows as "-", and every number,
+ * including zero, shows with two decimals (and the currency symbol for monetary values).
+ */
+export const formatFinancialTableValue = (
+  value: number | null,
+  format: FinancialValueFormat,
+  currencyCode: string | undefined
+) => {
+  if (value == null || !Number.isFinite(value)) return EMPTY_FINANCIAL_VALUE;
+
+  const amount = formatFinancialAmount(value, currencyCode);
+  if (format === "ratio") return amount;
+
+  const symbol = getCurrencySymbolPrefix(currencyCode);
+  return symbol === "" ? amount : `${symbol} ${amount}`;
+};
+
+export type FinancialYearRow = {
+  year: number;
+  values: Record<string, number | null>;
+};
+
+type YearlyFinancialAmount = {
+  year?: number | null;
+  collection?: string | null;
+  amount?: number | null;
+};
+
+/** Builds one row per year holding each collection's amount, keeping missing amounts as null. */
+export const getFinancialYearRows = (
+  indicators: YearlyFinancialAmount[],
+  years: number[],
+  collections: readonly string[]
+): FinancialYearRow[] =>
+  years.map(year => ({
+    year,
+    values: Object.fromEntries(
+      collections.map(collection => [
+        collection,
+        indicators.find(indicator => indicator.year === year && indicator.collection === collection)?.amount ?? null
+      ])
+    )
+  }));
+
 function hasIntegerNumberAdditionalProps(field: FieldDefinition): boolean {
   const props = field.additionalProps;
   if (props == null) {
