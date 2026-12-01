@@ -722,7 +722,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       overlay.syncDrawerSelection({
         sitePolygonUuid,
         geometryPolygonUuid,
-        polygonStatus: polygon?.status ?? null,
         polygonName: polygon?.name ?? null
       });
     }
@@ -734,7 +733,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     openAccordionSection,
     plotsVisible,
     polygon?.name,
-    polygon?.status,
     sitePolygonUuid
   ]);
 
