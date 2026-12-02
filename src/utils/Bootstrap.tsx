@@ -20,11 +20,15 @@ const useRedirect = () => {
   const [loaded, { user, isAdmin, isFunderOrGovernment }] = useMyUser();
   const [orgLoaded, { organisation, organisationId, userStatus }] = useMyOrg();
 
-  // Users that have not joined an organisation yet are restricted to the org assign / pending screens, and
-  // users of an organisation pending approval are restricted to their org and opportunities pages, so for
-  // them we recalculate on every route change to catch client side navigation.
+  // Users that have not joined an organisation yet are restricted to the org assign / pending screens,
+  // users of a rejected organisation to the rejection screen, and users of an organisation pending approval
+  // to their org and opportunities pages, so for them we recalculate on every route change to catch client
+  // side navigation (including the back button).
   const isOrgRestricted =
-    organisationId == null || userStatus === "pending" || organisation?.status === "pending-approval";
+    organisationId == null ||
+    userStatus === "pending" ||
+    organisation?.status === "rejected" ||
+    organisation?.status === "pending-approval";
   const restrictedPath = isOrgRestricted ? router.asPath : undefined;
 
   return useMemo(() => {
