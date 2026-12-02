@@ -94,7 +94,6 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         onRunValidation={bulkActions.runPolygonValidation}
         onRunValidationWithResultsModal={bulkActions.runValidationWithResultsModal}
         onValidationCleared={bulkActions.clearValidationUi}
-        onPolygonDeletingChange={bulkActions.handlePolygonDeletingChange}
         onRequestApproveModal={reviewActions.handleDrawerRequestApproveModal}
         onRequestInformationModal={reviewActions.handleDrawerRequestInformationModal}
       />

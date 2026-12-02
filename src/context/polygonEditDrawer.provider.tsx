@@ -56,10 +56,6 @@ type PolygonEditDrawerProviderProps = {
   children: ReactNode;
 };
 
-type PolygonDeletingChangeCallback = (isDeleting: boolean, count?: number) => void;
-
-type PolygonSubmittingChangeCallback = (isSubmitting: boolean, count?: number) => void;
-
 export type PolygonReviewActionCallback = () => void;
 
 type PolygonEditDrawerDataSyncProps = {
@@ -69,8 +65,6 @@ type PolygonEditDrawerDataSyncProps = {
   onRunValidation?: PolygonRunValidationCallback;
   onRunValidationWithResultsModal?: PolygonRunValidationWithResultsCallback;
   onValidationCleared?: PolygonValidationClearedCallback;
-  onPolygonDeletingChange?: PolygonDeletingChangeCallback;
-  onPolygonSubmittingChange?: PolygonSubmittingChangeCallback;
   onRequestApproveModal?: PolygonReviewActionCallback;
   onRequestInformationModal?: PolygonReviewActionCallback;
 };
@@ -84,8 +78,6 @@ type PolygonEditDrawerDataContextValue = {
     onRunValidationWithResultsModal?: PolygonRunValidationWithResultsCallback
   ) => void;
   setOnValidationCleared: (onValidationCleared?: PolygonValidationClearedCallback) => void;
-  setOnPolygonDeletingChange: (onPolygonDeletingChange?: PolygonDeletingChangeCallback) => void;
-  setOnPolygonSubmittingChange: (onPolygonSubmittingChange?: PolygonSubmittingChangeCallback) => void;
   setOnRequestApproveModal: (cb?: PolygonReviewActionCallback) => void;
   setOnRequestInformationModal: (cb?: PolygonReviewActionCallback) => void;
 };
@@ -99,8 +91,6 @@ export const PolygonEditDrawerDataSync: FC<PolygonEditDrawerDataSyncProps> = ({
   onRunValidation,
   onRunValidationWithResultsModal,
   onValidationCleared,
-  onPolygonDeletingChange,
-  onPolygonSubmittingChange,
   onRequestApproveModal,
   onRequestInformationModal
 }) => {
@@ -129,14 +119,6 @@ export const PolygonEditDrawerDataSync: FC<PolygonEditDrawerDataSyncProps> = ({
   useEffect(() => {
     dataContext?.setOnValidationCleared(onValidationCleared);
   }, [dataContext, onValidationCleared]);
-
-  useEffect(() => {
-    dataContext?.setOnPolygonDeletingChange(onPolygonDeletingChange);
-  }, [dataContext, onPolygonDeletingChange]);
-
-  useEffect(() => {
-    dataContext?.setOnPolygonSubmittingChange(onPolygonSubmittingChange);
-  }, [dataContext, onPolygonSubmittingChange]);
 
   useEffect(() => {
     dataContext?.setOnRequestApproveModal(onRequestApproveModal);
@@ -173,8 +155,6 @@ export const PolygonEditDrawerProvider: FC<PolygonEditDrawerProviderProps> = ({ 
   const onRunValidationRef = useRef<PolygonRunValidationCallback | undefined>(undefined);
   const onRunValidationWithResultsModalRef = useRef<PolygonRunValidationWithResultsCallback | undefined>(undefined);
   const onValidationClearedRef = useRef<PolygonValidationClearedCallback | undefined>(undefined);
-  const onPolygonDeletingChangeRef = useRef<PolygonDeletingChangeCallback | undefined>(undefined);
-  const onPolygonSubmittingChangeRef = useRef<PolygonSubmittingChangeCallback | undefined>(undefined);
   const onRequestApproveModalRef = useRef<PolygonReviewActionCallback | undefined>(undefined);
   const onRequestInformationModalRef = useRef<PolygonReviewActionCallback | undefined>(undefined);
 
@@ -198,28 +178,12 @@ export const PolygonEditDrawerProvider: FC<PolygonEditDrawerProviderProps> = ({ 
     onValidationClearedRef.current = handler;
   }, []);
 
-  const setOnPolygonDeletingChange = useCallback((handler?: PolygonDeletingChangeCallback) => {
-    onPolygonDeletingChangeRef.current = handler;
-  }, []);
-
-  const setOnPolygonSubmittingChange = useCallback((handler?: PolygonSubmittingChangeCallback) => {
-    onPolygonSubmittingChangeRef.current = handler;
-  }, []);
-
   const setOnRequestApproveModal = useCallback((cb?: PolygonReviewActionCallback) => {
     onRequestApproveModalRef.current = cb;
   }, []);
 
   const setOnRequestInformationModal = useCallback((cb?: PolygonReviewActionCallback) => {
     onRequestInformationModalRef.current = cb;
-  }, []);
-
-  const handlePolygonDeletingChange = useCallback((isDeleting: boolean, count?: number) => {
-    onPolygonDeletingChangeRef.current?.(isDeleting, count);
-  }, []);
-
-  const handlePolygonSubmittingChange = useCallback((isSubmitting: boolean, count?: number) => {
-    onPolygonSubmittingChangeRef.current?.(isSubmitting, count);
   }, []);
 
   const handleRunValidation = useCallback<PolygonRunValidationCallback>(async polygons => {
@@ -255,8 +219,6 @@ export const PolygonEditDrawerProvider: FC<PolygonEditDrawerProviderProps> = ({ 
       setOnRunValidation,
       setOnRunValidationWithResultsModal,
       setOnValidationCleared,
-      setOnPolygonDeletingChange,
-      setOnPolygonSubmittingChange,
       setOnRequestApproveModal,
       setOnRequestInformationModal
     }),
@@ -266,8 +228,6 @@ export const PolygonEditDrawerProvider: FC<PolygonEditDrawerProviderProps> = ({ 
       setOnRunValidation,
       setOnRunValidationWithResultsModal,
       setOnValidationCleared,
-      setOnPolygonDeletingChange,
-      setOnPolygonSubmittingChange,
       setOnRequestApproveModal,
       setOnRequestInformationModal
     ]
@@ -414,8 +374,6 @@ export const PolygonEditDrawerProvider: FC<PolygonEditDrawerProviderProps> = ({ 
           onValidationCleared={handleValidationCleared}
           onPolygonUpdated={setSelectedPolygon}
           onSuppressMapSelectionHighlightChange={setSuppressMapSelectionHighlight}
-          onDeletingChange={handlePolygonDeletingChange}
-          onSubmittingChange={handlePolygonSubmittingChange}
           onRequestApproveModal={handleRequestApproveModal}
           onRequestInformationModal={handleRequestInformationModal}
           defaultTab={defaultTab}
