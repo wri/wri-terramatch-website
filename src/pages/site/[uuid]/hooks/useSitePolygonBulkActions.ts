@@ -696,14 +696,12 @@ export const useSitePolygonBulkActions = ({
       setIsFixingOverlaps(true);
 
       try {
-        const results = await fixOverlaps(overlapSummary);
-        closePolygonProgressToast(POLYGON_TOAST_IDS.fixingOverlaps);
-        onOverlapFixResultsOpen(results);
+        onOverlapFixResultsOpen(await fixOverlaps(overlapSummary));
       } catch (error) {
         Log.error("Failed to fix selected polygon overlaps:", error);
-        closePolygonProgressToast(POLYGON_TOAST_IDS.fixingOverlaps);
         showPolygonErrorToast(t("Failed to Fix Selected Polygon Overlaps"));
       } finally {
+        closePolygonProgressToast(POLYGON_TOAST_IDS.fixingOverlaps);
         endJob();
         setIsFixingOverlaps(false);
       }
