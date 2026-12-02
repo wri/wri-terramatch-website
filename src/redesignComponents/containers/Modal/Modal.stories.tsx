@@ -268,34 +268,6 @@ export const WithActions: Story = {
   }
 };
 
-// Uncomment this when the modal from wri dont crash with the trap focus error.
-// export const Draggable: Story = {
-//   args: {
-//     header: (
-//       <p
-//         style={{
-//           fontWeight: "bold",
-//           color: getThemedColor("neutral", 800)
-//         }}
-//       >
-//         Title
-//       </p>
-//     ),
-//     content: <ModalContent />,
-//     open: false
-//   },
-//   render: args => {
-//     const [showModal, setShowModal] = useState(false);
-
-//     return (
-//       <>
-//         <Button onClick={() => setShowModal(true)}>Show Modal</Button>
-//         <ModalStory {...args} open={showModal} onClose={() => setShowModal(false)} draggable />
-//       </>
-//     );
-//   }
-// };
-
 export const Blocking: Story = {
   args: {
     header: (
@@ -347,7 +319,6 @@ export const Blocking: Story = {
   }
 };
 
-/** The subset of a media row that the profile image crop reads and writes. */
 type MockMediaRow = Pick<MediaDto, "uuid" | "url" | "profileImageScale" | "profileImagePosition">;
 
 type GallerySelection = { uuid: string; src: string; alt: string; url: string; name: string };
@@ -356,7 +327,6 @@ const MOCK_MEDIA_UUID_PREFIX = "mock-media-";
 
 const MOCK_MEDIA_URL_PATTERN = new RegExp(`/entities/v3/files/(${MOCK_MEDIA_UUID_PREFIX}[^/?]+)`);
 
-/** A row saved before the ratio format: raw px offsets from the 300px crop box. */
 const LEGACY_PX_ROW: MockMediaRow = {
   uuid: `${MOCK_MEDIA_UUID_PREFIX}legacy`,
   url: "https://i.pravatar.cc/600?img=12",
@@ -403,11 +373,6 @@ const jsonApiMediaResponse = (row: MockMediaRow) =>
     { status: 200, headers: { "Content-Type": "application/json" } }
   );
 
-/**
- * Mocks the media GET / PATCH endpoints the modal calls through `updateMedia` when re-cropping an
- * existing image. PATCH merges the crop attributes into the row, like the real endpoint would.
- * Other requests go to the real fetch.
- */
 const useMockMediaBackend = (
   rowRef: React.MutableRefObject<MockMediaRow | null>,
   saveRow: (row: MockMediaRow) => void
@@ -437,7 +402,6 @@ const useMockMediaBackend = (
   }, [rowRef, saveRow]);
 };
 
-/** Simulates the `ResponsiveTypography` breakpoints without resizing the window. */
 const useRootFontSize = (fontSize: number) => {
   useEffect(() => {
     document.documentElement.style.fontSize = `${fontSize}px`;
@@ -462,8 +426,6 @@ const ProfileImageCropPlayground: FC = () => {
 
   useMockMediaBackend(rowRef, saveRow);
   useRootFontSize(rootFontSize);
-
-  // Memoized on the stored value so the modal doesn't reset its drag position on every render.
   const position = useMemo<ImagePosition | undefined>(
     () => parseImagePosition(row?.profileImagePosition) ?? undefined,
     [row?.profileImagePosition]
@@ -563,11 +525,6 @@ const ProfileImageCropPlayground: FC = () => {
   );
 };
 
-/**
- * Saves to a mocked media row so the crop can be checked end to end: the row starts in the legacy px
- * format, saves write the ratio format, and the root font size buttons simulate the responsive
- * breakpoints. The previews should keep the same crop at every font size.
- */
 export const ModalUploadImageStory: Story = {
   args: {
     header: <div>ModalUploadImage</div>,

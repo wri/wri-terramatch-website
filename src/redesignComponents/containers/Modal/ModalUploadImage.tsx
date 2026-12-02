@@ -33,7 +33,6 @@ interface ModalUploadImageProps {
   imgSrc?: string;
   mediaUuid?: string;
   scale?: number;
-  /** Crop offset as a fraction of the image size; all position callbacks use the same unit. */
   positionActive?: ImagePosition;
   initialFile?: File;
   onOpenModalImageGallery?: (open: boolean) => void;
@@ -163,7 +162,6 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
   };
 
   const zoom = 1 + sliderValue / 100;
-  // Derived instead of stored so a saved position is also kept in bounds when the modal opens or the zoom changes.
   const clampedPosition = clampImagePosition(position, zoom);
 
   const handleMouseDown = (e: React.MouseEvent) => {

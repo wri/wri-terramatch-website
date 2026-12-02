@@ -11,7 +11,6 @@ export interface ProfileImageProps extends DetailedHTMLProps<HTMLAttributes<HTML
   alt?: string;
   size?: SizeValue;
   scale?: number;
-  /** Crop offset as a fraction of the image size (see `profileImagePosition.ts`). */
   position?: ImagePosition;
   className?: string;
   isAdd?: boolean;
