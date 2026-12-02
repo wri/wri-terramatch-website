@@ -181,6 +181,7 @@ export const indexProjectConnection = createEntityIndexConnection<ProjectLightDt
 export const loadProjectIndex = connectionLoader(indexProjectConnection);
 export const useProjectIndex = connectionHook(indexProjectConnection);
 
+/** Projects matching the filters, with only what the My Projects cards show. */
 const projectMetaIndexConnection = v3Resource("projectMetas", entityProjectsMetaIndex)
   .index<ProjectMetaDto>(() => ({ pathParams: { entity: "projects" } }))
   .pagination()

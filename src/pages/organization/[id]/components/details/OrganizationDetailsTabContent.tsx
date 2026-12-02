@@ -27,7 +27,6 @@ type OrganisationDetailsSectionProps = {
   onEdit: (sectionId: string) => void;
 };
 
-/** Sections are optional for organisations: an unstarted one offers "Add" and never shows an error. */
 const OrganisationDetailsSection: FC<OrganisationDetailsSectionProps> = ({ section, values, defaultOpen, onEdit }) => {
   const t = useT();
   const { id, title, started } = section;
@@ -85,7 +84,7 @@ const OrganizationDetailsTabContent: FC<OrganizationDetailsTabContentProps> = ({
   if (!isReady) return null;
 
   return (
-    <PageContent className="gap-2 bg-theme-neutral-100 sm:px-32">
+    <PageContent className="bg-theme-neutral-100 gap-2 sm:px-32">
       <WizardFormProvider fieldsProvider={fieldsProvider}>
         {sections.map((section, index) => (
           <OrganisationDetailsSection

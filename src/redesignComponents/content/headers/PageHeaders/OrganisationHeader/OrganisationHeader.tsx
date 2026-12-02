@@ -50,6 +50,7 @@ const OrganisationHeader: FC<OrganisationHeaderProps> = ({
   gotoTeamMembers
 }) => {
   const t = useT();
+
   const handleWebsiteClick = useCallback(() => {
     if (websiteUrl != null) window.open(websiteUrl, "_blank", "noopener,noreferrer");
   }, [websiteUrl]);
@@ -102,17 +103,14 @@ const OrganisationHeader: FC<OrganisationHeaderProps> = ({
               </Flex>
             </Flex>
 
-            <Flex gap={2} alignItems="center" paddingBottom={1}>
-              <LinkIcon boxSize={4} color={websiteUrl == null ? "neutral.500" : "neutral.700"} />
-              <Button
-                variant="borderless"
-                disabled={websiteUrl == null}
-                onClick={handleWebsiteClick}
-                className="!h-6 !px-0 !py-1"
-              >
-                {t("Website link")}
-              </Button>
-            </Flex>
+            {websiteUrl != null && (
+              <Flex gap={2} alignItems="center" paddingBottom={1}>
+                <LinkIcon boxSize={4} color="neutral.700" />
+                <Button variant="borderless" onClick={handleWebsiteClick} className="!h-6 !px-0 !py-1">
+                  {t("Website link")}
+                </Button>
+              </Flex>
+            )}
           </Flex>
 
           <Flex gap={3} alignItems="center">

@@ -19,7 +19,8 @@ type KeyIndicator = {
   icon: ReactNode;
   color?: string;
   progress: number;
-  goal: number;
+  /** null for a metric that has no goal (PPC workdays). */
+  goal: number | null;
 };
 
 const getTreesPlanted = (project: OrganisationProjectTotals) => project.treesPlantedCount ?? 0;
@@ -27,11 +28,6 @@ const getTreesPlanted = (project: OrganisationProjectTotals) => project.treesPla
 const getTreesGrowing = (project: OrganisationProjectTotals) =>
   getTreesPlanted(project) + (project.seedsPlantedCount ?? 0) + project.regeneratedTreesCount;
 
-/**
- * The framework shared by every project, or `undefined` when the projects span several frameworks (or there are
- * none). Framework-specific labels only apply when all the aggregated projects follow the same rules.
- * TODO TM-4219: confirm with product which labels a multi-framework organization should show.
- */
 const getSharedFramework = (projects: OrganisationProjectTotals[]) => {
   const frameworks = uniq(projects.map(({ frameworkKey }) => frameworkKey));
   return frameworks.length === 1 ? frameworks[0] : undefined;
@@ -79,7 +75,7 @@ const useKeyIndicators = (projects: OrganisationProjectTotals[]): KeyIndicator[]
           ),
           icon: <JobsIcon />,
           progress: sumBy(projects, "combinedWorkdayCount"),
-          goal: 0
+          goal: null
         }
       : {
           type: "jobsCreated",
@@ -122,31 +118,21 @@ type KeyIndicatorsInsightsProps = {
 };
 
 const KeyIndicatorsInsights: FC<KeyIndicatorsInsightsProps> = ({ projects }) => {
-  const t = useT();
   const indicators = useKeyIndicators(projects);
-
-  if (projects.length === 0) {
-    return (
-      <Box backgroundColor="neutral.100" padding={5} borderRadius={1}>
-        <Text textStyle="400" color="neutral.900">
-          {t("Key indicators will appear once this organization has projects.")}
-        </Text>
-      </Box>
-    );
-  }
 
   return (
     <MetricCardsRow>
       {indicators.map(({ type, title, tooltip, icon, color, progress, goal }) => {
-        const showProgress = goal > 0;
+        const showProgress = goal != null && (goal > 0 || progress === 0);
         return (
           <MetricCard
             key={type}
             type={type}
             title={title}
             progress={progress}
-            goal={goal}
+            goal={goal ?? 0}
             variant={showProgress ? "donutChart" : "large"}
+            showEmptyAsZero
             icon={icon}
             color={color}
             className={showProgress ? CARD_CLASS_NAME : `${CARD_CLASS_NAME} !h-auto`}

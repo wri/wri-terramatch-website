@@ -133,6 +133,7 @@ const OrganizationBanner: FC<OrganizationBannerProps> = ({ organization, gotoTea
       <ModalUploadImage
         open={isLogoModalOpen}
         onClose={closeLogoModal}
+        title={t("Organization Logo")}
         imgSrc={logo?.src}
         mediaUuid={logo?.uuid}
         scale={logo?.scale}

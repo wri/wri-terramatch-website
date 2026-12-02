@@ -43,6 +43,8 @@ export interface MetricCardProps {
   widthProgressBar?: string;
   /** Hides the "of goal" part of a progress bar card, for metrics that have no goal to show. */
   hideGoal?: boolean;
+  /** Shows "0 of 0" on a donut chart card with no progress and no goal, instead of "N/A". */
+  showEmptyAsZero?: boolean;
 }
 
 type MetricCardFieldsForContentVariants =
@@ -58,7 +60,8 @@ type MetricCardFieldsForContentVariants =
   | "frameworkKey"
   | "metricLabel"
   | "widthProgressBar"
-  | "hideGoal";
+  | "hideGoal"
+  | "showEmptyAsZero";
 
 export interface MetricCardCommonVariantProps extends Pick<MetricCardProps, MetricCardFieldsForContentVariants> {
   iconWithColor: ReactNode;

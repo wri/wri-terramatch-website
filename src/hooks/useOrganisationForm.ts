@@ -29,6 +29,10 @@ export const useOrganisationFormData = (uuid?: string) => {
   };
 };
 
+/**
+ * Loads the organisation form for editing. On unmount, the organisation and the associations the form can change are
+ * pruned from the cache so that any page displaying them fetches the updated values.
+ */
 export const useOrganisationForm = (uuid?: string) => {
   const formData = useOrganisationFormData(uuid);
 

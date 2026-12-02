@@ -13,7 +13,6 @@ type OrganizationSetUpSectionProps = {
   onEditSection: (sectionId: string) => void;
 };
 
-/** Organisation sections are optional, so an unstarted one is shown as available to add, never as an error. */
 const OrganizationSetUpSection: FC<OrganizationSetUpSectionProps> = ({ sections, onEditSection }) => {
   const t = useT();
 

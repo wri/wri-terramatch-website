@@ -5,9 +5,12 @@ import { FC, useCallback } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
-import { OrganisationFullDto } from "@/generated/v3/userService/userServiceSchemas";
+import {
+  FinancialIndicatorDto,
+  FundingTypeDto,
+  OrganisationFullDto
+} from "@/generated/v3/userService/userServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
-import ChartEmptyState from "@/redesignComponents/dataDisplay/Charts/ChartEmptyState";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 
 import { getOrganisationEditUrl, ORGANISATION_PROJECTS_URL } from "../organisationUrls";
@@ -17,6 +20,9 @@ import FinancialCharts from "./FinancialCharts";
 import KeyIndicatorsInsights from "./KeyIndicatorsInsights";
 import OrganizationSetUpSection from "./OrganizationSetUpSection";
 import { useOrganisationOverview } from "./useOrganisationOverview";
+
+const NO_FINANCIAL_INDICATORS: FinancialIndicatorDto[] = [];
+const NO_FUNDING_TYPES: FundingTypeDto[] = [];
 
 type OverviewTabContentProps = {
   organization?: OrganisationFullDto;
@@ -79,7 +85,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
             <About description={hasDescription ? description : null} onAddInformation={addInformation} />
           </PageItem>
           <PageItem title={t("Key Indicators & Insights")} flexProps={{ gap: 2 }}>
-            {totalProjects > 0 && (
+            {totalProjects > 0 ? (
               <Flex alignItems="center" gap={1}>
                 <Text textStyle="200" color="neutral.700">
                   {t("Across")}
@@ -88,6 +94,10 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                   {totalProjects === 1 ? t("1 Project") : t("{count} Projects", { count: totalProjects })}
                 </Button>
               </Flex>
+            ) : (
+              <Text textStyle="200" color="neutral.700">
+                {t("Across Projects")}
+              </Text>
             )}
             {projectsLoaded && <KeyIndicatorsInsights projects={projects} />}
           </PageItem>
@@ -109,16 +119,12 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
             <Text textStyle="200" color="neutral.700">
               {t("Annual figures for the whole organization, from its financial history")}
             </Text>
-            {latestReportUuid != null ? (
-              <FinancialCharts
-                financialIndicators={financialIndicators}
-                fundingTypes={fundingTypes}
-                currency={currency}
-                organisationType={type}
-              />
-            ) : (
-              <ChartEmptyState message={t("Charts will appear once this organization submits a financial report.")} />
-            )}
+            <FinancialCharts
+              financialIndicators={latestReportUuid == null ? NO_FINANCIAL_INDICATORS : financialIndicators}
+              fundingTypes={latestReportUuid == null ? NO_FUNDING_TYPES : fundingTypes}
+              currency={currency}
+              organisationType={type}
+            />
           </PageItem>
         </Flex>
         <PageItem
