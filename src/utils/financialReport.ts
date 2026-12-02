@@ -89,7 +89,6 @@ export function getCurrencySymbolPrefix(currencyCode: string | undefined): strin
   }
 }
 
-/** Shown in financial tables for a value that was never provided (as opposed to a zero). */
 const EMPTY_FINANCIAL_VALUE = "-";
 
 export type FinancialValueFormat = "currency" | "ratio";
@@ -117,13 +116,8 @@ export type FinancialYearRow = {
   values: Record<string, number | null>;
 };
 
-type YearlyFinancialAmount = {
-  year?: number | null;
-  collection?: string | null;
-  amount?: number | null;
-};
+type YearlyFinancialAmount = Partial<Pick<FinancialIndicatorDto, "year" | "collection" | "amount">>;
 
-/** Builds one row per year holding each collection's amount, keeping missing amounts as null. */
 export const getFinancialYearRows = (
   indicators: YearlyFinancialAmount[],
   years: number[],

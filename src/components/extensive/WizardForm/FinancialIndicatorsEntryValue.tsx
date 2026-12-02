@@ -24,7 +24,6 @@ export type FinancialTableGroup = keyof typeof FINANCIAL_TABLE_GROUPS;
 
 const DOCUMENTATION_COLLECTION = "description-documents";
 
-/** Documentation entries (one per year) that have at least one uploaded file. */
 export const getDocumentationEntries = (indicators: FinancialIndicator[]) =>
   indicators
     .filter(
