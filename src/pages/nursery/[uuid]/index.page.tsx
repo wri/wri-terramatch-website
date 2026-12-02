@@ -13,6 +13,7 @@ import NurseryBanner from "@/redesignComponents/content/Banner/NurseryBanner/Nur
 import { NurseryIcon, ProjectIcon } from "@/redesignComponents/foundations/Icons";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ProjectResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_NURSERY_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import { getNurseryDetailUrl, NURSERY_INDEX_ORIGIN } from "../nurseryIndex.utils";
@@ -80,6 +81,7 @@ const NurseryDetailPage = () => {
         {nursery == null ? null : (
           <>
             <NurseryBanner
+              pageContext={PAGE_CONTEXT_NURSERY_OVERVIEW}
               nursery={nursery}
               breadcrumbs={
                 isFromNurseryIndex
@@ -112,7 +114,7 @@ const NurseryDetailPage = () => {
                     >
                       {t("Project Profile")}
                     </Button>
-                    <span className="text-sm text-theme-neutral-300">|</span>
+                    <span className="text-theme-neutral-300 text-sm">|</span>
                     <Button
                       variant="borderless"
                       size="small"

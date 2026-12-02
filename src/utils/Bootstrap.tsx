@@ -21,8 +21,14 @@ const useRedirect = () => {
   const [orgLoaded, { organisation, organisationId, userStatus }] = useMyOrg();
 
   // Users that have not joined an organisation yet are restricted to the org assign / pending screens,
-  // so for them we recalculate on every route change to catch client side navigation.
-  const isOrgRestricted = organisationId == null || userStatus === "pending";
+  // users of a rejected organisation to the rejection screen, and users of an organisation pending approval
+  // to their org and opportunities pages, so for them we recalculate on every route change to catch client
+  // side navigation (including the back button).
+  const isOrgRestricted =
+    organisationId == null ||
+    userStatus === "pending" ||
+    organisation?.status === "rejected" ||
+    organisation?.status === "pending-approval";
   const restrictedPath = isOrgRestricted ? router.asPath : undefined;
 
   return useMemo(() => {
@@ -63,7 +69,11 @@ const useRedirect = () => {
 
       matcher.when(isAdmin)?.ensure("/admin");
 
-      matcher.when(organisationId == null)?.ensure("/organization/assign");
+      matcher.if(organisationId == null, () => {
+        matcher.startsWith("/organization/create")?.allow();
+        matcher.startsWith("/organization/status/pending")?.allow();
+        matcher.ensure("/organization/assign");
+      });
       matcher.when(userStatus === "pending")?.ensure("/organization/status/pending");
       matcher.exact("/organization")?.redirect(`/organization/${organisationId}`);
       matcher.if(
@@ -77,6 +87,10 @@ const useRedirect = () => {
           );
         }
       );
+      matcher.if(organisation?.status === "pending-approval", () => {
+        matcher.startsWith("/opportunities")?.allow();
+        matcher.ensure(`/organization/${organisationId}`);
+      });
 
       matcher.exact("/")?.redirect("/home");
       matcher.startsWith("/auth")?.redirect("/home");

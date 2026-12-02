@@ -4551,7 +4551,7 @@ export type EntityFuzzySearchPathParams = {
   /**
    * Entity type to search
    */
-  entity: "sites";
+  entity: "sites" | "nurseries" | "projects" | "reports";
 };
 
 export type EntityFuzzySearchQueryParams = {

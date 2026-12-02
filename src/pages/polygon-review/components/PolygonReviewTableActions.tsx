@@ -2,6 +2,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, PropsWithChildren, useCallback, useMemo } from "react";
 
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import MultiActionButton from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
 import Tooltip from "@/redesignComponents/actions/Tooltip/Tooltip";
@@ -74,7 +75,8 @@ const PolygonReviewTableActions: FC<PolygonReviewTableActionsProps> = ({
   const projectLockedMessage = isProjectSelected ? undefined : t("Select a project to download or add polygons");
   const downloadLockedMessage = isProjectSelected ? undefined : t("Select a project or site to download polygons.");
   const addLockedMessage = isSingleSiteSelected ? undefined : t("Select a single site to draw or upload polygons.");
-  const isAddDisabled = addLockedMessage != null;
+  const isTableLocked = usePolygonTableLockLabel() != null;
+  const isAddDisabled = addLockedMessage != null || isTableLocked;
 
   const siteUuids = useMemo(() => sites.map(({ value }) => value), [sites]);
   const hasSiteFilter = isProjectSelected && siteUuids.length > 0;

@@ -41,6 +41,7 @@ import { ProjectIcon } from "@/redesignComponents/foundations/Icons/NavigationSe
 import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLinkAdapter";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
+import { PageContext } from "@/utils/analytics/pageContext";
 import { toArray } from "@/utils/array";
 import Log from "@/utils/log";
 
@@ -136,6 +137,8 @@ export interface WizardFormProps {
   deferValidation?: boolean;
 
   optionalSteps?: boolean;
+  /** The GA4 page_context of the page, sent with breadcrumb clicks. */
+  pageContext?: PageContext;
 }
 
 function WizardForm(props: WizardFormProps) {
@@ -234,7 +237,6 @@ function WizardForm(props: WizardFormProps) {
     entityId: models[0]?.uuid ?? entity?.uuid,
     feedbackFields: entity?.feedbackFields,
     initialValues: initialFormValues.current!,
-    summaryTitle: props.summaryOptions?.title,
     stepHasIssues
   });
 
@@ -506,7 +508,6 @@ function WizardForm(props: WizardFormProps) {
             reportSummaryAnalytics={
               reportAnalytics.isTrackingEnabled
                 ? {
-                    reviewSectionName: props.summaryOptions?.title?.trim() ?? t("Review Details"),
                     onFeedbackBannerDisplayed: reportAnalytics.trackFeedbackBannerDisplayed,
                     onAccordionExpanded: reportAnalytics.trackAccordionExpanded
                   }
@@ -733,13 +734,13 @@ function WizardForm(props: WizardFormProps) {
               <Box background={"neutral.200"} className={classNames("sticky top-0 z-20 pb-1")}>
                 {!isAdmin && (
                   <ToolbarObject
-                    breadcrumbs={{ links: linkHeaderMap, linkRouter: NextLinkAdapter }}
+                    breadcrumbs={{ links: linkHeaderMap, linkRouter: NextLinkAdapter, pageContext: props.pageContext }}
                     suffix={
                       models[0]?.model.includes("Reports") && (
                         <Flex gap={1.5} alignItems="center">
                           {suffixButtons.map((button, index) => (
                             <Flex key={button.key} alignItems="center" gap={1.5}>
-                              {index > 0 && <span className="text-sm text-theme-neutral-300">|</span>}
+                              {index > 0 && <span className="text-theme-neutral-300 text-sm">|</span>}
                               <Button
                                 variant="borderless"
                                 size="small"

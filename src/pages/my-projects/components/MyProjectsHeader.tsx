@@ -1,11 +1,13 @@
 import { useT } from "@transifex/react";
 import { useRouter } from "next/router";
-import { FC, useCallback, useMemo, useState } from "react";
+import { FC, useCallback, useMemo, useRef, useState } from "react";
 
+import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
+import { useDebounce } from "@/hooks/useDebounce";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import { PlusIcon, ProjectIcon } from "@/redesignComponents/foundations/Icons";
-import type { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
+import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 
@@ -16,9 +18,8 @@ import {
   MyProjectsFilterOptions,
   MyProjectsFilters
 } from "../myProjectsFilters";
+import AddProjectAccessCodeModal from "./AddProjectAccessCodeModal";
 import MyProjectsFilterDrawer from "./MyProjectsFilterDrawer";
-
-const CREATE_PROJECT_PATH = "/project/reporting-framework-select";
 
 type MyProjectsHeaderProps = {
   projectCount: number;
@@ -42,6 +43,7 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   const t = useT();
   const router = useRouter();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [isAccessCodeModalOpen, setIsAccessCodeModalOpen] = useState(false);
 
   const selectedFilters = useMemo<SelectedFilter[]>(() => {
     const labels = getFilterCategoryLabels(t);
@@ -52,9 +54,39 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
     }));
   }, [filterOptions, filters, onApplyFilters, t]);
 
+  const [suggestionQuery, setSuggestionQuery] = useState("");
+  const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
+  const [, { data: suggestionResults }] = useEntityFuzzySearch({ entity: "projects", search: suggestionQuery });
+  const suggestionOptions = useMemo<ListItemProps[]>(
+    () => (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+    [suggestionResults]
+  );
+
+  const ignoreClearAfterPickRef = useRef(false);
+  const handleSearchQueryChange = useCallback(
+    (query: string) => {
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      if (query.trim() === "") onQueryChange(query);
+      debouncedSetSuggestionQuery(query);
+    },
+    [onQueryChange, debouncedSetSuggestionQuery]
+  );
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      onQueryChange(option.label);
+    },
+    [onQueryChange]
+  );
+
   const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), []);
   const clearFilters = useCallback(() => onApplyFilters(EMPTY_MY_PROJECTS_FILTERS), [onApplyFilters]);
-  const handleAddProject = useCallback(() => void router.push(CREATE_PROJECT_PATH), [router]);
+  const openAccessCodeModal = useCallback(() => setIsAccessCodeModalOpen(true), []);
+  const closeAccessCodeModal = useCallback(() => setIsAccessCodeModalOpen(false), []);
 
   return (
     <>
@@ -74,26 +106,28 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
               size="small"
               leftIcon={<PlusIcon boxSize="0.625rem" />}
               className="shrink-0 whitespace-nowrap"
-              onClick={handleAddProject}
+              onClick={openAccessCodeModal}
             >
               {t("Add New Project")}
             </Button>
           ) : undefined
         }
       />
+      {showAddProject && <AddProjectAccessCodeModal open={isAccessCodeModalOpen} onClose={closeAccessCodeModal} />}
       {showToolbar && (
         <>
           <ToolbarTable
-            className="sticky top-11 z-10 !bg-theme-neutral-200 !px-6 !pb-6 !pt-5"
+            className="!bg-theme-neutral-200 sticky top-11 z-10 !px-6 !pb-6 !pt-5"
             classNameContentLeft="w-full"
             classNameContentSearch="w-[15.25rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
             search={{
               placeholder: t("Search"),
-              options: [],
-              displayResults: "none",
+              options: suggestionOptions,
+              displayResults: "text",
               count: projectCount,
               label: projectCount === 1 ? t("Project") : t("Projects"),
-              onQueryChange
+              onSelect: handleSuggestionSelect,
+              onQueryChange: handleSearchQueryChange
             }}
             selectedFilters={selectedFilters}
             showClearFilters={selectedFilters.length > 0}

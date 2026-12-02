@@ -403,7 +403,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
         }
       />
       <PolygonReviewSiteSync siteUuid={singleSiteUuid} site={scopedSite} />
-      <PageContent className="h-auto bg-theme-neutral-200">
+      <PageContent className="bg-theme-neutral-200 h-auto">
         <Flex direction="column" gap={4}>
           <PolygonReviewToolbar
             projectUuid={selectedProject?.uuid}
@@ -488,9 +488,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
                   polygonRows={polygonRows}
                   columns={columns}
                   selectedRows={selectedRows}
-                  loadingLabel={
-                    polygonBulkActions.isTableLocked ? polygonBulkActions.tableLoadingLabel : t("Loading polygons...")
-                  }
+                  loadingLabel={polygonBulkActions.tableLockLabel ?? t("Loading polygons...")}
                   readOnly={polygonFilters.showDeleted}
                   onAllItemsSelected={handleTrackedAllItemsSelected}
                   onClearHover={clearTableHover}

@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { FC, PropsWithChildren } from "react";
 
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import MultiActionButton, {
   IMultiActionButtonProps
 } from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
@@ -40,12 +41,13 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
   children
 }) => {
   const t = useT();
+  const isTableLocked = usePolygonTableLockLabel() != null;
 
   // Section titles are disabled options so they read as headers and can't be clicked.
   const downloadOptions: DownloadMenuOption[] = [
     {
       label: (
-        <span className="polygon-download-section-title font-bold text-theme-neutral-900">
+        <span className="polygon-download-section-title text-theme-neutral-900 font-bold">
           {t("Current view {count} polygons", { count: currentViewCount })}
         </span>
       ),
@@ -57,7 +59,7 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
     { label: t("Polygons (.geojson)"), value: "current-geojson", onClick: () => onDownloadCurrentView("geojson") },
     {
       label: (
-        <span className="polygon-download-section-title font-bold text-theme-neutral-900">
+        <span className="polygon-download-section-title text-theme-neutral-900 font-bold">
           {t("Whole site {count} polygons", { count: wholeEntityCount })}
         </span>
       ),
@@ -104,6 +106,7 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
               size: "small",
               mainActionLeftIcon: <PlusIcon />,
               mainActionOnClick: onDrawPolygon,
+              disabled: isTableLocked,
               otherActions: [
                 {
                   label: t("Draw Polygon"),

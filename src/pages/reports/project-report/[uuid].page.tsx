@@ -15,6 +15,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -128,6 +129,7 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
       <ResponsiveTypography />
       <title>{reportTitle}</title>
       <ReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={projectReport}
         title={reportTitle}
         dueAt={task?.dueAt ?? projectReport.dueAt}
@@ -144,7 +146,7 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
               >
                 {t("Project Profile")}
               </Button>
-              <span className="text-sm text-theme-neutral-300">|</span>
+              <span className="text-theme-neutral-300 text-sm">|</span>
               <Button
                 variant="borderless"
                 size="small"
@@ -160,7 +162,7 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
               </Button>
               {!hideNurseries && (
                 <>
-                  <span className="text-sm text-theme-neutral-300">|</span>
+                  <span className="text-theme-neutral-300 text-sm">|</span>
                   <Button
                     variant="borderless"
                     size="small"
