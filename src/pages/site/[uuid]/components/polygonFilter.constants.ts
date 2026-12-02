@@ -1,5 +1,6 @@
 import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
 import { type PolygonStatus } from "@/constants/polygonStatuses";
+import type { SitePolygonSummaryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
@@ -69,6 +70,13 @@ export const EMPTY_POLYGON_FILTERS: PolygonFilterState = {
 export type CalcAreaRange = Pick<PolygonFilterState, "calcAreaMin" | "calcAreaMax">;
 
 export type CalcAreaBounds = { min: number; max: number };
+
+export const toCalcAreaBounds = (summary: SitePolygonSummaryDto | null | undefined): CalcAreaBounds | undefined => {
+  if (summary?.minCalcArea == null || summary.maxCalcArea == null) return undefined;
+  const { minCalcArea, maxCalcArea } = summary;
+  if (Math.round(maxCalcArea * 100) <= Math.round(minCalcArea * 100)) return undefined;
+  return { min: Math.floor(minCalcArea * 100) / 100, max: Math.ceil(maxCalcArea * 100) / 100 };
+};
 
 export const formatHectares = (value: number): string => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
