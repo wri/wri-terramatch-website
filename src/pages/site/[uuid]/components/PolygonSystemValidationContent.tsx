@@ -3,6 +3,7 @@ import { useT } from "@transifex/react";
 import { FC, useCallback, useMemo, useState } from "react";
 
 import { clipPolygonListAsync } from "@/connections/PolygonClipping";
+import { startPolygonJob } from "@/context/polygonActionLock.store";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
 import FloatingActionToolbar from "@/redesignComponents/navigation/Toolbar/FloatingActionToolbar";
@@ -15,11 +16,12 @@ import { usePolygonValidationCriteria } from "../hooks/usePolygonValidationCrite
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
-  getFixingOverlapsProgressLabel,
+  getFixingOverlapsJobLabel,
+  getPolygonBackgroundJobCaption,
   getPolygonOperationToastLabels,
   POLYGON_TOAST_IDS,
-  showPolygonErrorToast,
-  showPolygonProgressToast
+  showPolygonBackgroundJobToast,
+  showPolygonErrorToast
 } from "../utils/polygonOperationToasts";
 import type { PolygonOverlapFixCallback, PolygonRunValidationCallback } from "./polygonEdit.types";
 import { isValidatablePolygon } from "./polygonTableRow.utils";
@@ -94,7 +96,9 @@ const PolygonSystemValidationContent: FC<PolygonSystemValidationContentProps> = 
     });
 
     const relatedPartnerUuids = collectRelatedPartnerUuidsFromFixability([fixabilityResult]);
-    showPolygonProgressToast(getFixingOverlapsProgressLabel(t, 1), POLYGON_TOAST_IDS.fixingOverlaps);
+    const label = getFixingOverlapsJobLabel(t, 1);
+    const endJob = startPolygonJob({ tableLabel: label });
+    showPolygonBackgroundJobToast(label, POLYGON_TOAST_IDS.fixingOverlaps, getPolygonBackgroundJobCaption(t));
 
     try {
       const response = await clipPolygonListAsync([polygonUuid]);
@@ -110,6 +114,7 @@ const PolygonSystemValidationContent: FC<PolygonSystemValidationContentProps> = 
       Log.error("Failed to fix polygon overlaps:", error);
       showPolygonErrorToast(t("Failed to Fix Polygon Overlaps"));
     } finally {
+      endJob();
       closePolygonProgressToast(POLYGON_TOAST_IDS.fixingOverlaps);
       setPendingClipping(false);
     }

@@ -21,7 +21,7 @@ import {
   POLYGON_PENDING_APPROVAL
 } from "@/constants/polygonStatuses";
 import { useMapAreaContext } from "@/context/mapArea.provider";
-import { runWithPolygonActionLock } from "@/context/polygonActionLock.store";
+import { runWithPolygonActionLock, startPolygonJob } from "@/context/polygonActionLock.store";
 import { openPolygonEditDrawerForSitePolygon } from "@/context/polygonEditDrawer.utils";
 import { getPolygonRowIsSelected, setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
 import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
@@ -62,10 +62,13 @@ import {
   getApprovingProgressLabel,
   getDeletingProgressLabel,
   getDownloadingPolygonsProgressLabel,
+  getFixingOverlapsJobLabel,
+  getPolygonBackgroundJobCaption,
   getPolygonOperationToastLabels,
   getRequestingInformationProgressLabel,
   getSubmittingProgressLabel,
   POLYGON_TOAST_IDS,
+  showPolygonBackgroundJobToast,
   showPolygonErrorToast,
   showPolygonProgressToast
 } from "../utils/polygonOperationToasts";
@@ -200,7 +203,6 @@ export const useSitePolygonBulkActions = ({
   const [isValidatingPolygons, setIsValidatingPolygons] = useState(false);
   const [validatingPolygonCount, setValidatingPolygonCount] = useState(0);
   const [isFixingOverlaps, setIsFixingOverlaps] = useState(false);
-  const [fixingOverlapsCount, setFixingOverlapsCount] = useState(0);
 
   const refreshPolygonData = useCallback(
     async ({ refreshValidations = false }: { refreshValidations?: boolean } = {}) => {
@@ -383,6 +385,7 @@ export const useSitePolygonBulkActions = ({
       setDeletePayload(null);
       void runPolygonBackgroundJob({
         job: "deleting",
+        polygonCount: sitePolygonUuids.length,
         completeLabel: toastLabels.deletingComplete,
         errorLabel: t("Error Deleting Polygons"),
         run: async () => {
@@ -679,6 +682,7 @@ export const useSitePolygonBulkActions = ({
       if (isPolygonBackgroundJob(fixableCandidates.length)) {
         void runPolygonBackgroundJob({
           job: "fixingOverlaps",
+          polygonCount: fixableCandidates.length,
           completeLabel: toastLabels.fixingOverlapsComplete,
           errorLabel: t("Failed to Fix Selected Polygon Overlaps"),
           run: () => fixOverlaps(overlapSummary)
@@ -686,7 +690,9 @@ export const useSitePolygonBulkActions = ({
         return;
       }
 
-      setFixingOverlapsCount(fixableCandidates.length);
+      const label = getFixingOverlapsJobLabel(t, fixableCandidates.length);
+      const endJob = startPolygonJob({ tableLabel: label });
+      showPolygonBackgroundJobToast(label, POLYGON_TOAST_IDS.fixingOverlaps, getPolygonBackgroundJobCaption(t));
       setIsFixingOverlaps(true);
 
       try {
@@ -695,8 +701,9 @@ export const useSitePolygonBulkActions = ({
         Log.error("Failed to fix selected polygon overlaps:", error);
         showPolygonErrorToast(t("Failed to Fix Selected Polygon Overlaps"));
       } finally {
+        closePolygonProgressToast(POLYGON_TOAST_IDS.fixingOverlaps);
+        endJob();
         setIsFixingOverlaps(false);
-        setFixingOverlapsCount(0);
       }
     },
     [fixOverlaps, onOverlapFixResultsOpen, runPolygonBackgroundJob, t, toastLabels]
@@ -820,6 +827,7 @@ export const useSitePolygonBulkActions = ({
       if (isPolygonBackgroundJob(sitePolygonUuids.length)) {
         void runPolygonBackgroundJob({
           job: "submitting",
+          polygonCount: sitePolygonUuids.length,
           completeLabel: toastLabels.submittingComplete,
           errorLabel: t("Error Submitting Polygons"),
           run: submitAndTrack
@@ -908,6 +916,7 @@ export const useSitePolygonBulkActions = ({
       if (isPolygonBackgroundJob(sitePolygonUuids.length)) {
         void runPolygonBackgroundJob({
           job: "approving",
+          polygonCount: sitePolygonUuids.length,
           completeLabel: t("Polygons approved"),
           errorLabel: t("Error Approving Polygons"),
           run: () => changePolygonStatus(sitePolygonUuids, statusChange)
@@ -959,6 +968,7 @@ export const useSitePolygonBulkActions = ({
       if (isPolygonBackgroundJob(sitePolygonUuids.length)) {
         void runPolygonBackgroundJob({
           job: "requestingInformation",
+          polygonCount: sitePolygonUuids.length,
           completeLabel: t("Information requested"),
           errorLabel: t("Error Requesting Information for Polygons"),
           run: () => changePolygonStatus(sitePolygonUuids, statusChange)
@@ -1052,6 +1062,7 @@ export const useSitePolygonBulkActions = ({
       if (isPolygonBackgroundJob(geometryPolygonUuids.length)) {
         await runPolygonBackgroundJob({
           job: "downloading",
+          polygonCount: geometryPolygonUuids.length,
           completeLabel: toastLabels.downloadingPolygonsComplete,
           errorLabel: t("Error Downloading Polygons"),
           run: () => downloadPolygons(geometryPolygonUuids, downloadSitePolygons, format)
@@ -1165,6 +1176,7 @@ export const useSitePolygonBulkActions = ({
         setBulkEditPayload(null);
         void runPolygonBackgroundJob({
           job: "savingChanges",
+          polygonCount: payload.sitePolygonUuids.length,
           completeLabel: toastLabels.savingChangesComplete,
           errorLabel: t("Error Updating Polygon Details"),
           run: async () => {
@@ -1218,7 +1230,6 @@ export const useSitePolygonBulkActions = ({
     isDownloadingSelectedPolygons,
     isFixingOverlaps,
     isValidatingPolygons,
-    fixingOverlapsCount,
     validatingPolygonCount,
     approvePolygons,
     requestInformationForPolygons,
