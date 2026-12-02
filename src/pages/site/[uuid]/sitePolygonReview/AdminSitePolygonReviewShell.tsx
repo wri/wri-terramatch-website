@@ -8,6 +8,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import SiteBanner from "@/redesignComponents/content/Banner/SiteBanner/SiteBanner";
 import { SiteIcon } from "@/redesignComponents/foundations/Icons";
 import Layout from "@/redesignComponents/Layout/Layout";
+import { PAGE_CONTEXT_SITE_OVERVIEW } from "@/utils/analytics/pageContext";
 
 import SitePolygonsWorkspace from "./SitePolygonsWorkspace";
 
@@ -34,6 +35,7 @@ const AdminSitePolygonReviewShell: FC<AdminSitePolygonReviewShellProps> = ({ sit
   return (
     <Layout>
       <SiteBanner
+        pageContext={PAGE_CONTEXT_SITE_OVERVIEW}
         site={site}
         breadcrumbs={[
           {

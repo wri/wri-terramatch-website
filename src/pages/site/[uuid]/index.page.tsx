@@ -11,6 +11,7 @@ import { getSiteDetailUrl, SITE_INDEX_ORIGIN } from "@/pages/site/components/sit
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import SiteBanner from "@/redesignComponents/content/Banner/SiteBanner/SiteBanner";
 import { ProjectIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
+import { PAGE_CONTEXT_SITE_OVERVIEW } from "@/utils/analytics/pageContext";
 
 import SitePageProviders from "./components/SitePageProviders";
 import { useSitePageLoad } from "./hooks/useSitePageLoad";
@@ -71,6 +72,7 @@ const SiteDetailPage: FC = () => {
       {site == null ? null : (
         <>
           <SiteBanner
+            pageContext={PAGE_CONTEXT_SITE_OVERVIEW}
             site={site}
             breadcrumbs={
               isFromSiteIndex
