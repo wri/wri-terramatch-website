@@ -37,6 +37,7 @@ const ROUTES_WITHOUT_SIDE_NAVIGATION = [
   "/organization/assign",
   "/organization/create",
   "/organization/status/pending",
+  "/organization/status/rejected",
   "/auth/signup/confirm"
 ];
 
