@@ -4,7 +4,10 @@ import { FC, useMemo } from "react";
 
 import { FinancialIndicator } from "@/components/elements/Inputs/FinancialTableInput/types";
 import AttachFileItem from "@/pages/project/[uuid]/components/AttachFileItem";
-import FinancialTable, { FinancialTableColumn } from "@/redesignComponents/dataDisplay/Table/FinancialTable";
+import FinancialTable, {
+  FinancialTableColumn,
+  YEAR_COLUMN_WIDTH
+} from "@/redesignComponents/dataDisplay/Table/FinancialTable";
 import SectionTable, {
   SectionTableColumn,
   SectionTableRow
@@ -96,7 +99,7 @@ const DocumentationTable: FC<DocumentationTableProps> = ({ entries }) => {
 
   const columns = useMemo<SectionTableColumn[]>(
     () => [
-      { key: "year", label: t("Year"), width: "12.5rem" },
+      { key: "year", label: t("Year"), width: YEAR_COLUMN_WIDTH },
       { key: "documentation", label: t("Document"), width: "minmax(25rem, max-content)" }
     ],
     [t]

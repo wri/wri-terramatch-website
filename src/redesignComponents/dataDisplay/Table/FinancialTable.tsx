@@ -22,15 +22,14 @@ export type FinancialTableProps = {
 
 const YEAR_COLUMN_KEY = "year";
 
+export const YEAR_COLUMN_WIDTH = "12.5rem";
+
 /** Year-by-year SectionTable of financial values with the standard formatting for amounts, zeros and missing data. */
 const FinancialTable: FC<FinancialTableProps> = ({ title, columns, rows, currencyCode }) => {
   const t = useT();
 
   const tableColumns = useMemo<SectionTableColumn[]>(
-    () => [
-      { key: YEAR_COLUMN_KEY, label: t("Year"), width: "12.5rem" },
-      ...columns.map(({ key, label }) => ({ key, label }))
-    ],
+    () => [{ key: YEAR_COLUMN_KEY, label: t("Year"), width: YEAR_COLUMN_WIDTH }, ...columns],
     [columns, t]
   );
 

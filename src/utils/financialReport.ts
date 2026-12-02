@@ -90,7 +90,7 @@ export function getCurrencySymbolPrefix(currencyCode: string | undefined): strin
 }
 
 /** Shown in financial tables for a value that was never provided (as opposed to a zero). */
-export const EMPTY_FINANCIAL_VALUE = "-";
+const EMPTY_FINANCIAL_VALUE = "-";
 
 export type FinancialValueFormat = "currency" | "ratio";
 
