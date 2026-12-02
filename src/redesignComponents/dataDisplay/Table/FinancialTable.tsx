@@ -1,10 +1,10 @@
-import { Flex, TableCell, TableRow, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
-import Table, { TableColumn } from "@/redesignComponents/dataDisplay/Table/Table";
-import { FULL_WIDTH_TABLE_HEADER_STYLES } from "@/redesignComponents/dataDisplay/Table/tableStyles";
-import { MIN_PAGE_SIZE_OPTION } from "@/redesignComponents/dataDisplay/Table/tableUtils";
+import SectionTable, {
+  SectionTableColumn,
+  SectionTableRow
+} from "@/redesignComponents/dataDisplay/Table/SectionTable/SectionTable";
 import { FinancialValueFormat, FinancialYearRow, formatFinancialTableValue } from "@/utils/financialReport";
 
 export type FinancialTableColumn = {
@@ -20,18 +20,13 @@ export type FinancialTableProps = {
   currencyCode?: string;
 };
 
-type FinancialTableRowData = {
-  id: string;
-  cells: Record<string, string>;
-};
-
 const YEAR_COLUMN_KEY = "year";
 
-/** Year-by-year table of financial values with the standard formatting for amounts, zeros and missing data. */
+/** Year-by-year SectionTable of financial values with the standard formatting for amounts, zeros and missing data. */
 const FinancialTable: FC<FinancialTableProps> = ({ title, columns, rows, currencyCode }) => {
   const t = useT();
 
-  const tableColumns = useMemo<TableColumn[]>(
+  const tableColumns = useMemo<SectionTableColumn[]>(
     () => [
       { key: YEAR_COLUMN_KEY, label: t("Year"), width: "12.5rem" },
       ...columns.map(({ key, label }) => ({ key, label }))
@@ -39,7 +34,7 @@ const FinancialTable: FC<FinancialTableProps> = ({ title, columns, rows, currenc
     [columns, t]
   );
 
-  const data = useMemo<FinancialTableRowData[]>(
+  const tableRows = useMemo<SectionTableRow[]>(
     () =>
       rows.map(({ year, values }) => ({
         id: String(year),
@@ -56,38 +51,7 @@ const FinancialTable: FC<FinancialTableProps> = ({ title, columns, rows, currenc
     [columns, currencyCode, rows]
   );
 
-  return (
-    <Flex direction="column" width="full">
-      {title != null && (
-        <Flex align="center" minHeight="2.75rem" paddingX={3} bg="primary.900">
-          <Text textStyle="400-bold" color="neutral.100">
-            {title}
-          </Text>
-        </Flex>
-      )}
-      <Table
-        data={data}
-        columns={tableColumns}
-        variant="full-width"
-        css={FULL_WIDTH_TABLE_HEADER_STYLES}
-        totalItems={data.length}
-        pageSize={Math.max(data.length, MIN_PAGE_SIZE_OPTION)}
-        showItemCount={false}
-        showPagination={false}
-        renderRow={(row, context) => (
-          <TableRow className={context?.className}>
-            {tableColumns.map(({ key }) => (
-              <TableCell key={key} {...context?.getCellProps(key)}>
-                <Text textStyle="400" color="neutral.800">
-                  {row.cells[key]}
-                </Text>
-              </TableCell>
-            ))}
-          </TableRow>
-        )}
-      />
-    </Flex>
-  );
+  return <SectionTable title={title} columns={tableColumns} rows={tableRows} />;
 };
 
 export default FinancialTable;

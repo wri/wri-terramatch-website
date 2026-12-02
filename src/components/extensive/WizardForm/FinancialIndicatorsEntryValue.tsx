@@ -1,13 +1,15 @@
-import { Flex, Link, TableCell, TableRow, Text } from "@chakra-ui/react";
+import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
 import { FinancialIndicator } from "@/components/elements/Inputs/FinancialTableInput/types";
+import AttachFileItem from "@/pages/project/[uuid]/components/AttachFileItem";
 import FinancialTable, { FinancialTableColumn } from "@/redesignComponents/dataDisplay/Table/FinancialTable";
-import Table, { TableColumn } from "@/redesignComponents/dataDisplay/Table/Table";
-import { FULL_WIDTH_TABLE_HEADER_STYLES } from "@/redesignComponents/dataDisplay/Table/tableStyles";
-import { MIN_PAGE_SIZE_OPTION } from "@/redesignComponents/dataDisplay/Table/tableUtils";
-import { EMPTY_FINANCIAL_VALUE, getFinancialYearRows, getLocaleForIsoCurrency } from "@/utils/financialReport";
+import SectionTable, {
+  SectionTableColumn,
+  SectionTableRow
+} from "@/redesignComponents/dataDisplay/Table/SectionTable/SectionTable";
+import { getFinancialYearRows } from "@/utils/financialReport";
 
 export const FINANCIAL_TABLE_GROUPS = {
   profit: ["revenue", "expenses", "profit"],
@@ -19,13 +21,12 @@ export type FinancialTableGroup = keyof typeof FINANCIAL_TABLE_GROUPS;
 
 const DOCUMENTATION_COLLECTION = "description-documents";
 
-/** Documentation entries (one per year) that have at least a description, an exchange rate or a file. */
+/** Documentation entries (one per year) that have at least one uploaded file. */
 export const getDocumentationEntries = (indicators: FinancialIndicator[]) =>
   indicators
     .filter(
-      ({ collection, description, exchangeRate, documentation }) =>
-        collection === DOCUMENTATION_COLLECTION &&
-        ((description ?? "").trim() !== "" || exchangeRate != null || (documentation ?? []).length > 0)
+      ({ collection, documentation }) =>
+        collection === DOCUMENTATION_COLLECTION && documentation != null && documentation.length > 0
     )
     .sort((a, b) => (a.year ?? 0) - (b.year ?? 0));
 
@@ -81,42 +82,47 @@ const FinancialIndicatorsEntryValue: FC<FinancialIndicatorsEntryValueProps> = ({
       {sections.map(({ group, title, columns, rows }) => (
         <FinancialTable key={group} title={title} columns={columns} rows={rows} currencyCode={currencyCode} />
       ))}
-      {documentation.length > 0 && <DocumentationTable entries={documentation} currencyCode={currencyCode} />}
+      {documentation.length > 0 && <DocumentationTable entries={documentation} />}
     </Flex>
   );
 };
 
 type DocumentationTableProps = {
   entries: FinancialIndicator[];
-  currencyCode?: string;
 };
 
-const DocumentationTable: FC<DocumentationTableProps> = ({ entries, currencyCode }) => {
+const DocumentationTable: FC<DocumentationTableProps> = ({ entries }) => {
   const t = useT();
 
-  const columns = useMemo<TableColumn[]>(
+  const columns = useMemo<SectionTableColumn[]>(
     () => [
       { key: "year", label: t("Year"), width: "12.5rem" },
-      { key: "description", label: t("Description") },
-      { key: "exchangeRate", label: t("Exchange Rate") },
-      { key: "documentation", label: t("Documents") }
+      { key: "documentation", label: t("Document"), width: "minmax(25rem, max-content)" }
     ],
     [t]
   );
 
-  const rows = useMemo(
+  const rows = useMemo<SectionTableRow[]>(
     () =>
-      entries.map(({ uuid, year, description, exchangeRate, documentation }) => ({
+      entries.map(({ uuid, year, documentation }) => ({
         id: uuid ?? String(year),
-        year: String(year),
-        description: (description ?? "").trim() === "" ? EMPTY_FINANCIAL_VALUE : description,
-        exchangeRate:
-          exchangeRate == null
-            ? EMPTY_FINANCIAL_VALUE
-            : exchangeRate.toLocaleString(getLocaleForIsoCurrency(currencyCode)),
-        documentation: documentation ?? []
+        cells: {
+          year: String(year),
+          documentation: (
+            <Flex direction="column" gap={1}>
+              {(documentation ?? []).map(({ uuid: fileUuid, url, fileName }) => (
+                <AttachFileItem
+                  key={fileUuid}
+                  fileName={fileName}
+                  onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
+                  showUploadedDate={false}
+                />
+              ))}
+            </Flex>
+          )
+        }
       })),
-    [currencyCode, entries]
+    [entries]
   );
 
   return (
@@ -124,52 +130,7 @@ const DocumentationTable: FC<DocumentationTableProps> = ({ entries, currencyCode
       <Text textStyle="300-bold" color="primary.900">
         {t("Documentation")}
       </Text>
-      <Table
-        data={rows}
-        columns={columns}
-        variant="full-width"
-        css={FULL_WIDTH_TABLE_HEADER_STYLES}
-        totalItems={rows.length}
-        pageSize={Math.max(rows.length, MIN_PAGE_SIZE_OPTION)}
-        showItemCount={false}
-        showPagination={false}
-        renderRow={(row, context) => (
-          <TableRow className={context?.className}>
-            <TableCell {...context?.getCellProps("year")}>
-              <Text textStyle="400" color="neutral.800">
-                {row.year}
-              </Text>
-            </TableCell>
-            <TableCell {...context?.getCellProps("description")}>
-              <Text textStyle="400" color="neutral.800" whiteSpace="pre-line">
-                {row.description}
-              </Text>
-            </TableCell>
-            <TableCell {...context?.getCellProps("exchangeRate")}>
-              <Text textStyle="400" color="neutral.800">
-                {row.exchangeRate}
-              </Text>
-            </TableCell>
-            <TableCell {...context?.getCellProps("documentation")}>
-              {row.documentation.length === 0 ? (
-                <Text textStyle="400" color="neutral.800">
-                  {EMPTY_FINANCIAL_VALUE}
-                </Text>
-              ) : (
-                <Flex direction="column" gap={1}>
-                  {row.documentation.map(({ uuid, url, fileName }) => (
-                    <Link key={uuid} href={url} target="_blank" rel="noopener noreferrer">
-                      <Text textStyle="300" color="neutral.900" textDecoration="underline">
-                        {fileName}
-                      </Text>
-                    </Link>
-                  ))}
-                </Flex>
-              )}
-            </TableCell>
-          </TableRow>
-        )}
-      />
+      <SectionTable columns={columns} rows={rows} />
     </Flex>
   );
 };

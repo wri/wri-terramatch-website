@@ -1,9 +1,9 @@
 import { Button, Text } from "@chakra-ui/react";
 import { css } from "@emotion/react";
 import { useT } from "@transifex/react";
-import classNames from "classnames";
 import { FC, FormEvent, useCallback } from "react";
 
+import SectionTableCell from "@/redesignComponents/dataDisplay/Table/SectionTable/SectionTableCell";
 import TextInput from "@/redesignComponents/Forms/Inputs/TextInput";
 import { DeleteIcon } from "@/redesignComponents/foundations/Icons";
 
@@ -43,12 +43,7 @@ const TrackingRow: FC<TrackingRowProps> = ({ usesName, label, userLabel, amount,
 
   return (
     <>
-      <div
-        className={classNames(
-          "flex items-center justify-between px-4 py-3",
-          "col-span-1 border-b border-neutral-200 bg-white"
-        )}
-      >
+      <SectionTableCell justify="space-between">
         <Text textStyle="400" color="neutral.800">
           {t(label)}
         </Text>
@@ -87,12 +82,13 @@ const TrackingRow: FC<TrackingRowProps> = ({ usesName, label, userLabel, amount,
             )}
           </>
         )}
-      </div>
-      <div
-        className={classNames(
-          "relative flex items-center justify-center py-3",
-          "col-span-1 border-b border-l border-b-neutral-200 border-l-white bg-white"
-        )}
+      </SectionTableCell>
+      <SectionTableCell
+        position="relative"
+        justify="center"
+        paddingX={0}
+        borderLeftWidth="0.0625rem"
+        borderLeftColor="neutral.100"
       >
         {onChange == null ? (
           <Text textStyle="300" color="neutral.800" className="w-full px-4 text-center">
@@ -117,7 +113,7 @@ const TrackingRow: FC<TrackingRowProps> = ({ usesName, label, userLabel, amount,
             />
           </div>
         )}
-      </div>
+      </SectionTableCell>
     </>
   );
 };
