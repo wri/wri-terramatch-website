@@ -8,6 +8,8 @@ export const PAGE_CONTEXT_SIDE_NAVIGATION = "side_navigation";
 export const PAGE_CONTEXT_SITES_INDEX = "sites_index";
 export const PAGE_CONTEXT_NURSERIES_INDEX = "nurseries_index";
 export const PAGE_CONTEXT_PROJECT_SITES_TAB = "project_sites_tab";
+export const PAGE_CONTEXT_TEAM_MEMBERS_INDEX = "team_members_index";
+export const PAGE_CONTEXT_MEET_THE_TEAM_INDEX = "meet_the_team_index";
 
 export const ACCORDION_CONTEXT_REPORT_DETAILS = "report_details";
 export const ACCORDION_CONTEXT_REPORTING_PERIOD_GROUP = "reporting_period_group";
