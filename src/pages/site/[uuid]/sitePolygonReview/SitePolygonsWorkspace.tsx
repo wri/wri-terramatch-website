@@ -151,7 +151,8 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     disturbancePolygonUuids,
     totalTreesPlanted,
     totalRestorationAreaHa,
-    wholeEntityTotal
+    wholeEntityTotal,
+    calcAreaBounds
   } = useSitePolygonWorkspaceData({
     entityName: "sites",
     entityUuid: site.uuid,
@@ -697,6 +698,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
             polygonFilters={polygonFilters}
             activeFilterLabels={activeFilterLabels}
             isAdminReview={isAdminReview}
+            calcAreaBounds={calcAreaBounds}
             onSearchChange={setPolygonSearch}
             onApplyFilters={setPolygonFilters}
             onClearFilters={handleClearPolygonFilters}
