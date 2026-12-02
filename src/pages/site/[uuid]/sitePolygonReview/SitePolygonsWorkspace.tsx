@@ -6,6 +6,7 @@ import { pruneSitePolygonsCache } from "@/connections/SitePolygons";
 import { usePolygonValidations } from "@/connections/Validation";
 import { AnrMapOverlayProvider } from "@/context/anrMapOverlay.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import {
   EMPTY_POLYGONS,
   PolygonEditDrawerDataSync,
@@ -49,6 +50,7 @@ import { usePolygonDrawUndo } from "../hooks/usePolygonDrawUndo";
 import { usePolygonTablePaging } from "../hooks/usePolygonTablePaging";
 import { usePolygonTableStickyStyles } from "../hooks/usePolygonTableStickyStyles";
 import { usePolygonUploadErrorModal } from "../hooks/usePolygonUploadErrorModal";
+import { usePolygonValidationJob } from "../hooks/usePolygonValidationJob";
 import { useSelectedSitePolygons } from "../hooks/useSelectedSitePolygons";
 import { PolygonDownloadFormat, useSitePolygonBulkActions } from "../hooks/useSitePolygonBulkActions";
 import { useSitePolygonDisturbanceMarkers } from "../hooks/useSitePolygonDisturbanceMarkers";
@@ -60,7 +62,6 @@ import { useSitePolygonTableData } from "../hooks/useSitePolygonTableData";
 import { useSitePolygonValidationPoll, useSitePolygonValidationState } from "../hooks/useSitePolygonValidationPolling";
 import { useSitePolygonWorkspaceData } from "../hooks/useSitePolygonWorkspaceData";
 import { useStartSitePolygonDrawing } from "../hooks/useStartSitePolygonDrawing";
-import { getPolygonTableLoadingLabel } from "../utils/polygonTableLoadingLabel";
 import type { DuplicatePolygonUploadInfo } from "../utils/polygonUploadDuplicate";
 import {
   mergeMapAlertPolygons,
@@ -406,7 +407,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     isDownloadingSelectedPolygons,
     isFixingOverlaps,
     isValidatingPolygons,
-    fixingOverlapsCount,
     validatingPolygonCount,
     approvePolygons,
     requestInformationForPolygons,
@@ -498,7 +498,12 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
 
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
   const isMapPolygonsLoading = !mapIndexLoaded || isValidationInProgress || isFixingOverlaps;
-  const isTableSectionLoading = isTablePolygonsLoading || isValidationInProgress || isFixingOverlaps;
+  usePolygonValidationJob(
+    isValidationInProgress,
+    isValidatingPolygons ? validatingPolygonCount : pendingValidationPolygonUuids.length
+  );
+  const tableLockLabel = usePolygonTableLockLabel();
+  const isTableSectionLoading = isTablePolygonsLoading || tableLockLabel != null;
   const freezeCameraZoom =
     isMapPolygonsLoading || pendingValidationPolygonUuids.length > 0 || validationZoomPolygonUuids.length > 0;
   const startDrawing = useStartSitePolygonDrawing({ onClearTableSelection: clearTableSelection });
@@ -657,13 +662,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     !hasSelectedOverlapFailure &&
     (isAdminReview || (hasPolygonSelection && selectedSubmittablePolygonUuids.length === 0));
 
-  const loadingLabel = getPolygonTableLoadingLabel({
-    t,
-    isFixingOverlaps,
-    fixingOverlapsCount,
-    isValidatingPolygons: isValidationInProgress,
-    validatingPolygonCount: isValidatingPolygons ? validatingPolygonCount : pendingValidationPolygonUuids.length
-  });
+  const loadingLabel = tableLockLabel ?? t("Loading polygons");
 
   return (
     <>

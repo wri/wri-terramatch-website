@@ -2,7 +2,11 @@ import { useSyncExternalStore } from "react";
 
 type Listener = () => void;
 
-let runningActionCount = 0;
+type PolygonJob = {
+  tableLabel?: string;
+};
+
+const runningJobs = new Set<PolygonJob>();
 const listeners = new Set<Listener>();
 
 const notify = () => listeners.forEach(listener => listener());
@@ -14,19 +18,38 @@ const subscribe = (listener: Listener) => {
   };
 };
 
-const isPolygonActionLocked = () => runningActionCount > 0;
+const isPolygonActionLocked = () => runningJobs.size > 0;
+
+const getPolygonTableLockLabel = () => {
+  for (const { tableLabel } of runningJobs) {
+    if (tableLabel != null) return tableLabel;
+  }
+  return undefined;
+};
 
 const isUnlockedOnServer = () => false;
 
-export const runWithPolygonActionLock = async <T>(run: () => Promise<T>): Promise<T> => {
-  runningActionCount += 1;
+const noTableLockOnServer = () => undefined;
+
+export const startPolygonJob = (job: PolygonJob = {}) => {
+  const entry = { ...job };
+  runningJobs.add(entry);
   notify();
+  return () => {
+    if (runningJobs.delete(entry)) notify();
+  };
+};
+
+export const runWithPolygonActionLock = async <T>(run: () => Promise<T>): Promise<T> => {
+  const end = startPolygonJob();
   try {
     return await run();
   } finally {
-    runningActionCount -= 1;
-    notify();
+    end();
   }
 };
 
 export const usePolygonActionLocked = () => useSyncExternalStore(subscribe, isPolygonActionLocked, isUnlockedOnServer);
+
+export const usePolygonTableLockLabel = () =>
+  useSyncExternalStore(subscribe, getPolygonTableLockLabel, noTableLockOnServer);
