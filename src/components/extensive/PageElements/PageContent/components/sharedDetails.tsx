@@ -105,8 +105,8 @@ const SharedDetails: FC<SharedDetailsProps> = ({
     ? Math.max(validationFieldsRequiringAttention, feedbackFieldsRequiringAttention)
     : validationFieldsRequiringAttention;
   const isValid = step.validation.isValidSync(formValues);
-  const accordionHeaderStatus = !isValid || hasStepFeedback ? "error" : "complete";
   const started = isStepStarted(fieldsProvider, step.id, formValues);
+  const accordionHeaderStatus = !isValid || hasStepFeedback ? "error" : started ? "complete" : undefined;
   const entries = useGetFormEntries({
     stepId: step.id,
     values: formValues,

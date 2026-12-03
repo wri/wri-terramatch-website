@@ -96,7 +96,7 @@ const FormSummaryRow = ({ stepId, index, reportSummaryAnalytics, ...props }: For
               ? t("{count} requires attention", { count: fieldsRequiringAttention + feedbackFieldsCount })
               : undefined
           }
-          status={!valid || hasStepFeedback ? "error" : "complete"}
+          status={!valid || hasStepFeedback ? "error" : started ? "complete" : undefined}
         />
       }
       actions={
