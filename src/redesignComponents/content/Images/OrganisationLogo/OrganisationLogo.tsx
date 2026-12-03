@@ -5,6 +5,10 @@ import { FC } from "react";
 
 import { resolveRemSizeValue } from "@/lib/sizing";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
+import {
+  getImageTransform,
+  ImagePosition
+} from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
 import { EditIcon } from "@/redesignComponents/foundations/Icons";
 
 const LOGO_SIZE_REM = resolveRemSizeValue(20);
@@ -12,12 +16,16 @@ const LOGO_SIZE_REM = resolveRemSizeValue(20);
 export interface OrganisationLogoProps {
   src?: string;
   alt: string;
+  scale?: number;
+  position?: ImagePosition;
   onEditClick: () => void;
   className?: string;
 }
 
-const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, onEditClick, className }) => {
+const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position, onEditClick, className }) => {
   const t = useT();
+
+  const transform = getImageTransform(position, scale);
 
   if (src == null) {
     return (
@@ -51,7 +59,12 @@ const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, onEditClick, cl
       background="neutral.100"
       className={classNames("group", className)}
     >
-      <img src={src} alt={alt} className="h-full w-full object-cover" />
+      <img
+        src={src}
+        alt={alt}
+        className="h-full w-full object-cover"
+        style={transform == null ? undefined : { transform }}
+      />
       <Flex
         position="absolute"
         inset={0}

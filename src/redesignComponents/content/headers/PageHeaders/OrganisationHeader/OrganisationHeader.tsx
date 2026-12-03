@@ -15,6 +15,8 @@ import { countryCodeToFlag } from "../ProjectHeader/projectHeader.utils";
 export interface OrganisationHeaderProps {
   name: string;
   logoSrc?: string;
+  logoScale?: number;
+  logoPosition?: { x: number; y: number };
   organisationType?: string;
   country?: string;
   countryCode?: string;
@@ -32,6 +34,8 @@ export interface OrganisationHeaderProps {
 const OrganisationHeader: FC<OrganisationHeaderProps> = ({
   name,
   logoSrc,
+  logoScale,
+  logoPosition,
   organisationType,
   country,
   countryCode,
@@ -61,7 +65,13 @@ const OrganisationHeader: FC<OrganisationHeaderProps> = ({
       className="items-center mobile:flex-col mobile:items-start"
     >
       <Flex gap={6} alignItems="flex-start">
-        <OrganisationLogo src={logoSrc} alt={name} onEditClick={onLogoClick} />
+        <OrganisationLogo
+          src={logoSrc}
+          alt={name}
+          scale={logoScale}
+          position={logoPosition}
+          onEditClick={onLogoClick}
+        />
 
         <Flex flexDirection="column" gap={2}>
           <Text as="h1" textStyle="800-bold" color="primary.900">
@@ -71,7 +81,7 @@ const OrganisationHeader: FC<OrganisationHeaderProps> = ({
           <Flex flexDirection="column" gap={1}>
             <Flex gap={2} alignItems="center" flexWrap="wrap" paddingBottom="0.125rem">
               <Text textStyle="300" color={organisationType == null ? "neutral.700" : "primary.900"}>
-                {organisationType ?? t("Organisation Type")}
+                {organisationType ?? t("Organization Type")}
               </Text>
               <EllipsisDivider />
               <Flex gap={1} alignItems="center">
@@ -93,17 +103,14 @@ const OrganisationHeader: FC<OrganisationHeaderProps> = ({
               </Flex>
             </Flex>
 
-            <Flex gap={2} alignItems="center" paddingBottom={1}>
-              <LinkIcon boxSize={4} color={websiteUrl == null ? "neutral.500" : "neutral.700"} />
-              <Button
-                variant="borderless"
-                disabled={websiteUrl == null}
-                onClick={handleWebsiteClick}
-                className="!h-6 !px-0 !py-1"
-              >
-                {t("Website link")}
-              </Button>
-            </Flex>
+            {websiteUrl != null && (
+              <Flex gap={2} alignItems="center" paddingBottom={1}>
+                <LinkIcon boxSize={4} color="neutral.700" />
+                <Button variant="borderless" onClick={handleWebsiteClick} className="!h-6 !px-0 !py-1">
+                  {t("Website link")}
+                </Button>
+              </Flex>
+            )}
           </Flex>
 
           <Flex gap={3} alignItems="center">

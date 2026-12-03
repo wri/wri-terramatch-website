@@ -126,6 +126,10 @@ export type OrganisationFullDto = {
    * @format date-time
    */
   createdAt: string;
+  /**
+   * The number of projects that belong to this organisation. Only set by the single organisation endpoint.
+   */
+  totalProjects: number | null;
   private: boolean;
   isTest: boolean;
   phone: string | null;

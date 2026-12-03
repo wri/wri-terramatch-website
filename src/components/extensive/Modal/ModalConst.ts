@@ -37,8 +37,6 @@ export const ModalId = {
   MODAL_CONFIRM_DELETE_PARTNER: "ModalConfirmDeletePartner",
   MODAL_WITH_LOGO: "ModalWithLogo",
   MODAL_IMAGE_DETAIL: "ModalImageDetail",
-  ORGANIZATION_EDIT_MODAL: "OrganizationEditModal",
-  PITCH_EDIT_MODAL: "pitchEditModal",
   REVIEW_IN_PROGRESS: "ReviewinProgress",
   UPLOAD_IMAGES: "UploadImages",
   STATUS: "Status",
