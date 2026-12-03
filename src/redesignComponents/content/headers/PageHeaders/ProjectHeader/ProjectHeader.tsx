@@ -16,6 +16,11 @@ import {
   mapPlantingStatusToProgressState
 } from "@/redesignComponents/content/headers/PageHeaders/ProjectHeader/projectHeader.utils";
 import { ProfileImage } from "@/redesignComponents/content/Images/ProfileImage/ProfileImage";
+import {
+  ImagePosition,
+  parseImagePosition,
+  toStoredImagePosition
+} from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
 import { PhotoLibraryIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
 import ApiSlice from "@/store/apiSlice";
 import { FileType, UploadedFile } from "@/types/common";
@@ -31,13 +36,6 @@ export interface ProjectHeaderProps {
   onAddTeamClick: () => void;
   gotoTeamMembers: () => void;
 }
-
-const getImagePosition = (value: unknown): { x: number; y: number } | null => {
-  if (typeof value !== "object" || value == null || !("x" in value) || !("y" in value)) return null;
-
-  const { x, y } = value;
-  return typeof x === "number" && typeof y === "number" ? { x, y } : null;
-};
 
 const toGalleryImage = (media: MediaDto): GalleryImageType | null =>
   media.url == null || media.name == null ? null : { uuid: media.uuid, src: media.url, alt: media.name };
@@ -56,7 +54,7 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
     name: string;
   } | null>(null);
   const [coverScale, setCoverScale] = useState<number | undefined>(undefined);
-  const [coverPosition, setCoverPosition] = useState<{ x: number; y: number } | undefined>(undefined);
+  const [coverPosition, setCoverPosition] = useState<ImagePosition | undefined>(undefined);
   const [coverMediaUuid, setCoverMediaUuid] = useState<string | undefined>(undefined);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [headerPendingFile, setHeaderPendingFile] = useState<File | null>(null);
@@ -110,7 +108,7 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
 
   useEffect(() => {
     const rawScale = coverImage?.profileImageScale;
-    const imagePosition = getImagePosition(coverImage?.profileImagePosition);
+    const imagePosition = parseImagePosition(coverImage?.profileImagePosition);
     if (coverScale != null || coverPosition != null) return;
 
     if (rawScale == null) {
@@ -167,7 +165,8 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
   const [open, setOpen] = useState(false);
 
   const handleUploadProfileImage = useCallback(
-    async (file: File, scale: number, position: { x: number; y: number }) => {
+    async (file: File, scale: number, position: ImagePosition) => {
+      const storedPosition = toStoredImagePosition(position);
       const fileObject: Partial<UploadedFile> = {
         collectionName: "media",
         size: file.size,
@@ -176,20 +175,20 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
         rawFile: file,
         isCover: true,
         profileImageScale: scale,
-        profileImagePosition: position
+        profileImagePosition: storedPosition
       };
 
       addFile(fileObject);
 
       uploadFile(
-        await prepareFileForUpload(file, true, true, scale, position),
+        await prepareFileForUpload(file, true, true, scale, storedPosition),
         fileUploadOptions(file, "media", {
           onSuccess: successFile => {
             const updated = {
               ...successFile,
               isCover: true,
               profileImageScale: scale,
-              profileImagePosition: position
+              profileImagePosition: storedPosition
             };
             addFile(updated);
             setSelectedCoverUrl(updated.url ?? undefined);
@@ -240,13 +239,13 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
     async (
       image: { uuid: string; src: string; alt: string; url: string; name: string },
       scale: number,
-      position: { x: number; y: number }
+      position: ImagePosition
     ) => {
       await updateMedia(
         {
           isCover: true,
           profileImageScale: scale,
-          profileImagePosition: position
+          profileImagePosition: toStoredImagePosition(position)
         },
         { id: image.uuid }
       );
@@ -265,17 +264,6 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
     setHeaderPendingFile(null);
     setHeaderPendingSrc(undefined);
   };
-
-  const headerPosition = useMemo(() => {
-    if (coverPosition == null) return undefined;
-
-    const factor = IMAGE_SIZE / 300;
-
-    return {
-      x: coverPosition.x * factor,
-      y: coverPosition.y * factor
-    };
-  }, [coverPosition]);
 
   const projectDescription = project.projectSummary?.trim();
 
@@ -299,7 +287,7 @@ const ProjectHeader: FC<ProjectHeaderProps> = ({ project, onAddTeamClick, gotoTe
             onClickEdit={() => setOpen(true)}
             src={selectedCoverUrl ?? coverImage?.thumbUrl ?? undefined}
             scale={coverScale}
-            position={headerPosition}
+            position={coverPosition}
             menuItems={[
               {
                 label: "Select from Gallery",
