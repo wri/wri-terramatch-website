@@ -1,9 +1,10 @@
+import { toArray } from "lodash";
 import { BooleanInput } from "react-admin";
 import * as yup from "yup";
 
 import RHFFileInput from "@/components/elements/Inputs/FileInput/RHFFileInput";
 import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
-import { getAnswer } from "@/components/extensive/WizardForm/utils";
+import { getAnswer, getFormattedAnswer } from "@/components/extensive/WizardForm/utils";
 import { FileType, UploadedFile } from "@/types/common";
 import { isNotNull } from "@/utils/array";
 import { addValidationWith } from "@/utils/yup";
@@ -50,6 +51,22 @@ export const FileField: FormFieldFactory = {
   },
 
   getAnswer: ({ name }, formValues) => formValues[name],
+
+  addFormEntries: (entries, field, formValues, { fieldsProvider, nullText, t }) => {
+    const answer = getAnswer(field, formValues, fieldsProvider) as UploadedFile | UploadedFile[] | null | undefined;
+    entries.push({
+      name: field.name,
+      title: field.label ?? "",
+      inputType: field.inputType,
+      value: getFormattedAnswer(field, formValues, fieldsProvider) ?? nullText ?? t("Answer Not Provided"),
+      // Media is attached to the entity on upload, so only the set of files matters. Stored change request
+      // answers can carry a different URL or a legacy shape for the same file.
+      compareValue: toArray(answer)
+        .filter(isNotNull)
+        .map(({ uuid }) => uuid)
+        .sort()
+    });
+  },
 
   appendAnswers: (field, csv, values, fieldsProvider) => {
     const answer = getAnswer(field, values, fieldsProvider) as UploadedFile | UploadedFile[] | null | undefined;
