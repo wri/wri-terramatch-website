@@ -55,10 +55,11 @@ const NOTHING_TO_REPORT_STATUSES: ReadonlySet<TagSubmissionState> = new Set(["dr
 
 export const getReportsAccordionResetKey = (
   query: string,
-  { dueDateFrom, dueDateTo, dueMonth, dueYear, reportTypes, statuses, updateStatuses }: ReportsFilterValues
+  { dueDateFrom, dueDateTo, dueMonth, dueYear, reportTypes, statuses, updateStatuses, needsAction }: ReportsFilterValues
 ) =>
   [
     query.trim(),
+    needsAction,
     dueDateFrom,
     dueDateTo,
     dueMonth,
@@ -187,11 +188,9 @@ const getReportActionStatus = (report: ReportIndexItem): TagSubmissionState =>
     ? report.updateRequestStatus
     : report.status;
 
-export const REPORTS_INDEX_ATTENTION_STATUSES: ReadonlySet<TagSubmissionState> = new Set([
-  "due",
-  "information-required",
-  "draft"
-]);
+export const REPORTS_NEEDS_ACTION_STATUSES = ["due", "draft", "information-required"] as const;
+
+export const REPORTS_INDEX_ATTENTION_STATUSES: ReadonlySet<TagSubmissionState> = new Set(REPORTS_NEEDS_ACTION_STATUSES);
 
 const REPORTS_INDEX_COMPLETE_STATUSES: ReadonlySet<TagSubmissionState> = new Set(["approved"]);
 
@@ -207,8 +206,11 @@ const getEffectiveStatus = ({ status, updateRequestStatus }: ReportWithUpdateSta
     ? updateRequestStatus
     : status;
 
+export const isReportRequiringAttention = (report: ReportWithUpdateStatus) =>
+  REPORTS_INDEX_ATTENTION_STATUSES.has(getEffectiveStatus(report));
+
 export const getReportsRequiringAttention = (reports: ReportWithUpdateStatus[]) =>
-  reports.filter(report => REPORTS_INDEX_ATTENTION_STATUSES.has(getEffectiveStatus(report))).length;
+  reports.filter(isReportRequiringAttention).length;
 
 export const areAllReportsComplete = (reports: Array<{ status: TagSubmissionState }>) =>
   reports.length > 0 && reports.every(report => REPORTS_INDEX_COMPLETE_STATUSES.has(report.status));

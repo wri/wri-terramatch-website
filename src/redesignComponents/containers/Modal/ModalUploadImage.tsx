@@ -6,6 +6,13 @@ import { updateMedia } from "@/connections/Media";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ButtonGroup from "@/redesignComponents/actions/Buttons/ButtonGroup/ButtonGroup";
 import BaseImage from "@/redesignComponents/content/Images/Image";
+import {
+  CENTERED_IMAGE_POSITION,
+  clampImagePosition,
+  getImageTransform,
+  ImagePosition,
+  toStoredImagePosition
+} from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
 import Slider from "@/redesignComponents/Forms/Controls/Slider";
 import {
   CheckIndeterminateIcon,
@@ -27,19 +34,19 @@ interface ModalUploadImageProps {
   imgSrc?: string;
   mediaUuid?: string;
   scale?: number;
-  positionActive?: { x: number; y: number };
+  positionActive?: ImagePosition;
   initialFile?: File;
   onOpenModalImageGallery?: (open: boolean) => void;
-  onUploadFile?: (file: File, scale: number, position: { x: number; y: number }) => Promise<void> | void;
+  onUploadFile?: (file: File, scale: number, position: ImagePosition) => Promise<void> | void;
   onRemoveFile?: () => void;
   selectedGalleryImage?: { uuid: string; src: string; alt: string; url: string; name: string } | null;
   onConfirmGalleryImage?: (
     image: { uuid: string; src: string; alt: string; url: string; name: string },
     scale: number,
-    position: { x: number; y: number }
+    position: ImagePosition
   ) => Promise<void> | void;
   onUpdateExistingScale?: (scale: number) => void;
-  onUpdateExistingPosition?: (position: { x: number; y: number }) => void;
+  onUpdateExistingPosition?: (position: ImagePosition) => void;
 }
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -70,9 +77,9 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
   const [isMarkedForRemoval, setIsMarkedForRemoval] = useState(false);
   const [hasClearedSelection, setHasClearedSelection] = useState(false);
   const [fileSizeError, setFileSizeError] = useState(false);
-  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [position, setPosition] = useState<ImagePosition>(CENTERED_IMAGE_POSITION);
   const [isDragging, setIsDragging] = useState(false);
-  const startRef = useRef({ x: 0, y: 0 });
+  const dragStartRef = useRef({ pointerX: 0, pointerY: 0, position: CENTERED_IMAGE_POSITION });
 
   useEffect(() => {
     if (!open) return;
@@ -90,7 +97,7 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
       setPendingFile(null);
       setIsMarkedForRemoval(false);
       setHasClearedSelection(false);
-      setPosition({ x: 0, y: 0 });
+      setPosition(CENTERED_IMAGE_POSITION);
       return;
     }
 
@@ -98,7 +105,7 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
     setPendingFile(null);
     setIsMarkedForRemoval(false);
     setHasClearedSelection(false);
-    setPosition(positionActive ?? { x: 0, y: 0 });
+    setPosition(positionActive ?? CENTERED_IMAGE_POSITION);
   }, [open, imgSrc, positionActive]);
 
   useEffect(() => {
@@ -156,44 +163,37 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
     setHasClearedSelection(false);
   };
 
-  const baseScale = scale != null && !Number.isNaN(scale) ? scale : 1;
-  const zoomFactor = 1 + sliderValue / 100;
-  const effectiveScale = baseScale * zoomFactor;
+  const zoom = 1 + sliderValue / 100;
+  const clampedPosition = clampImagePosition(position, zoom);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
-    startRef.current = {
-      x: e.clientX - position.x,
-      y: e.clientY - position.y
-    };
+    dragStartRef.current = { pointerX: e.clientX, pointerY: e.clientY, position: clampedPosition };
   };
 
   useEffect(() => {
-    if (positionActive != null) {
-      setPosition(positionActive);
-    } else {
-      setPosition({ x: 0, y: 0 });
-    }
+    setPosition(positionActive ?? CENTERED_IMAGE_POSITION);
   }, [activeImgSrc, positionActive]);
 
   const handleMouseMove = useCallback(
     (e: MouseEvent) => {
       if (!isDragging) return;
 
-      const newX = e.clientX - startRef.current.x;
-      const newY = e.clientY - startRef.current.y;
-
       const containerSize = ref.current?.getBoundingClientRect().width ?? 0;
-      const scaledSize = containerSize * effectiveScale;
+      if (containerSize === 0) return;
 
-      const maxOffset = (scaledSize - containerSize) / 2;
-
-      setPosition({
-        x: Math.max(-maxOffset, Math.min(maxOffset, newX)),
-        y: Math.max(-maxOffset, Math.min(maxOffset, newY))
-      });
+      const { pointerX, pointerY, position: startPosition } = dragStartRef.current;
+      setPosition(
+        clampImagePosition(
+          {
+            x: startPosition.x + (e.clientX - pointerX) / containerSize,
+            y: startPosition.y + (e.clientY - pointerY) / containerSize
+          },
+          zoom
+        )
+      );
     },
-    [effectiveScale, isDragging]
+    [zoom, isDragging]
   );
 
   const handleMouseUp = useCallback(() => {
@@ -210,33 +210,20 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
     };
   }, [handleMouseMove, handleMouseUp]);
 
-  useEffect(() => {
-    const containerSize = ref.current?.getBoundingClientRect().width ?? 0;
-    const scaledSize = containerSize * effectiveScale;
-    const maxOffset = (scaledSize - containerSize) / 2;
-
-    setPosition(prev => ({
-      x: Math.max(-maxOffset, Math.min(maxOffset, prev.x)),
-      y: Math.max(-maxOffset, Math.min(maxOffset, prev.y))
-    }));
-  }, [effectiveScale]);
-
   const handleSave = async () => {
-    const currentScale = 1 + sliderValue / 100;
-
     if (isMarkedForRemoval && onRemoveFile != null) {
       await onRemoveFile();
     } else if (pendingFile != null && onUploadFile != null) {
-      await onUploadFile(pendingFile, currentScale, position);
+      await onUploadFile(pendingFile, zoom, clampedPosition);
     } else if (!hasClearedSelection && selectedGalleryImage != null && onConfirmGalleryImage != null) {
-      await onConfirmGalleryImage(selectedGalleryImage, currentScale, position);
+      await onConfirmGalleryImage(selectedGalleryImage, zoom, clampedPosition);
     } else if (mediaUuid != null) {
       await updateMedia(
-        { isCover: true, profileImageScale: currentScale, profileImagePosition: position },
+        { isCover: true, profileImageScale: zoom, profileImagePosition: toStoredImagePosition(clampedPosition) },
         { id: mediaUuid }
       );
-      onUpdateExistingScale?.(currentScale);
-      onUpdateExistingPosition?.(position);
+      onUpdateExistingScale?.(zoom);
+      onUpdateExistingPosition?.(clampedPosition);
     }
 
     setPendingFile(null);
@@ -276,7 +263,7 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
                 className="!h-full !w-full"
                 draggable={false}
                 style={{
-                  transform: `translate(${position.x}px, ${position.y}px) scale(${1 + sliderValue / 100})`,
+                  transform: getImageTransform(clampedPosition, zoom),
                   WebkitUserSelect: "none",
                   KhtmlUserSelect: "none",
                   MozUserSelect: "none",

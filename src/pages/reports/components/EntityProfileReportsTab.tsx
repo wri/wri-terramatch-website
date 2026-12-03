@@ -41,7 +41,7 @@ const EntityProfileReportsContent: FC<EntityProfileReportsContentProps> = ({ sou
   const { searchTerm, setSearchTerm } = useReportsContext();
   const filters = useReportsFilters();
   const { sections, loading, error } = useReportsIndexData(project, source, entityUuid);
-  const { filteredProgressSections, progressReportCount } = useReportsIndexFilters({
+  const { filteredProgressSections, progressReportCount, progressNeedsActionCount } = useReportsIndexFilters({
     progressSections: sections,
     additionalSections: [],
     query: searchTerm,
@@ -73,6 +73,7 @@ const EntityProfileReportsContent: FC<EntityProfileReportsContentProps> = ({ sou
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount}
+        needsActionCount={progressNeedsActionCount}
         viewValue={source}
         viewItems={[]}
         periodOptions={periodOptions}

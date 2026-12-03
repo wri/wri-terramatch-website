@@ -3,8 +3,9 @@ import * as yup from "yup";
 
 import RHFTreeSpeciesInput from "@/components/elements/Inputs/TreeSpeciesInput/RHFTreeSpeciesInput";
 import { TreeSpeciesValue } from "@/components/elements/Inputs/TreeSpeciesInput/TreeSpeciesInput";
+import PlantTableEntryRenderer from "@/components/extensive/PageElements/PageContent/components/PlantTableEntryRenderer";
+import { PlantData } from "@/components/extensive/Tables/TreeSpeciesTable";
 import { addEntryWith } from "@/components/extensive/WizardForm/FormSummaryRow/types";
-import TreeSpeciesEntryValue from "@/components/extensive/WizardForm/TreeSpeciesEntryValue";
 import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
 import { getAnswer } from "@/components/extensive/WizardForm/utils";
 import { isNotNull } from "@/utils/array";
@@ -81,9 +82,21 @@ export const TreeSpeciesField: FormFieldFactory = {
     }
   },
 
-  addFormEntries: addEntryWith((field, values, { fieldsProvider }) => (
-    <TreeSpeciesEntryValue {...{ field, values, fieldsProvider }} />
-  )),
+  // The change request tab diffs these entries with isEqual, so the element props must hold only
+  // the displayed data rather than the whole form values.
+  addFormEntries: addEntryWith((field, values, { fieldsProvider }) => {
+    const plants = ((getAnswer(field, values, fieldsProvider) ?? []) as TreeSpeciesValue[]).map(
+      ({ name, amount, taxonId }) =>
+        ({
+          name,
+          amount,
+          // The v3 API always returns null, so an undefined taxonId must be null to compare equal.
+          taxonId: taxonId ?? null
+        } as PlantData)
+    );
+    const tableType = field.additionalProps?.with_numbers !== true ? "noCount" : "noGoal";
+    return plants.length === 0 ? null : <PlantTableEntryRenderer {...{ tableType, plants }} />;
+  }),
 
   formBuilderAdditionalOptions: ({ getSource }) => (
     <BooleanInput
