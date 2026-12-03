@@ -695,6 +695,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
             siteUuid={site.uuid}
             resultCount={tableTotalItems}
             polygonSearch={polygonSearch}
+            appliedSearch={sitePolygonFilter.search ?? ""}
             polygonFilters={polygonFilters}
             activeFilterLabels={activeFilterLabels}
             isAdminReview={isAdminReview}
