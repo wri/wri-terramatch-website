@@ -10,7 +10,7 @@ import { useGetReadableEntityName } from "@/hooks/entity/useGetReadableEntityNam
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import { InformationRequiredIcon } from "@/redesignComponents/foundations/Icons";
-import { EntityName, SingularEntityName } from "@/types/common";
+import { EntityName, isReportModelName, SingularEntityName } from "@/types/common";
 
 type EntityInformationRequiredModalProps = {
   feedback?: string | null;
@@ -71,7 +71,9 @@ const EntityInformationRequiredModal: FC<EntityInformationRequiredModalProps> = 
       buttonsPrimary={[
         {
           id: "provide-feedback",
-          children: t("Update {entityName}", { entityName: readableEntityName }),
+          children: isReportModelName(entityName)
+            ? t("Update Report")
+            : t("Update {entityName}", { entityName: readableEntityName }),
           className: "!w-full",
           variant: "primary",
           onClick: handleProvideFeedback
