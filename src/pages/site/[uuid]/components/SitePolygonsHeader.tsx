@@ -47,7 +47,7 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
   const downloadOptions: DownloadMenuOption[] = [
     {
       label: (
-        <span className="polygon-download-section-title text-theme-neutral-900 font-bold">
+        <span className="polygon-download-section-title font-bold text-theme-neutral-900">
           {t("Current view {count} polygons", { count: currentViewCount })}
         </span>
       ),
@@ -59,7 +59,7 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
     { label: t("Polygons (.geojson)"), value: "current-geojson", onClick: () => onDownloadCurrentView("geojson") },
     {
       label: (
-        <span className="polygon-download-section-title text-theme-neutral-900 font-bold">
+        <span className="polygon-download-section-title font-bold text-theme-neutral-900">
           {t("Whole site {count} polygons", { count: wholeEntityCount })}
         </span>
       ),

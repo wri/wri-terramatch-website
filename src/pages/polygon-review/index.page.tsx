@@ -403,7 +403,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
         }
       />
       <PolygonReviewSiteSync siteUuid={singleSiteUuid} site={scopedSite} />
-      <PageContent className="bg-theme-neutral-200 h-auto">
+      <PageContent className="h-auto bg-theme-neutral-200">
         <Flex direction="column" gap={4}>
           <PolygonReviewToolbar
             projectUuid={selectedProject?.uuid}
