@@ -6,9 +6,11 @@ import CurrentRatioChart from "@/pages/reports/financial-report/[uuid]/component
 import ExternalFinanceChart from "@/pages/reports/financial-report/[uuid]/components/overview/ExternalFinanceChart";
 import NetProfitChart from "@/pages/reports/financial-report/[uuid]/components/overview/NetProfitChart";
 import OperatingBudgetChart from "@/pages/reports/financial-report/[uuid]/components/overview/OperatingBudgetChart";
+import RevenueChart from "@/pages/reports/financial-report/[uuid]/components/overview/RevenueChart";
 import {
   getExternalFinanceByYear,
   getFinancialYearSummaries,
+  hasStandaloneRevenue,
   NON_PROFIT_ORGANISATION_TYPE
 } from "@/utils/financialReport";
 
@@ -27,10 +29,11 @@ const FinancialCharts: FC<FinancialChartsProps> = ({
 }) => {
   const isEnterprise = organisationType !== NON_PROFIT_ORGANISATION_TYPE;
 
-  const { summaries, externalFinance } = useMemo(() => {
+  const { summaries, externalFinance, isStandaloneRevenue } = useMemo(() => {
     const yearSummaries = getFinancialYearSummaries(financialIndicators, currency);
     return {
       summaries: yearSummaries,
+      isStandaloneRevenue: hasStandaloneRevenue(yearSummaries),
       externalFinance: getExternalFinanceByYear(
         fundingTypes,
         yearSummaries.map(({ year }) => year)
@@ -42,7 +45,7 @@ const FinancialCharts: FC<FinancialChartsProps> = ({
     <Grid templateColumns={{ base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }} gap={4}>
       {isEnterprise ? (
         <>
-          <NetProfitChart summaries={summaries} />
+          {isStandaloneRevenue ? <RevenueChart summaries={summaries} /> : <NetProfitChart summaries={summaries} />}
           <CurrentRatioChart summaries={summaries} />
           <Box gridColumn="1 / -1" minWidth={0}>
             <ExternalFinanceChart data={externalFinance} />
@@ -51,6 +54,7 @@ const FinancialCharts: FC<FinancialChartsProps> = ({
       ) : (
         <>
           <OperatingBudgetChart summaries={summaries} />
+          {isStandaloneRevenue && <RevenueChart summaries={summaries} />}
           <ExternalFinanceChart data={externalFinance} />
         </>
       )}

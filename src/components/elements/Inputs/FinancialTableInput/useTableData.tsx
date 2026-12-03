@@ -71,9 +71,8 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
 
   const updateData = useCallback(
     (mutator: DataMutationCallback) => {
-      const { forProfitAnalysisData, nonProfitAnalysisData, currentRatioData, documentationData } = mutator(
-        dataRef.current
-      );
+      const { forProfitAnalysisData, nonProfitAnalysisData, revenueAnalysisData, currentRatioData, documentationData } =
+        mutator(dataRef.current);
 
       const payload: FinancialIndicator[] = [];
 
@@ -130,6 +129,22 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             startMonth: selectFinancialMonth as number,
             currency: selectCurrency as string,
             uuid: item.budgetUuid ?? undefined,
+            description: null,
+            documentation: [],
+            exchangeRate: null
+          });
+        });
+      }
+
+      if (collection?.includes("revenue") && revenueAnalysisData?.length > 0) {
+        revenueAnalysisData.forEach(item => {
+          payload.push({
+            collection: "revenue",
+            amount: item.revenue,
+            year: Number(item.year),
+            startMonth: selectFinancialMonth as number,
+            currency: selectCurrency as string,
+            uuid: item.revenueUuid ?? undefined,
             description: null,
             documentation: [],
             exchangeRate: null
