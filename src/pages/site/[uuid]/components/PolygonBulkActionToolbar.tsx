@@ -1,6 +1,7 @@
 import { useT } from "@transifex/react";
 import { memo, useEffect, useMemo } from "react";
 
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { usePolygonEditDrawer } from "@/context/polygonEditDrawer.provider";
 import { useLayoutShell } from "@/redesignComponents/Layout/LayoutShell.provider";
 import BulkActionToolbar from "@/redesignComponents/navigation/Toolbar/BulkActionToolbar";
@@ -71,6 +72,7 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
 }: PolygonBulkActionToolbarProps) {
   const { isOpen: isPolygonEditDrawerOpen } = usePolygonEditDrawer();
   const { setSidebarCollapseDisabled } = useLayoutShell();
+  const isActionLocked = usePolygonActionLocked();
   const t = useT();
   const isOverlapAutoFixUnavailable = isOverlapFixAction && !canAutoFixOverlap;
 
@@ -99,7 +101,7 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
         multiAction: {
           mainActionLabel: t("Download"),
           mainActionOnClick: () => {},
-          disabled: isDownloading,
+          disabled: isDownloading || isActionLocked,
           otherActions: [
             {
               label: downloadOptionLabel(
@@ -121,7 +123,7 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
         id: "validate",
         children: t("Run Validation"),
         loading: isValidating,
-        disabled: isValidating,
+        disabled: isValidating || isActionLocked,
         onClick: () => {
           onClearSelection?.();
           onRunValidation();
@@ -130,18 +132,20 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
       {
         id: "edit",
         children: itemCount > 1 ? t("Edit Details") : t("Edit"),
+        disabled: isActionLocked,
         onClick: onEdit
       }
     ],
-    [isDownloading, isValidating, itemCount, onClearSelection, onDownload, onEdit, onRunValidation, t]
+    [isActionLocked, isDownloading, isValidating, itemCount, onClearSelection, onDownload, onEdit, onRunValidation, t]
   );
 
   const cancelAction = useMemo(
     () => ({
       children: t("Cancel"),
+      disabled: isActionLocked,
       onClick: onCancel
     }),
-    [onCancel, t]
+    [isActionLocked, onCancel, t]
   );
 
   const deleteAction = useMemo<BulkToolbarAction>(
@@ -149,9 +153,10 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
       id: "delete",
       tone: "danger",
       children: t("Delete"),
+      disabled: isActionLocked,
       onClick: onDelete
     }),
-    [onDelete, t]
+    [isActionLocked, onDelete, t]
   );
 
   const primaryAction = useMemo(
@@ -160,6 +165,7 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
         ? {
             mainActionLabel: t("Review"),
             mainActionOnClick: () => {},
+            disabled: isActionLocked,
             otherActions: [
               {
                 label: t("Approve"),
@@ -176,10 +182,12 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
           }
         : {
             children: submitLabel,
-            disabled: isOverlapAutoFixUnavailable || isSubmitDisabled || submitDisabledTooltip != null,
+            disabled:
+              isActionLocked || isOverlapAutoFixUnavailable || isSubmitDisabled || submitDisabledTooltip != null,
             onClick: onSubmit
           },
     [
+      isActionLocked,
       isOverlapAutoFixUnavailable,
       isSubmitDisabled,
       isApproveDisabled,

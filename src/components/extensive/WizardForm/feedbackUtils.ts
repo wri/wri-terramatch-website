@@ -39,7 +39,7 @@ export const isFeedbackFieldVisible = (
 };
 
 /** Top-level step fields plus conditional/table children (fieldNames excludes children). */
-const fieldNamesInStepIncludingChildren = (fieldsProvider: FormFieldsProvider, stepId: string): string[] =>
+export const fieldNamesInStepIncludingChildren = (fieldsProvider: FormFieldsProvider, stepId: string): string[] =>
   fieldsProvider.fieldNames(stepId).flatMap(fieldName => [fieldName, ...fieldsProvider.childNames(fieldName)]);
 
 export const getFeedbackFieldNamesInStep = (

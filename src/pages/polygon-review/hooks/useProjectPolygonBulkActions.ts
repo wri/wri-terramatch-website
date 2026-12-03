@@ -5,6 +5,7 @@ import { useCallback, useMemo } from "react";
 import { pruneSitePolygonsCache } from "@/connections/SitePolygons";
 import { usePolygonValidations } from "@/connections/Validation";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import { usePolygonEditDrawer } from "@/context/polygonEditDrawer.provider";
 import { openPolygonEditDrawerForPolygonId } from "@/context/polygonEditDrawer.utils";
 import { setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
@@ -15,6 +16,7 @@ import { buildPolygonValidationsMap } from "../../site/[uuid]/components/Modals/
 import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableRow";
 import type { OverlapFixSelectionSummary } from "../../site/[uuid]/hooks/overlapFix.utils";
 import { useMapPopupReviewActions } from "../../site/[uuid]/hooks/useMapPopupReviewActions";
+import { usePolygonValidationJob } from "../../site/[uuid]/hooks/usePolygonValidationJob";
 import { useSelectedSitePolygons } from "../../site/[uuid]/hooks/useSelectedSitePolygons";
 import { useSitePolygonBulkActions } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import { useSitePolygonReviewActions } from "../../site/[uuid]/hooks/useSitePolygonReviewActions";
@@ -23,7 +25,6 @@ import {
   useSitePolygonValidationState
 } from "../../site/[uuid]/hooks/useSitePolygonValidationPolling";
 import { showPolygonErrorToast } from "../../site/[uuid]/utils/polygonOperationToasts";
-import { getPolygonTableLoadingLabel } from "../../site/[uuid]/utils/polygonTableLoadingLabel";
 
 const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
   overlapCandidates: [],
@@ -38,6 +39,7 @@ const refetchPolygons = async () => {
 
 type UseProjectPolygonBulkActionsParams = {
   projectUuid: string | null;
+  pagePolygons: SitePolygonLightDto[];
   polygons: SitePolygonLightDto[];
   selectedRows: PolygonTableRow[];
   selectedRowIds: Set<string | number>;
@@ -46,6 +48,7 @@ type UseProjectPolygonBulkActionsParams = {
 
 export const useProjectPolygonBulkActions = ({
   projectUuid,
+  pagePolygons,
   polygons,
   selectedRows,
   selectedRowIds,
@@ -77,8 +80,9 @@ export const useProjectPolygonBulkActions = ({
   const validationState = useSitePolygonValidationState();
 
   const pagePolygonUuids = useMemo(
-    () => polygons.map(polygon => polygon.polygonUuid).filter((uuid): uuid is string => uuid != null && uuid !== ""),
-    [polygons]
+    () =>
+      pagePolygons.map(polygon => polygon.polygonUuid).filter((uuid): uuid is string => uuid != null && uuid !== ""),
+    [pagePolygons]
   );
   const { validations: pageValidations, fetchValidations: fetchPageValidations } =
     usePolygonValidations(pagePolygonUuids);
@@ -188,11 +192,18 @@ export const useProjectPolygonBulkActions = ({
   });
 
   const { pendingValidationPolygonUuids } = validationState;
-  const { isValidatingPolygons, isDeletingPolygons } = bulkActions;
+  const { isValidatingPolygons } = bulkActions;
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
+  usePolygonValidationJob(
+    isValidationInProgress,
+    isValidatingPolygons ? bulkActions.validatingPolygonCount : pendingValidationPolygonUuids.length
+  );
+  const tableLockLabel = usePolygonTableLockLabel();
 
   return {
     refetchPolygons,
+    selectedTreesPlanted: selection.selectedTreesPlanted,
+    selectedRestorationAreaRounded: selection.selectedRestorationAreaRounded,
     bulkActions,
     reviewActions,
     polygonValidations,
@@ -201,20 +212,8 @@ export const useProjectPolygonBulkActions = ({
     handleValidationZoomConsumed: validationState.handleValidationZoomConsumed,
     openPolygonEditDrawerByPolygonId,
     clearBulkTableSelection,
-    isTableLocked: isValidationInProgress || isDeletingPolygons,
-    tableLoadingLabel: getPolygonTableLoadingLabel({
-      t,
-      isFixingOverlaps: false,
-      fixingOverlapsCount: 0,
-      isSubmittingPolygons: false,
-      submittingPolygonCount: 0,
-      isValidatingPolygons: isValidationInProgress,
-      validatingPolygonCount: isValidatingPolygons
-        ? bulkActions.validatingPolygonCount
-        : pendingValidationPolygonUuids.length,
-      isDeletingPolygons,
-      deletingPolygonCount: bulkActions.deletingPolygonCount
-    })
+    isTableLocked: tableLockLabel != null,
+    tableLockLabel
   };
 };
 

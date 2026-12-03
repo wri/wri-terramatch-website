@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { FC, useCallback, useMemo, useState } from "react";
 
 import { PolygonEntityScopeProps } from "@/connections/SitePolygons";
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 
@@ -38,6 +39,7 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
   onClearFilters
 }) => {
   const t = useT();
+  const isActionLocked = usePolygonActionLocked();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), []);
   const facetCountScope = useMemo<PolygonEntityScopeProps>(
@@ -67,7 +69,7 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
         lockedMessage={
           projectUuid == null
             ? t("Select a project to search and filter polygons")
-            : isLocked
+            : isLocked || isActionLocked
             ? t("Search and filters are unavailable while polygons are processing")
             : undefined
         }

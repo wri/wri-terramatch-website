@@ -24,6 +24,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -178,6 +179,7 @@ const SiteReportContent: FC<SiteReportContentProps> = ({
       <ResponsiveTypography />
       <title>{reportTitle}</title>
       <ReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={siteReport}
         title={headerReportTitle}
         dueAt={taskDueAt ?? siteReport.dueAt}

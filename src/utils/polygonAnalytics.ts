@@ -186,6 +186,18 @@ export const trackBulkActionCompleted = ({
   });
 };
 
+export const trackPolygonCommented = ({ siteUuid, polygonId }: { siteUuid: string; polygonId: string }): void => {
+  trackPolygonEvent("polygon_commented", {
+    ...getPolygonAnalyticsContext({ entityType: "site", entityId: siteUuid }),
+    polygon_id: polygonId
+  });
+};
+
+/** Sent once per confirmed submission, however many polygons it holds. */
+export const trackPolygonSubmitted = ({ polygonCount }: { polygonCount: number }): void => {
+  trackPolygonEvent("polygon_submitted", { polygon_count: polygonCount });
+};
+
 export const trackPolygonDownloaded = ({
   entityUuid,
   entityType = "sites",
@@ -203,8 +215,8 @@ export const trackPolygonDownloaded = ({
     ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
     polygon_type: polygonType,
     download_scope: entityType === "projects" ? "project" : "site",
-    ...(polygonId != null && polygonId !== "" ? { polygon_id: polygonId } : {}),
-    ...(polygonCount != null ? { polygon_count: polygonCount } : {})
+    polygon_id: polygonId,
+    polygon_count: polygonCount
   });
 };
 

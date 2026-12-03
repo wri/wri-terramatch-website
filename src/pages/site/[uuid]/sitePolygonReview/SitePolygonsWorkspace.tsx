@@ -6,6 +6,7 @@ import { pruneSitePolygonsCache } from "@/connections/SitePolygons";
 import { usePolygonValidations } from "@/connections/Validation";
 import { AnrMapOverlayProvider } from "@/context/anrMapOverlay.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import {
   EMPTY_POLYGONS,
   PolygonEditDrawerDataSync,
@@ -16,6 +17,7 @@ import { openPolygonEditDrawerForSitePolygon } from "@/context/polygonEditDrawer
 import { setPolygonTableHoveredUuid, useSyncPolygonTableSelectionStore } from "@/context/polygonTableInteraction.store";
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
 
@@ -48,6 +50,7 @@ import { usePolygonDrawUndo } from "../hooks/usePolygonDrawUndo";
 import { usePolygonTablePaging } from "../hooks/usePolygonTablePaging";
 import { usePolygonTableStickyStyles } from "../hooks/usePolygonTableStickyStyles";
 import { usePolygonUploadErrorModal } from "../hooks/usePolygonUploadErrorModal";
+import { usePolygonValidationJob } from "../hooks/usePolygonValidationJob";
 import { useSelectedSitePolygons } from "../hooks/useSelectedSitePolygons";
 import { PolygonDownloadFormat, useSitePolygonBulkActions } from "../hooks/useSitePolygonBulkActions";
 import { useSitePolygonDisturbanceMarkers } from "../hooks/useSitePolygonDisturbanceMarkers";
@@ -59,7 +62,6 @@ import { useSitePolygonTableData } from "../hooks/useSitePolygonTableData";
 import { useSitePolygonValidationPoll, useSitePolygonValidationState } from "../hooks/useSitePolygonValidationPolling";
 import { useSitePolygonWorkspaceData } from "../hooks/useSitePolygonWorkspaceData";
 import { useStartSitePolygonDrawing } from "../hooks/useStartSitePolygonDrawing";
-import { getPolygonTableLoadingLabel } from "../utils/polygonTableLoadingLabel";
 import type { DuplicatePolygonUploadInfo } from "../utils/polygonUploadDuplicate";
 import {
   mergeMapAlertPolygons,
@@ -149,7 +151,8 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     disturbancePolygonUuids,
     totalTreesPlanted,
     totalRestorationAreaHa,
-    wholeEntityTotal
+    wholeEntityTotal,
+    calcAreaBounds
   } = useSitePolygonWorkspaceData({
     entityName: "sites",
     entityUuid: site.uuid,
@@ -402,14 +405,9 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     requestedInformationPolygonNames,
     requestedInformationComment,
     isBulkUpdatingPolygons,
-    isDeletingPolygons,
     isDownloadingSelectedPolygons,
     isFixingOverlaps,
-    isSubmittingPolygons,
     isValidatingPolygons,
-    deletingPolygonCount,
-    fixingOverlapsCount,
-    submittingPolygonCount,
     validatingPolygonCount,
     approvePolygons,
     requestInformationForPolygons,
@@ -429,8 +427,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     handleOpenDeletePolygonModal,
     handleOpenSubmitPolygonsModal,
     handlePolygonApprovedModalChange,
-    handlePolygonDeletingChange,
-    handlePolygonSubmittingChange,
     handlePolygonSubmittedModalChange,
     handleProceedToBulkSubmitConfirmation,
     handleSubmitPolygonConfirmationModalChange,
@@ -502,10 +498,13 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
   );
 
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
-  const isMapPolygonsLoading =
-    !mapIndexLoaded || isValidationInProgress || isFixingOverlaps || isDeletingPolygons || isSubmittingPolygons;
-  const isTableSectionLoading =
-    isTablePolygonsLoading || isValidationInProgress || isFixingOverlaps || isDeletingPolygons || isSubmittingPolygons;
+  const isMapPolygonsLoading = !mapIndexLoaded || isValidationInProgress || isFixingOverlaps;
+  usePolygonValidationJob(
+    isValidationInProgress,
+    isValidatingPolygons ? validatingPolygonCount : pendingValidationPolygonUuids.length
+  );
+  const tableLockLabel = usePolygonTableLockLabel();
+  const isTableSectionLoading = isTablePolygonsLoading || tableLockLabel != null;
   const freezeCameraZoom =
     isMapPolygonsLoading || pendingValidationPolygonUuids.length > 0 || validationZoomPolygonUuids.length > 0;
   const startDrawing = useStartSitePolygonDrawing({ onClearTableSelection: clearTableSelection });
@@ -664,17 +663,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     !hasSelectedOverlapFailure &&
     (isAdminReview || (hasPolygonSelection && selectedSubmittablePolygonUuids.length === 0));
 
-  const loadingLabel = getPolygonTableLoadingLabel({
-    t,
-    isFixingOverlaps,
-    fixingOverlapsCount,
-    isSubmittingPolygons,
-    submittingPolygonCount,
-    isValidatingPolygons: isValidationInProgress,
-    validatingPolygonCount: isValidatingPolygons ? validatingPolygonCount : pendingValidationPolygonUuids.length,
-    isDeletingPolygons,
-    deletingPolygonCount
-  });
+  const loadingLabel = tableLockLabel ?? t("Loading polygons");
 
   return (
     <>
@@ -686,8 +675,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
         onRunValidation={runPolygonValidation}
         onRunValidationWithResultsModal={runValidationWithResultsModal}
         onValidationCleared={clearValidationUi}
-        onPolygonDeletingChange={handlePolygonDeletingChange}
-        onPolygonSubmittingChange={handlePolygonSubmittingChange}
         onRequestApproveModal={isAdminReview ? handleDrawerRequestApproveModal : undefined}
         onRequestInformationModal={isAdminReview ? handleDrawerRequestInformationModal : undefined}
       />
@@ -712,6 +699,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
             polygonFilters={polygonFilters}
             activeFilterLabels={activeFilterLabels}
             isAdminReview={isAdminReview}
+            calcAreaBounds={calcAreaBounds}
             onSearchChange={setPolygonSearch}
             onApplyFilters={setPolygonFilters}
             onClearFilters={handleClearPolygonFilters}
@@ -811,9 +799,11 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
             variant="error"
             label={t("Unable to load polygons")}
             caption={t("Please retry loading polygons.")}
-            actionLabel={t("Retry")}
-            onActionClick={handleRetryLoadPolygons}
-          />
+          >
+            <Button variant="secondary" onClick={handleRetryLoadPolygons}>
+              {t("Retry")}
+            </Button>
+          </InlineMessage>
         )}
         {shouldShowNoResults ? (
           <PolygonNoResults />

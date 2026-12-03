@@ -6,12 +6,20 @@ import {
   trackMetricsCardEvent
 } from "@/utils/ga4";
 
-import { PAGE_CONTEXT_REPORT_OVERVIEW, PAGE_CONTEXT_REPORTS_INDEX, PageContext } from "./pageContext";
+import {
+  PAGE_CONTEXT_NURSERIES_INDEX,
+  PAGE_CONTEXT_PROJECT_SITES_TAB,
+  PAGE_CONTEXT_REPORT_OVERVIEW,
+  PAGE_CONTEXT_REPORTS_INDEX,
+  PAGE_CONTEXT_SITES_INDEX,
+  PageContext
+} from "./pageContext";
 
 export type MetricsCardFramework = "terrafund" | "ppc" | "hbf";
-export type MetricsCardScope = "period" | "selection";
+export type MetricsCardScope = "period" | "selection" | "total" | "filtered" | "selected";
 
 const METRICS_CARD_ENTITY_TYPES = new Set<MetricsCardEntityType>([
+  "project",
   "project-report",
   "site-report",
   "nursery-report",
@@ -70,6 +78,14 @@ const isValidMetricsCardPayload = (
   return true;
 };
 
+/** Index pages name each card with a snake_case `metric_name`; the report overview sends `metric_label`. */
+const METRIC_NAME_PAGE_CONTEXTS = new Set<PageContext>([
+  PAGE_CONTEXT_NURSERIES_INDEX,
+  PAGE_CONTEXT_PROJECT_SITES_TAB,
+  PAGE_CONTEXT_REPORTS_INDEX,
+  PAGE_CONTEXT_SITES_INDEX
+]);
+
 const viewedMetricsCards = new Set<string>();
 
 const getMetricsCardViewKey = (payload: Omit<MetricsCardAnalyticsPayload, "metricLabel">, entityId: string): string =>
@@ -88,20 +104,18 @@ export const trackMetricsCardAnalyticsEvent = (
   if (!isValidMetricsCardPayload(eventName, payload)) return;
 
   const pageContext = payload.pageContext ?? PAGE_CONTEXT_REPORT_OVERVIEW;
-  const isReportsIndex = pageContext === PAGE_CONTEXT_REPORTS_INDEX;
+  const sendsMetricName = METRIC_NAME_PAGE_CONTEXTS.has(pageContext);
 
   trackMetricsCardEvent(eventName, {
     ...getMetricsCardAnalyticsContext({
       entityType: payload.entityType,
       entityId: payload.entityId,
-      metricLabel: isReportsIndex ? undefined : payload.metricLabel
+      metricLabel: sendsMetricName ? undefined : payload.metricLabel
     }),
     page_context: pageContext,
-    ...(payload.framework != null ? { framework: payload.framework } : {}),
-    ...(payload.metricScope != null ? { metric_scope: payload.metricScope } : {}),
-    ...(isReportsIndex && payload.metricLabel != null && payload.metricLabel !== ""
-      ? { metric_name: payload.metricLabel }
-      : {})
+    framework: payload.framework,
+    metric_scope: payload.metricScope,
+    metric_name: sendsMetricName ? payload.metricLabel : undefined
   });
 };
 export const trackMetricsCardViewedOnce = (payload: Omit<MetricsCardAnalyticsPayload, "metricLabel">): void => {

@@ -85,13 +85,13 @@ export function useMapMedia({
           },
           async () => {
             await deleteMedia(id);
-            trackPolygonEvent("polygon_image_edited", {
-              ...getPolygonAnalyticsContext({
+            trackPolygonEvent(
+              "polygon_image_edited",
+              getPolygonAnalyticsContext({
                 entityType: entityData?.entityName ?? entityData?.entityType ?? "site",
                 entityId: entityData?.entityUUID ?? entityData?.uuid
-              }),
-              polygon_id: "unknown"
-            });
+              })
+            );
             closeModal(ModalId.DELETE_IMAGE);
             setShouldRefetchMediaData(true);
           },
@@ -126,13 +126,13 @@ export function useMapMedia({
       const result = await updateMedia({ isCover: true, profileImageScale: 0, profileImagePosition: {} }, { id: uuid });
       if (result) {
         openNotification("success", t("Success!"), t("Image set as cover successfully"));
-        trackPolygonEvent("polygon_image_edited", {
-          ...getPolygonAnalyticsContext({
+        trackPolygonEvent(
+          "polygon_image_edited",
+          getPolygonAnalyticsContext({
             entityType: entityData?.entityName ?? entityData?.entityType ?? "site",
             entityId: entityData?.entityUUID ?? entityData?.uuid
-          }),
-          polygon_id: "unknown"
-        });
+          })
+        );
         setShouldRefetchMediaData(true);
       } else {
         openNotification("error", t("Error!"), t("Failed to set image as cover"));

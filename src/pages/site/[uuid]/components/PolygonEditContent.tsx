@@ -25,6 +25,7 @@ import { POLYGON_APPROVED, POLYGON_PENDING_APPROVAL } from "@/constants/polygonS
 import { useAnrMapOverlayOptional } from "@/context/anrMapOverlay.provider";
 import { Framework, useFrameworkContext } from "@/context/framework.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { runWithPolygonActionLock, usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useRestorationPracticeOptions } from "@/hooks/translation/useRestorationPracticeOptions";
 import { useTargetLandUseOptions } from "@/hooks/translation/useTargetLandUseOptions";
@@ -48,7 +49,7 @@ import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
 import { getPolygonAnalyticsContext, trackPolygonEvent } from "@/utils/ga4";
 import Log from "@/utils/log";
-import { trackPolygonDownloaded, trackPolygonStatusChanged } from "@/utils/polygonAnalytics";
+import { trackPolygonDownloaded, trackPolygonStatusChanged, trackPolygonSubmitted } from "@/utils/polygonAnalytics";
 import { isSitePolygonEligibleForAnrMonitoringPlots } from "@/utils/sitePolygonAnrEligibility";
 import { getSingleSitePolygonApproveTooltip, isSitePolygonApprovable } from "@/utils/sitePolygonReview";
 import { getSingleSitePolygonSubmitTooltip, isSitePolygonSubmittable } from "@/utils/sitePolygonSubmit";
@@ -56,6 +57,7 @@ import { getSingleSitePolygonSubmitTooltip, isSitePolygonSubmittable } from "@/u
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
+  getDeletingProgressLabel,
   getDownloadingPolygonsProgressLabel,
   getPolygonOperationToastLabels,
   getSubmittingProgressLabel,
@@ -121,8 +123,6 @@ type PolygonEditContentProps = {
   onPolygonUpdated?: (polygon: SitePolygonLightDto) => void;
   onUnsavedChangesInvalidatingValidationChange?: (value: boolean) => void;
   onSuppressMapSelectionHighlightChange?: (value: boolean) => void;
-  onDeletingChange?: (isDeleting: boolean, count?: number) => void;
-  onSubmittingChange?: (isSubmitting: boolean, count?: number) => void;
 };
 
 type PolygonVersionRow = SitePolygonLightDto & { id: string };
@@ -222,12 +222,11 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
   onValidationCleared,
   onPolygonUpdated,
   onUnsavedChangesInvalidatingValidationChange,
-  onSuppressMapSelectionHighlightChange,
-  onDeletingChange,
-  onSubmittingChange
+  onSuppressMapSelectionHighlightChange
 }) => {
   const t = useT();
   const isAdmin = useIsAdmin();
+  const isActionLocked = usePolygonActionLocked();
   const { framework } = useFrameworkContext();
   const [, { data: customAttributeDefinitionsData }] = usePolygonAttributeDefinitions({
     frameworkKey: framework,
@@ -513,7 +512,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return null;
       }
 
-      showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+      showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
 
       try {
         const createdPolygon = await saveNewSitePolygon({
@@ -580,7 +579,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return null;
       }
 
-      showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+      showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
 
       try {
         const previousPolygonUuid = geometryPolygonUuid !== "" ? geometryPolygonUuid : undefined;
@@ -647,10 +646,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
   );
 
   const savePolygonData = useCallback(
-    async (options?: SavePolygonFlowOptions): Promise<SitePolygonLightDto | null> => {
-      if (isCreateMode) return saveNewPolygonFlow(options);
-      return saveExistingPolygonFlow(options);
-    },
+    (options?: SavePolygonFlowOptions): Promise<SitePolygonLightDto | null> =>
+      runWithPolygonActionLock(() => (isCreateMode ? saveNewPolygonFlow(options) : saveExistingPolygonFlow(options))),
     [isCreateMode, saveExistingPolygonFlow, saveNewPolygonFlow]
   );
 
@@ -722,7 +719,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       overlay.syncDrawerSelection({
         sitePolygonUuid,
         geometryPolygonUuid,
-        polygonStatus: polygon?.status ?? null,
         polygonName: polygon?.name ?? null
       });
     }
@@ -734,7 +730,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     openAccordionSection,
     plotsVisible,
     polygon?.name,
-    polygon?.status,
     sitePolygonUuid
   ]);
 
@@ -757,7 +752,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    showPolygonProgressToast(t, toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
+    showPolygonProgressToast(toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
 
     try {
       const response = await loadAnrPlotGeometryGeoJson({ sitePolygonUuid });
@@ -861,7 +856,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
+    showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
 
     try {
       await downloadPolygonGeoJson(geometryPolygonUuid, polygon?.name ?? "polygon");
@@ -895,8 +890,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 
       const targetGeometryPolygonUuid = targetPolygon.polygonUuid ?? "";
 
-      onSubmittingChange?.(true, 1);
-
       try {
         await bulkUpdateSitePolygonStatus([targetPolygon.uuid], POLYGON_PENDING_APPROVAL as PolygonStatus, comment);
         if (resolvedSiteUuid !== "" && targetGeometryPolygonUuid !== "") {
@@ -922,8 +915,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
         showPolygonErrorToast(t("Error Submitting Polygon"));
         return false;
-      } finally {
-        onSubmittingChange?.(false);
       }
     },
     [
@@ -931,7 +922,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       invalidatePolygonMapTiles,
       onClose,
       onSaved,
-      onSubmittingChange,
       resolvedSiteUuid,
       setIsUserDrawingEnabled,
       setPolygonGeometryEdit,
@@ -949,11 +939,14 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return;
       }
 
-      showPolygonProgressToast(t, getSubmittingProgressLabel(t, 1), POLYGON_TOAST_IDS.submitting);
+      showPolygonProgressToast(getSubmittingProgressLabel(t, 1), POLYGON_TOAST_IDS.submitting);
 
-      const submitted = await submitPolygonWithData(polygon, comment);
+      const submitted = await runWithPolygonActionLock(() => submitPolygonWithData(polygon, comment));
       if (submitted) {
         completePolygonProgressToast(POLYGON_TOAST_IDS.submitting, toastLabels.submittingComplete);
+        trackPolygonSubmitted({ polygonCount: 1 });
+      } else {
+        closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
       }
     },
     [polygon, showStatusToast, submitPolygonWithData, t, toastLabels.submittingComplete]
@@ -1009,37 +1002,36 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    onDeletingChange?.(true, 1);
-
+    const sitePolygonUuid = polygon.uuid;
+    showPolygonProgressToast(getDeletingProgressLabel(t, 1), POLYGON_TOAST_IDS.deleting);
     try {
-      await deleteSitePolygon(polygon.uuid);
-      pruneSitePolygonsCache();
-      if (geometryPolygonUuid !== "") {
-        prunePolygonValidationCache(geometryPolygonUuid);
-        ApiSlice.pruneCache("geojsonExports", [geometryPolygonUuid]);
-      }
-      closeMapPopups();
-      setIsUserDrawingEnabled(false);
-      setPolygonGeometryEdit(undefined);
-      invalidatePolygonMapTiles();
-      setShouldRefetchPolygonData(true);
-      onClose?.();
-      await waitForMapEditCleanup();
-      await onSaved?.();
+      await runWithPolygonActionLock(async () => {
+        await deleteSitePolygon(sitePolygonUuid);
+        pruneSitePolygonsCache();
+        if (geometryPolygonUuid !== "") {
+          prunePolygonValidationCache(geometryPolygonUuid);
+          ApiSlice.pruneCache("geojsonExports", [geometryPolygonUuid]);
+        }
+        closeMapPopups();
+        setIsUserDrawingEnabled(false);
+        setPolygonGeometryEdit(undefined);
+        invalidatePolygonMapTiles();
+        setShouldRefetchPolygonData(true);
+        onClose?.();
+        await waitForMapEditCleanup();
+        await onSaved?.();
+      });
       completePolygonProgressToast(POLYGON_TOAST_IDS.deleting, toastLabels.deletingComplete);
     } catch (error) {
       closePolygonProgressToast(POLYGON_TOAST_IDS.deleting);
       showPolygonErrorToast(t("Error Deleting Polygon"));
       throw error;
-    } finally {
-      onDeletingChange?.(false);
     }
   }, [
     closeMapPopups,
     geometryPolygonUuid,
     invalidatePolygonMapTiles,
     onClose,
-    onDeletingChange,
     onSaved,
     polygon?.uuid,
     setIsUserDrawingEnabled,
@@ -1325,12 +1317,18 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
             <FloatingActionToolbar
               className="bg-theme-neutral-200"
               items={[
-                { label: t("Delete"), onClick: onRequestDeleteModal, labelColor: "error.500" },
-                { label: t("Download"), onClick: () => void handleDownloadPolygon() },
+                {
+                  label: t("Delete"),
+                  onClick: onRequestDeleteModal,
+                  labelColor: "error.500",
+                  disabled: isActionLocked
+                },
+                { label: t("Download"), onClick: () => void handleDownloadPolygon(), disabled: isActionLocked },
                 isAdmin
                   ? {
                       label: t("Review"),
                       onClick: () => {},
+                      disabled: isActionLocked,
                       infoTooltip: !isPolygonApprovable ? approveTooltip : undefined,
                       otherActions: [
                         {
@@ -1348,7 +1346,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                     }
                   : {
                       label: t("Submit"),
-                      disabled: !isPolygonSubmittable,
+                      disabled: isActionLocked || !isPolygonSubmittable,
                       infoTooltip: !isPolygonSubmittable ? submitTooltip : undefined,
                       onClick: handleRequestSubmit
                     }

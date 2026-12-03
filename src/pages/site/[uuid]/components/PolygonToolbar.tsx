@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { FC, useMemo, useState } from "react";
 
 import { PolygonEntityScopeProps } from "@/connections/SitePolygons";
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import {
@@ -11,7 +12,7 @@ import {
   trackPolygonSearchUsed
 } from "@/utils/polygonAnalytics";
 
-import { PolygonFilterState } from "./polygonFilter.constants";
+import { CalcAreaBounds, PolygonFilterState } from "./polygonFilter.constants";
 import PolygonFilterDrawer from "./PolygonFilterDrawer";
 
 interface PolygonToolbarProps {
@@ -23,6 +24,7 @@ interface PolygonToolbarProps {
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
   isAdminReview?: boolean;
+  calcAreaBounds?: CalcAreaBounds;
   onSearchChange: (value: string) => void;
   onApplyFilters: (filters: PolygonFilterState) => void;
   onClearFilters: () => void;
@@ -36,11 +38,13 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
   polygonFilters,
   activeFilterLabels,
   isAdminReview = false,
+  calcAreaBounds,
   onSearchChange,
   onApplyFilters,
   onClearFilters
 }) => {
   const t = useT();
+  const isActionLocked = usePolygonActionLocked();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [searchResetKey, setSearchResetKey] = useState(0);
   const facetCountScope = useMemo<PolygonEntityScopeProps>(
@@ -83,6 +87,9 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
         onClearFilters={handleOnClearFilters}
         showClearFilters={activeFilterLabels.length > 0 || polygonSearch.trim().length > 0}
         selectedFilters={activeFilterLabels}
+        lockedMessage={
+          isActionLocked ? t("Search and filters are unavailable while polygons are processing") : undefined
+        }
         classNameContentLeft="w-full"
         search={{
           label: t(resultCount === 1 ? t("Result") : t("Results")),
@@ -100,6 +107,7 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
         isAdminReview={isAdminReview}
         facetCountScope={facetCountScope}
         search={appliedSearch}
+        calcAreaBounds={calcAreaBounds}
         onApplyFilters={handleApplyFilters}
         onClearFilters={handleOnClearFilters}
         onOpenChange={setIsFilterDrawerOpen}

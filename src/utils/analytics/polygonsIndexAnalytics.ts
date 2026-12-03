@@ -1,6 +1,6 @@
 import type { PolygonFilterState } from "@/pages/site/[uuid]/components/polygonFilter.constants";
 import { PAGE_CONTEXT_POLYGONS_INDEX } from "@/utils/analytics/pageContext";
-import { trackReportsIndexEvent } from "@/utils/ga4";
+import { Ga4EventParams, trackReportsIndexEvent } from "@/utils/ga4";
 
 const MAX_FILTER_VALUE_LENGTH = 100;
 
@@ -87,15 +87,11 @@ const POLYGONS_INDEX_SORT_FIELD_BY_COLUMN: Record<string, string> = {
   disturbance: "disturbance"
 };
 
-type PolygonsIndexEventParams = Record<string, string | number | boolean | undefined>;
-
 const trackPolygonsIndexEvent = (
   eventName: Parameters<typeof trackReportsIndexEvent>[0],
-  params: PolygonsIndexEventParams
+  params: Ga4EventParams
 ): void => {
-  // The shared GA4 helper turns undefined into "unknown"; the spec wants empty parameters omitted.
-  const definedParams = Object.fromEntries(Object.entries(params).filter(([, value]) => value != null));
-  trackReportsIndexEvent(eventName, { page_context: PAGE_CONTEXT_POLYGONS_INDEX, ...definedParams });
+  trackReportsIndexEvent(eventName, { page_context: PAGE_CONTEXT_POLYGONS_INDEX, ...params });
 };
 
 const countActiveFilters = (filters: PolygonFilterState): number =>

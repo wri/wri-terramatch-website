@@ -293,14 +293,6 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   />
                 </FilterCard>
               )}
-              {calcAreaBounds != null && (
-                <HectaresFilterCard
-                  bounds={calcAreaBounds}
-                  value={draftFilters}
-                  disabled={draftFilters.showDeleted}
-                  onChange={handleCalcAreaChange}
-                />
-              )}
               <FilterCard label={t("Submission Status")}>
                 <SelectInput
                   placeholder={t("Please Select")}
@@ -332,6 +324,14 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   onValueChange={handlePlantStartDateChange}
                 />
               </FilterCard>
+              {calcAreaBounds != null && (
+                <HectaresFilterCard
+                  bounds={calcAreaBounds}
+                  value={draftFilters}
+                  disabled={draftFilters.showDeleted}
+                  onChange={handleCalcAreaChange}
+                />
+              )}
               <FilterCard label={t("Restoration Practice")}>
                 <SelectInput
                   placeholder={t("Please Select")}

@@ -19,9 +19,8 @@ export const Info: Story = {
         showToast({
           label: "Label",
           caption: "Caption",
-          type: "info",
-          placement: "top-end",
-          closableLabel: "Close"
+          type: "general",
+          placement: "top-end"
         })
       }
     >
@@ -41,8 +40,7 @@ export const Success: Story = {
           type: "success",
           placement: "top-end",
           duration: 3000,
-          closable: true,
-          closableLabel: "Dismiss"
+          closable: true
         })
       }
     >
@@ -62,8 +60,7 @@ export const Warning: Story = {
           type: "warning",
           placement: "top-end",
           duration: 4000,
-          closable: true,
-          closableLabel: "Dismiss"
+          closable: true
         })
       }
     >
@@ -83,8 +80,7 @@ export const Error: Story = {
           type: "error",
           placement: "top-end",
           duration: 5000,
-          closable: true,
-          closableLabel: "Dismiss"
+          closable: true
         })
       }
     >
@@ -103,8 +99,7 @@ export const Loading: Story = {
           caption: "Caption",
           type: "loading",
           placement: "top-end",
-          closable: true,
-          closableLabel: "Dismiss"
+          closable: true
         })
       }
     >
@@ -125,7 +120,6 @@ export const WithAction: Story = {
           placement: "top-end",
           duration: 6000,
           closable: true,
-          closableLabel: "Dismiss",
           action: {
             label: "Label",
             onClick: () => alert("Caption")
@@ -172,9 +166,9 @@ export const CustomWidth: Story = {
         onClick={() =>
           showToast({
             label: "Custom Width",
-            type: "info",
+            type: "general",
             placement: "bottom",
-            maxWidth: "auto"
+            width: "auto"
           })
         }
       >
@@ -190,7 +184,7 @@ export const AllPlacements: Story = {
       <Button
         variant="primary"
         onClick={() =>
-          showToast({ label: "Label", caption: "Caption", type: "info", placement: "top-start", duration: 3000 })
+          showToast({ label: "Label", caption: "Caption", type: "general", placement: "top-start", duration: 3000 })
         }
       >
         Top Start
@@ -198,7 +192,7 @@ export const AllPlacements: Story = {
       <Button
         variant="primary"
         onClick={() =>
-          showToast({ label: "Label", caption: "Caption", type: "info", placement: "top-end", duration: 3000 })
+          showToast({ label: "Label", caption: "Caption", type: "general", placement: "top-end", duration: 3000 })
         }
       >
         Top End
@@ -206,7 +200,7 @@ export const AllPlacements: Story = {
       <Button
         variant="primary"
         onClick={() =>
-          showToast({ label: "Label", caption: "Caption", type: "info", placement: "top", duration: 3000 })
+          showToast({ label: "Label", caption: "Caption", type: "general", placement: "top", duration: 3000 })
         }
       >
         Top Center
@@ -214,7 +208,7 @@ export const AllPlacements: Story = {
       <Button
         variant="primary"
         onClick={() =>
-          showToast({ label: "Label", caption: "Caption", type: "info", placement: "bottom-start", duration: 3000 })
+          showToast({ label: "Label", caption: "Caption", type: "general", placement: "bottom-start", duration: 3000 })
         }
       >
         Bottom Start
@@ -222,7 +216,7 @@ export const AllPlacements: Story = {
       <Button
         variant="primary"
         onClick={() =>
-          showToast({ label: "Label", caption: "Caption", type: "info", placement: "bottom-end", duration: 3000 })
+          showToast({ label: "Label", caption: "Caption", type: "general", placement: "bottom-end", duration: 3000 })
         }
       >
         Bottom End
@@ -230,7 +224,7 @@ export const AllPlacements: Story = {
       <Button
         variant="primary"
         onClick={() =>
-          showToast({ label: "Label", caption: "Caption", type: "info", placement: "bottom", duration: 3000 })
+          showToast({ label: "Label", caption: "Caption", type: "general", placement: "bottom", duration: 3000 })
         }
       >
         Bottom Center
