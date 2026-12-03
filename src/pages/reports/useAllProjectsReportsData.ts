@@ -43,12 +43,15 @@ const toReportsQuery = ({
   dueDateFrom,
   dueDateTo,
   dueMonth,
-  dueYear
+  dueYear,
+  needsAction
 }: ReportsFilterValues): ReportCountsGetQueryParams => ({
   reportTypes: reportTypes.some(isProgressReportType)
     ? reportTypes.filter(isProgressReportType).map(type => REPORT_INDEX_TYPE_TO_ENTITY[type])
     : PROGRESS_REPORT_TYPES,
-  statuses: statuses.length === 0 ? undefined : statuses.filter(isReportStatus),
+  // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
+  statuses: needsAction || statuses.length === 0 ? undefined : statuses.filter(isReportStatus),
+  needsAction: needsAction ? true : undefined,
   updateRequestStatuses: updateStatuses.length === 0 ? undefined : updateStatuses.filter(isUpdateRequestStatus),
   dueDateFrom: dueDateFrom === "" ? undefined : dueDateFrom,
   dueDateTo: dueDateTo === "" ? undefined : dueDateTo,
@@ -84,12 +87,21 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadMore
   } = useInfinitePages(projectReportsMetaIndexConnection, { filter: reportsQuery, enabled }, PROJECTS_PAGE_SIZE);
   const [, { data: loadedReportCounts }] = useReportCounts(reportsQuery, enabled);
+  // What the "Needs Action" quick filter would show with the current search and filters. While it is on, that's
+  // the total above.
+  const needsActionQuery = useMemo(() => ({ ...reportsQuery, needsAction: true }), [reportsQuery]);
+  const [, { data: loadedNeedsActionCounts }] = useReportCounts(needsActionQuery, enabled && !filters.needsAction);
   // Keep showing the last counts while they're refetched (e.g. after a bulk action).
   const [lastReportCounts, setLastReportCounts] = useState(loadedReportCounts);
   useEffect(() => {
     if (loadedReportCounts != null) setLastReportCounts(loadedReportCounts);
   }, [loadedReportCounts]);
   const reportCounts = loadedReportCounts ?? lastReportCounts;
+  const [lastNeedsActionCounts, setLastNeedsActionCounts] = useState(loadedNeedsActionCounts);
+  useEffect(() => {
+    if (loadedNeedsActionCounts != null) setLastNeedsActionCounts(loadedNeedsActionCounts);
+  }, [loadedNeedsActionCounts]);
+  const needsActionCounts = filters.needsAction ? reportCounts : loadedNeedsActionCounts ?? lastNeedsActionCounts;
   const reportingPeriods = useMemo(
     () => (reportCounts?.reportingPeriods ?? []).map(getDueReportingPeriod),
     [reportCounts?.reportingPeriods]
@@ -103,6 +115,7 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadingMore,
     loadMore,
     reportCount: reportCounts?.totalReports ?? 0,
+    needsActionCount: needsActionCounts?.totalReports ?? 0,
     reportingPeriods
   };
 };

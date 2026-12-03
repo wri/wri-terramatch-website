@@ -1,4 +1,7 @@
 import type { useT } from "@transifex/react";
+import { xor } from "lodash";
+
+import { REPORTS_NEEDS_ACTION_STATUSES } from "../reportIndex.utils";
 
 export type ReportTypeOption =
   | "project-report"
@@ -16,6 +19,8 @@ export type ReportFilterState = {
   dueDateTo: string;
   dueMonth: string;
   dueYear: string;
+  /** The "Needs Action" quick filter. While it is on, `statuses` holds the needs action statuses for display only. */
+  needsAction: boolean;
 };
 
 export const EMPTY_REPORT_FILTERS: ReportFilterState = {
@@ -25,8 +30,23 @@ export const EMPTY_REPORT_FILTERS: ReportFilterState = {
   dueDateFrom: "",
   dueDateTo: "",
   dueMonth: "",
-  dueYear: ""
+  dueYear: "",
+  needsAction: false
 };
+
+/**
+ * Turns the "Needs Action" quick filter on or off. Turning it on ticks the statuses that need action in the Status
+ * filter; turning it off clears them, leaving the other filters as they were.
+ */
+export const setNeedsActionFilter = (filters: ReportFilterState, needsAction: boolean): ReportFilterState => ({
+  ...filters,
+  needsAction,
+  statuses: needsAction ? [...REPORTS_NEEDS_ACTION_STATUSES] : []
+});
+
+/** Any change to the ticked statuses turns the "Needs Action" quick filter off. */
+export const withEditedStatuses = (previous: ReportFilterState, next: ReportFilterState): ReportFilterState =>
+  next.needsAction && xor(previous.statuses, next.statuses).length > 0 ? { ...next, needsAction: false } : next;
 
 export const getDefaultProgressFiltersForSource = (source: "project" | "site" | "nursery"): ReportFilterState => {
   if (source === "site") {
