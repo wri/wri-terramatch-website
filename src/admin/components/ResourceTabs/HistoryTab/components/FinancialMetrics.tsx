@@ -72,10 +72,13 @@ const FinancialMetrics = ({
 
   const showBudgetOnlyMetrics = framework === Framework.TF_NON_PROFITS && organisationType === NON_PROFIT_ORG_TYPE;
 
-  const indicatorRows = useMemo(
-    () => (showBudgetOnlyMetrics ? data.filter(f => f.collection === "budget") : data),
-    [data, showBudgetOnlyMetrics]
-  );
+  const indicatorRows = useMemo(() => {
+    if (!showBudgetOnlyMetrics) return data;
+
+    // Revenue collected on its own (without expenses / profit) is shown alongside budget.
+    const hasNetProfit = data.some(({ collection }) => collection === "expenses" || collection === "profit");
+    return data.filter(({ collection }) => collection === "budget" || (!hasNetProfit && collection === "revenue"));
+  }, [data, showBudgetOnlyMetrics]);
 
   const financialMetrics = Object?.values(
     indicatorRows?.reduce((acc, financial) => {
