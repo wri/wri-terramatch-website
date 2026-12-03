@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { union, without } from "lodash";
 import { type FC, useCallback, useEffect, useMemo, useState } from "react";
 
+import { useProjectMetaIndex } from "@/connections/Entity";
 import FilterCard from "@/redesignComponents/containers/FilterPanel/FilterPanelElements/FilterCards";
 import IndexFilterDrawer from "@/redesignComponents/containers/FilterPanel/IndexFilterDrawer";
 import Checkbox from "@/redesignComponents/Forms/Actions/Checkbox/Checkbox";
@@ -14,10 +15,14 @@ import {
   MyProjectsFilterKey,
   MyProjectsFilterOption,
   MyProjectsFilterOptions,
-  MyProjectsFilters
+  MyProjectsFilters,
+  narrowFilterOptions
 } from "../myProjectsFilters";
 
 const TAG_SEPARATOR = ":";
+
+// The max page size of the projects meta index; a project developer is not expected to have more projects than this.
+const FILTER_FACETS_PAGE_SIZE = 100;
 
 type FilterCheckboxGroupProps = {
   label: string;
@@ -79,6 +84,11 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
   const t = useT();
   const labels = useMemo(() => getFilterCategoryLabels(t), [t]);
   const [draft, setDraft] = useState(filters);
+  const [, { data: projects }] = useProjectMetaIndex({ enabled: open, pageSize: FILTER_FACETS_PAGE_SIZE });
+  const narrowedOptions = useMemo(
+    () => (projects == null ? options : narrowFilterOptions(options, projects, draft)),
+    [draft, options, projects]
+  );
 
   useEffect(() => {
     if (open) setDraft(filters);
@@ -138,7 +148,7 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
         <FilterSelect
           label={labels.programmes}
           placeholder={t("Select Programme")}
-          options={options.programmes}
+          options={narrowedOptions.programmes}
           values={draft.programmes}
           onChange={setDraftValues("programmes")}
         />
@@ -147,7 +157,7 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
         <FilterSelect
           label={labels.countries}
           placeholder={t("Select Country")}
-          options={options.countries}
+          options={narrowedOptions.countries}
           values={draft.countries}
           onChange={setDraftValues("countries")}
         />

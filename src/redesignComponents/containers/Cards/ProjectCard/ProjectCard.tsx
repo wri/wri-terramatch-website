@@ -188,7 +188,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
           ))}
         </Flex>
         <Button
-          variant="primary"
+          variant="secondary"
           size="small"
           className="ml-auto"
           rightIcon={<ChevronRightIcon boxSize="0.625rem" />}
