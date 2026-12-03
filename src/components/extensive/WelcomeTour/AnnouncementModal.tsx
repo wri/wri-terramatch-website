@@ -1,18 +1,18 @@
-import { Flex, Link, Text } from "@chakra-ui/react";
+import { Flex, Text } from "@chakra-ui/react";
 import DOMPurify from "isomorphic-dompurify";
 import { FC, useCallback, useMemo } from "react";
 
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { NewTabIcon } from "@/redesignComponents/foundations/Icons";
 
 const BODY_LINK_CSS = {
-  "& a": { fontWeight: "bold", textDecoration: "underline" }
+  "& a": { fontWeight: "bold" }
 };
 
 export interface AnnouncementModalProps {
   open: boolean;
   title: string;
-  body: string;
+  lead: string;
+  paragraphs: string[];
   primaryCtaLabel: string;
   primaryCtaHref: string;
   secondaryCtaLabel: string;
@@ -25,7 +25,8 @@ export interface AnnouncementModalProps {
 const AnnouncementModal: FC<AnnouncementModalProps> = ({
   open,
   title,
-  body,
+  lead,
+  paragraphs,
   primaryCtaLabel,
   primaryCtaHref,
   secondaryCtaLabel,
@@ -34,7 +35,10 @@ const AnnouncementModal: FC<AnnouncementModalProps> = ({
   onPrimaryAction,
   onDontShowAgain
 }) => {
-  const sanitizedBody = useMemo(() => DOMPurify.sanitize(body, { ADD_ATTR: ["target"] }), [body]);
+  const sanitizedParagraphs = useMemo(
+    () => paragraphs.map(paragraph => DOMPurify.sanitize(paragraph, { ADD_ATTR: ["target"] })),
+    [paragraphs]
+  );
 
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
@@ -43,35 +47,32 @@ const AnnouncementModal: FC<AnnouncementModalProps> = ({
     [onSkip]
   );
 
+  const handlePrimaryAction = useCallback(() => {
+    window.open(primaryCtaHref, "_blank", "noopener,noreferrer");
+    onPrimaryAction();
+  }, [primaryCtaHref, onPrimaryAction]);
+
   return (
     <ModalConfirmation
       open={open}
       onOpenChange={handleOpenChange}
       title={title}
       size="large"
+      contentLayout="custom"
       content={
-        <Flex direction="column" gap={5} px={2}>
-          <Text
-            textStyle="400"
-            color="neutral.900"
-            css={BODY_LINK_CSS}
-            dangerouslySetInnerHTML={{ __html: sanitizedBody }}
-          />
-          <Link
-            href={primaryCtaHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            alignSelf="flex-start"
-            color="primary.700"
-            textDecoration="underline"
-            gap={1}
-            onClick={onPrimaryAction}
-          >
-            <Text as="span" textStyle="500-bold">
-              {primaryCtaLabel}
-            </Text>
-            <NewTabIcon boxSize={4} />
-          </Link>
+        <Flex direction="column" gap={4} px={3} py={1}>
+          <Text textStyle="600" color="primary.700">
+            {lead}
+          </Text>
+          {sanitizedParagraphs.map(paragraph => (
+            <Text
+              key={paragraph}
+              textStyle="400"
+              color="neutral.900"
+              css={BODY_LINK_CSS}
+              dangerouslySetInnerHTML={{ __html: paragraph }}
+            />
+          ))}
         </Flex>
       }
       buttonsSecondary={[
@@ -82,7 +83,14 @@ const AnnouncementModal: FC<AnnouncementModalProps> = ({
           children: dontShowAgainLabel,
           onClick: onDontShowAgain
         },
-        { id: "skip", variant: "secondary", className: "flex-1", children: secondaryCtaLabel, onClick: onSkip }
+        { id: "skip", variant: "secondary", className: "flex-1", children: secondaryCtaLabel, onClick: onSkip },
+        {
+          id: "explore",
+          variant: "primary",
+          className: "flex-1",
+          children: primaryCtaLabel,
+          onClick: handlePrimaryAction
+        }
       ]}
     />
   );

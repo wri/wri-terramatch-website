@@ -13,6 +13,7 @@ import {
   useOrganisationUserAssociations
 } from "@/connections/UserAssociation";
 import { UserAssociationDto } from "@/generated/v3/userService/userServiceSchemas";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import ActionStatusTag from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag";
 import { type ActionStatusTagState } from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag.type";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
@@ -35,6 +36,8 @@ import {
 } from "@/redesignComponents/foundations/Icons";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { PAGE_CONTEXT_MEET_THE_TEAM_INDEX } from "@/utils/analytics/pageContext";
+import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
 
 import InviteTeamMemberModal from "../InviteTeamMemberModal";
 import InviteReminderCell from "./InviteReminderCell";
@@ -87,6 +90,16 @@ const STATUS_TAG_CONFIG: Record<AssociationStatus, { state: ActionStatusTagState
   rejected: { state: "warning", iconColor: "error.500" }
 };
 
+// GA4 reports a membership request by its backend status, "pending".
+const STATUS_ANALYTICS_VALUES: Record<AssociationStatus, string> = {
+  requested: "pending",
+  approved: "approved",
+  invited: "invited",
+  rejected: "rejected"
+};
+
+const analytics = createTeamMembersIndexAnalytics(PAGE_CONTEXT_MEET_THE_TEAM_INDEX);
+
 const TeamTabContent: FC = () => {
   const t = useT();
   const { query } = useRouter();
@@ -99,8 +112,29 @@ const TeamTabContent: FC = () => {
   const [rowAction, setRowAction] = useState<RowActionState | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const isSubmittingRef = useRef(false);
+  const { trackSearchQueryChanged } = useSearchTracking(analytics.trackSearchUsed);
 
   const handleInvite = () => setShowInviteModal(true);
+
+  const changeStatus = useCallback(
+    (status: AssociationStatus | null) => {
+      analytics.trackFilterChanged({
+        filterField: "status",
+        previous: selectedStatus == null ? null : STATUS_ANALYTICS_VALUES[selectedStatus],
+        next: status == null ? null : STATUS_ANALYTICS_VALUES[status]
+      });
+      setSelectedStatus(status);
+    },
+    [selectedStatus]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      trackSearchQueryChanged(query);
+    },
+    [trackSearchQueryChanged]
+  );
 
   const [approvedLoaded, { data: approvedUsers }] = useOrganisationUserAssociations({
     organisationUuid,
@@ -139,9 +173,9 @@ const TeamTabContent: FC = () => {
       (Object.keys(STATUS_LABELS) as AssociationStatus[]).map(status => ({
         label: t(STATUS_LABELS[status]),
         value: status,
-        onClick: () => setSelectedStatus(status)
+        onClick: () => changeStatus(status)
       })),
-    [t]
+    [changeStatus, t]
   );
 
   const teamMembers = useMemo(() => {
@@ -163,6 +197,7 @@ const TeamTabContent: FC = () => {
   );
 
   const openRowAction = useCallback((action: TeamMemberAction, member: TeamMemberRow) => {
+    analytics.trackRowActionClicked({ actionType: action, status: STATUS_ANALYTICS_VALUES[member.associationStatus] });
     setRowAction({ action, member });
   }, []);
 
@@ -360,14 +395,14 @@ const TeamTabContent: FC = () => {
         className="sticky top-[5.3125rem] z-10 mb-3 !px-6 !py-4 mobile:top-[6.8125rem]"
         classNameContentLeft="min-w-0"
         onClearFilters={() => {
-          setSelectedStatus(null);
-          setSearchQuery("");
+          changeStatus(null);
+          handleQueryChange("");
           setSearchResetKey(key => key + 1);
         }}
         filters={[
           {
             mainActionLabel: selectedStatus == null ? t("Status") : t(STATUS_LABELS[selectedStatus]),
-            mainActionOnClick: () => setSelectedStatus(null),
+            mainActionOnClick: () => changeStatus(null),
             otherActions: statusOptions,
             variant: "secondary"
           }
@@ -377,7 +412,7 @@ const TeamTabContent: FC = () => {
           placeholder: t("Search"),
           options: [],
           displayResults: "none",
-          onQueryChange: setSearchQuery,
+          onQueryChange: handleQueryChange,
           count: teamMembers.length,
           resetKey: searchResetKey
         }}
@@ -397,6 +432,7 @@ const TeamTabContent: FC = () => {
         selectedRows={selectedRows}
         onRowSelected={handleRowSelected}
         onAllItemsSelected={onAllItemsSelected}
+        onSortChange={analytics.trackSortApplied}
         renderRow={renderRow}
         pageSize={10}
         loading={!approvedLoaded || !pendingLoaded || !rejectedLoaded}
