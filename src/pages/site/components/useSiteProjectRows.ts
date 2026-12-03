@@ -14,6 +14,7 @@ export type SiteProjectFilters = {
   search: string;
   statusFilters: SiteIndexStatus[];
   updateFilters: SiteIndexUpdate[];
+  needsAction: boolean;
 };
 
 /**
@@ -21,16 +22,18 @@ export type SiteProjectFilters = {
  * project's header metrics. Only enabled once the project section is opened.
  */
 export const useSiteProjectRows = (meta: ProjectSitesMetaDto, filters: SiteProjectFilters, enabled: boolean) => {
-  const { search, statusFilters, updateFilters } = filters;
+  const { search, statusFilters, updateFilters, needsAction } = filters;
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
   const filter = useMemo(
     () => ({
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
-      status: statusFilters.length > 0 ? statusFilters : undefined,
-      updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses
+      // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
+      status: needsAction || statusFilters.length === 0 ? undefined : statusFilters,
+      updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
+      needsAction: needsAction ? true : undefined
     }),
-    [meta.uuid, search, statusFilters, updateRequestStatuses]
+    [meta.uuid, needsAction, search, statusFilters, updateRequestStatuses]
   );
 
   const sites = useInfinitePages(indexSiteConnection, { enabled, filter }, SITE_PAGE_SIZE);

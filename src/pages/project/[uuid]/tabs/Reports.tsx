@@ -61,14 +61,20 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     loading: additionalLoading,
     error: additionalError
   } = useAdditionalReportsData(project, true, project.organisationUuid, "project");
-  const { filteredProgressSections, filteredAdditionalSections, progressReportCount, additionalReportCount } =
-    useReportsIndexFilters({
-      progressSections,
-      additionalSections,
-      query: searchTerm,
-      filters,
-      reportTypesSpanSections: true
-    });
+  const {
+    filteredProgressSections,
+    filteredAdditionalSections,
+    progressReportCount,
+    additionalReportCount,
+    progressNeedsActionCount,
+    additionalNeedsActionCount
+  } = useReportsIndexFilters({
+    progressSections,
+    additionalSections,
+    query: searchTerm,
+    filters,
+    reportTypesSpanSections: true
+  });
 
   const loading = progressLoading || additionalLoading;
   const error = progressError || additionalError;
@@ -110,6 +116,7 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount + additionalReportCount}
+        needsActionCount={progressNeedsActionCount + additionalNeedsActionCount}
         viewValue="project"
         viewItems={[]}
         periodOptions={periodOptions}

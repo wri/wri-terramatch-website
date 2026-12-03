@@ -27,6 +27,7 @@ const SiteIndexPageContent: FC = () => {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [statusFilters, setStatusFilters] = useState<SiteIndexFilterStatus[]>([]);
   const [updateFilters, setUpdateFilters] = useState<SiteIndexFilterUpdate[]>([]);
+  const [needsAction, setNeedsAction] = useState(false);
   const {
     view: selectedProject,
     query: searchQuery,
@@ -40,21 +41,23 @@ const SiteIndexPageContent: FC = () => {
   const hasAppliedFilters = statusFilters.length > 0 || updateFilters.length > 0;
   const hasActiveFilters = hasActiveSearch || hasAppliedFilters;
   const filtering = searchQuery.trim() !== debouncedSearch;
-  const { loading, error, metas, projects, siteTotal, hasMore, loadingMore, loadMore } = useSiteIndexData({
-    search: debouncedSearch,
-    statusFilters,
-    updateFilters,
-    projectUuid: selectedProject === ALL_PROJECTS_VIEW ? undefined : selectedProject,
-    enabled: hasHydratedQuery,
-    reloadNonce
-  });
+  const { loading, error, metas, projects, siteTotal, needsActionTotal, hasMore, loadingMore, loadMore } =
+    useSiteIndexData({
+      search: debouncedSearch,
+      statusFilters,
+      updateFilters,
+      needsAction,
+      projectUuid: selectedProject === ALL_PROJECTS_VIEW ? undefined : selectedProject,
+      enabled: hasHydratedQuery,
+      reloadNonce
+    });
   const singleProjectId = projects.length === 1 ? projects[0].id : undefined;
-  const accordionOpenResetKey = `${selectedProject}:${debouncedSearch}:${statusFilters.join(",")}:${updateFilters.join(
+  const accordionOpenResetKey = `${selectedProject}:${debouncedSearch}:${needsAction}:${statusFilters.join(
     ","
-  )}`;
+  )}:${updateFilters.join(",")}`;
   const sectionFilters = useMemo(
-    () => ({ search: debouncedSearch, statusFilters, updateFilters }),
-    [debouncedSearch, statusFilters, updateFilters]
+    () => ({ search: debouncedSearch, statusFilters, updateFilters, needsAction }),
+    [debouncedSearch, needsAction, statusFilters, updateFilters]
   );
 
   const handleSitesChanged = useCallback(() => setReloadNonce(current => current + 1), []);
@@ -79,9 +82,14 @@ const SiteIndexPageContent: FC = () => {
   }, [projects, router, selectedProject, t]);
 
   const handleApplyFilters = useCallback(
-    (nextStatusFilters: SiteIndexFilterStatus[], nextUpdateFilters: SiteIndexFilterUpdate[]) => {
+    (
+      nextStatusFilters: SiteIndexFilterStatus[],
+      nextUpdateFilters: SiteIndexFilterUpdate[],
+      nextNeedsAction: boolean
+    ) => {
       setStatusFilters(nextStatusFilters);
       setUpdateFilters(nextUpdateFilters);
+      setNeedsAction(nextNeedsAction);
     },
     []
   );
@@ -95,6 +103,8 @@ const SiteIndexPageContent: FC = () => {
         viewProjects={projects}
         statusFilters={statusFilters}
         updateFilters={updateFilters}
+        needsAction={needsAction}
+        needsActionCount={needsActionTotal}
         filtering={filtering}
         onApplyFilters={handleApplyFilters}
         onViewChange={handleViewChange}
