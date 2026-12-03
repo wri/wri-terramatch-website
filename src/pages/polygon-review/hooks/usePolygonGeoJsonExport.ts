@@ -39,6 +39,7 @@ export const usePolygonGeoJsonExport = (projectUuid: string | undefined) => {
       if (polygonCount != null && isPolygonBackgroundJob(polygonCount)) {
         await runPolygonBackgroundJob({
           job: "downloading",
+          polygonCount,
           completeLabel: t("Download Complete"),
           errorLabel: t("Error Downloading Polygons"),
           run: exportPolygons

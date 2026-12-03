@@ -11,7 +11,7 @@ import {
   trackPolygonSearchUsed
 } from "@/utils/polygonAnalytics";
 
-import { PolygonFilterState } from "./polygonFilter.constants";
+import { CalcAreaBounds, PolygonFilterState } from "./polygonFilter.constants";
 import PolygonFilterDrawer from "./PolygonFilterDrawer";
 
 interface PolygonToolbarProps {
@@ -21,6 +21,7 @@ interface PolygonToolbarProps {
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
   isAdminReview?: boolean;
+  calcAreaBounds?: CalcAreaBounds;
   onSearchChange: (value: string) => void;
   onApplyFilters: (filters: PolygonFilterState) => void;
   onClearFilters: () => void;
@@ -33,6 +34,7 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
   polygonFilters,
   activeFilterLabels,
   isAdminReview = false,
+  calcAreaBounds,
   onSearchChange,
   onApplyFilters,
   onClearFilters
@@ -95,6 +97,7 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
         open={isFilterDrawerOpen}
         filters={polygonFilters}
         isAdminReview={isAdminReview}
+        calcAreaBounds={calcAreaBounds}
         onApplyFilters={handleApplyFilters}
         onClearFilters={handleOnClearFilters}
         onOpenChange={setIsFilterDrawerOpen}

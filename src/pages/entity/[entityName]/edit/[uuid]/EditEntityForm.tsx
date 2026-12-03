@@ -31,6 +31,13 @@ import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
 import {
+  PAGE_CONTEXT_NURSERY_EDIT,
+  PAGE_CONTEXT_PROJECT_EDIT,
+  PAGE_CONTEXT_REPORT_EDIT,
+  PAGE_CONTEXT_SITE_EDIT,
+  PageContext
+} from "@/utils/analytics/pageContext";
+import {
   getAnalyticsUserRole,
   isReportReopened,
   PAGE_CONTEXT_REPORT_OVERVIEW,
@@ -43,6 +50,12 @@ interface EditEntityFormProps {
   entityName: EntityName;
   entityUUID: string;
 }
+
+const ENTITY_EDIT_PAGE_CONTEXTS: Partial<Record<EntityName, PageContext>> = {
+  nurseries: PAGE_CONTEXT_NURSERY_EDIT,
+  projects: PAGE_CONTEXT_PROJECT_EDIT,
+  sites: PAGE_CONTEXT_SITE_EDIT
+};
 
 type TaskReport = Exclude<ReportFullDto, DisturbanceReportFullDto | FinancialReportFullDto>;
 const isTaskReport = (formEntityName: FormEntity, entity: EntityFullDto): entity is TaskReport => {
@@ -259,6 +272,7 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
             redirectEntityPage={entityDetailHref}
             entity={entity}
             deferValidation={shouldDeferReportValidation(entityName, entity?.status)}
+            pageContext={isReport ? PAGE_CONTEXT_REPORT_EDIT : ENTITY_EDIT_PAGE_CONTEXTS[entityName]}
           />
         )}
       </CurrencyProvider>

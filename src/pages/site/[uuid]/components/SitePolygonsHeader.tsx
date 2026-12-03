@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { FC, PropsWithChildren } from "react";
 
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import MultiActionButton, {
   IMultiActionButtonProps
 } from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
@@ -40,6 +41,7 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
   children
 }) => {
   const t = useT();
+  const isTableLocked = usePolygonTableLockLabel() != null;
 
   // Section titles are disabled options so they read as headers and can't be clicked.
   const downloadOptions: DownloadMenuOption[] = [
@@ -104,6 +106,7 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
               size: "small",
               mainActionLeftIcon: <PlusIcon />,
               mainActionOnClick: onDrawPolygon,
+              disabled: isTableLocked,
               otherActions: [
                 {
                   label: t("Draw Polygon"),

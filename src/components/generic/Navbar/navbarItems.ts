@@ -17,8 +17,7 @@ interface INavbarItems {
 
 export const getNavbarItems = (t: typeof useT, myOrg?: MyOrganisationConnection, isAdmin = false): INavbarItems => {
   const { userStatus, organisation } = myOrg ?? {};
-  const { status } = organisation ?? {};
-  const visibility = Boolean(organisation && status !== "rejected" && status !== "draft" && userStatus !== "pending");
+  const visibility = organisation?.status === "approved" && userStatus !== "pending";
 
   return {
     public: [
