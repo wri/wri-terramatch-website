@@ -39,7 +39,6 @@ import { NurseryIcon, ReportsIcon, SiteIcon } from "@/redesignComponents/foundat
 import { ProjectIcon } from "@/redesignComponents/foundations/Icons/NavigationSections/ProjectIcon";
 import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLinkAdapter";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
-import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
 import { PageContext } from "@/utils/analytics/pageContext";
 import { toArray } from "@/utils/array";
 import Log from "@/utils/log";
@@ -369,24 +368,12 @@ function WizardForm(props: WizardFormProps) {
 
   const isEntityApproved = entity?.status == "approved";
   const renderStep = useCallback(
-    (stepId: string, title: string | null, index: number) => (
+    (stepId: string, index: number) => (
       <div
         className={classNames("h-full overflow-auto pr-[12px]", {
           "h-[calc(100vh-354px)] md:h-[calc(100vh-355px)] lg:h-[calc(100vh-355px)]": isAdmin
         })}
       >
-        {index === 0 && title === "Site Overview" && (
-          <div className="w-full bg-white pt-8 pl-14">
-            <InlineMessage
-              size="full-width"
-              label={t("Note")}
-              caption={t(
-                "To edit your site polygons, close this form and edit directly on the new map interface located at the bottom of the site landing page."
-              )}
-              variant="info-grey"
-            />
-          </div>
-        )}
         {reportAnalytics.isTrackingEnabled && (
           <SectionFeedbackBanner
             sectionName={reportAnalytics.getSectionNameForIndex(index)}
@@ -465,7 +452,7 @@ function WizardForm(props: WizardFormProps) {
       steps.map(({ id, title, validation }, index) => ({
         title: t(`{title}`, { title }),
         state: getStepTabState(id, validation),
-        renderBody: () => renderStep(id, title ?? null, index)
+        renderBody: () => renderStep(id, index)
       })),
     [getStepTabState, renderStep, steps, t]
   );
