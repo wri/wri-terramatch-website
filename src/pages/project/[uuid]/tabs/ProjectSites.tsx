@@ -32,9 +32,13 @@ const ProjectSitesBody: FC<{
   search: string;
   statusFilters: SiteIndexFilterStatus[];
   updateFilters: SiteIndexFilterUpdate[];
+  needsAction: boolean;
   isFiltered: boolean;
-}> = ({ meta, search, statusFilters, updateFilters, isFiltered }) => {
-  const filters = useMemo(() => ({ search, statusFilters, updateFilters }), [search, statusFilters, updateFilters]);
+}> = ({ meta, search, statusFilters, updateFilters, needsAction, isFiltered }) => {
+  const filters = useMemo(
+    () => ({ search, statusFilters, updateFilters, needsAction }),
+    [needsAction, search, statusFilters, updateFilters]
+  );
   const sites = useSiteProjectRows(meta, filters, true);
   return (
     <SiteProjectBody
@@ -56,6 +60,7 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilters, setStatusFilters] = useState<SiteIndexFilterStatus[]>([]);
   const [updateFilters, setUpdateFilters] = useState<SiteIndexFilterUpdate[]>([]);
+  const [needsAction, setNeedsAction] = useState(false);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), INDEX_SEARCH_DEBOUNCE_MS);
@@ -67,10 +72,11 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
   const hasActiveFilters = hasActiveSearch || hasAppliedFilters;
   const filtering = searchQuery.trim() !== debouncedSearch;
 
-  const { loading, error, metas, siteTotal } = useSiteIndexData({
+  const { loading, error, metas, siteTotal, needsActionTotal } = useSiteIndexData({
     search: debouncedSearch,
     statusFilters,
     updateFilters,
+    needsAction,
     projectUuid: project.uuid,
     enabled: true,
     reloadNonce
@@ -80,10 +86,15 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
   const handleSitesChanged = useCallback(() => setReloadNonce(current => current + 1), []);
 
   const handleApplyFilters = useCallback(
-    (nextStatusFilters: SiteIndexFilterStatus[], nextUpdateFilters: SiteIndexFilterUpdate[]) => {
+    (
+      nextStatusFilters: SiteIndexFilterStatus[],
+      nextUpdateFilters: SiteIndexFilterUpdate[],
+      nextNeedsAction: boolean
+    ) => {
       clearSelection();
       setStatusFilters(nextStatusFilters);
       setUpdateFilters(nextUpdateFilters);
+      setNeedsAction(nextNeedsAction);
     },
     [clearSelection]
   );
@@ -108,13 +119,15 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
         viewProjects={[]}
         statusFilters={statusFilters}
         updateFilters={updateFilters}
+        needsAction={needsAction}
+        needsActionCount={needsActionTotal}
         filtering={filtering}
         onApplyFilters={handleApplyFilters}
         onViewChange={() => undefined}
         onAddSite={handleAddSite}
         onQueryChange={setSearchQuery}
       />
-      <PageContent className={twMerge("h-auto flex-1 bg-theme-neutral-100 px-2 pt-0 pb-8")}>
+      <PageContent className={twMerge("bg-theme-neutral-100 h-auto flex-1 px-2 pt-0 pb-8")}>
         {loading ? (
           <Flex minHeight="15rem" alignItems="center" justifyContent="center" gap={3}>
             <LoadingIcon boxSize={6} className="animate-spin" color="primary.700" />
@@ -139,6 +152,7 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
             search={debouncedSearch}
             statusFilters={statusFilters}
             updateFilters={updateFilters}
+            needsAction={needsAction}
             isFiltered={hasActiveFilters}
           />
         )}

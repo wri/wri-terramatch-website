@@ -301,7 +301,8 @@ const DonutChartMetricCardContent: FC<DonutChartMetricCardContentProps> = ({
   tooltipContent,
   classNameTitle,
   frameworkKey,
-  metricLabel
+  metricLabel,
+  showEmptyAsZero
 }) => {
   const t = useT();
   const progressValue = goal > 0 ? (progress / goal) * 100 : progress;
@@ -330,7 +331,7 @@ const DonutChartMetricCardContent: FC<DonutChartMetricCardContentProps> = ({
               </Text>
             ) : null}
           </Flex>
-        ) : goal > 0 || progress > 0 ? (
+        ) : goal > 0 || progress > 0 || showEmptyAsZero === true ? (
           <Flex gap={1} alignItems="center">
             <Flex gap={1} className="items-center">
               <Text textStyle="600-bold" color="neutral.900">
@@ -386,7 +387,8 @@ const MetricCard: FC<MetricCardProps> = props => {
     filtered,
     metricLabel,
     widthProgressBar,
-    hideGoal
+    hideGoal,
+    showEmptyAsZero
   } = props;
   const iconWithColor14 = getIconWithProgressColor(icon, progress, goal, "0.875rem", color, variant);
   const iconWithColor16 = getIconWithProgressColor(icon, progress, goal, "1rem", color, variant);
@@ -432,6 +434,7 @@ const MetricCard: FC<MetricCardProps> = props => {
           classNameTitle={classNameTitle}
           frameworkKey={frameworkKey}
           metricLabel={metricLabel}
+          showEmptyAsZero={showEmptyAsZero}
         />
       );
       break;
@@ -477,7 +480,7 @@ const MetricCard: FC<MetricCardProps> = props => {
       gap={1}
       padding={3}
       className={twMerge(
-        "h-fit justify-start rounded-lg border-[0.125rem] border-theme-neutral-300 bg-theme-neutral-100 p-3",
+        "border-theme-neutral-300 bg-theme-neutral-100 h-fit justify-start rounded-lg border-[0.125rem] p-3",
         className
       )}
     >

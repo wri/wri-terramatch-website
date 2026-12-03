@@ -77,13 +77,13 @@ export const FinancialIndicatorsField: FormFieldFactory = {
     const indicators = values as FinancialIndicator[];
     const presentCollections = new Set(indicators.map(({ collection }) => collection));
     const selectedCollections = new Set<string>(JSON.parse(field.collection ?? "[]"));
-    const groups = (Object.keys(FINANCIAL_TABLE_GROUPS) as FinancialTableGroup[]).filter(group => {
-      const collections: readonly string[] = FINANCIAL_TABLE_GROUPS[group];
-      return (
-        collections.some(collection => presentCollections.has(collection)) &&
-        collections.some(collection => selectedCollections.has(collection))
-      );
-    });
+    // Revenue records belong to both the profit and revenue groups, so a group only shows when it was
+    // selected on the question.
+    const groups = (Object.keys(FINANCIAL_TABLE_GROUPS) as FinancialTableGroup[]).filter(
+      group =>
+        selectedCollections.has(group) &&
+        FINANCIAL_TABLE_GROUPS[group].some(collection => presentCollections.has(collection))
+    );
     const years = field.years ?? uniq(indicators.map(({ year }) => year).filter(isNotNull)).sort((a, b) => a - b);
     const hasContent = (groups.length > 0 && years.length > 0) || getDocumentationEntries(indicators).length > 0;
 

@@ -14,10 +14,12 @@ import SectionTable, {
 } from "@/redesignComponents/dataDisplay/Table/SectionTable/SectionTable";
 import { getFinancialYearRows } from "@/utils/financialReport";
 
+// Keyed by the collection options selectable on the form question.
 export const FINANCIAL_TABLE_GROUPS = {
   profit: ["revenue", "expenses", "profit"],
   budget: ["budget"],
-  currentRatio: ["current-assets", "current-liabilities", "current-ratio"]
+  revenue: ["revenue"],
+  "current-ratio": ["current-assets", "current-liabilities", "current-ratio"]
 } as const;
 
 export type FinancialTableGroup = keyof typeof FINANCIAL_TABLE_GROUPS;
@@ -61,7 +63,11 @@ const FinancialIndicatorsEntryValue: FC<FinancialIndicatorsEntryValueProps> = ({
         title: t("Budget Analysis"),
         columns: [{ key: "budget", label: t("Budget"), format: "currency" }]
       },
-      currentRatio: {
+      revenue: {
+        title: t("Revenue Analysis"),
+        columns: [{ key: "revenue", label: t("Revenue"), format: "currency" }]
+      },
+      "current-ratio": {
         title: t("Current Ratio"),
         columns: [
           { key: "current-assets", label: t("Current Assets"), format: "currency" },

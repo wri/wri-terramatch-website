@@ -2,13 +2,13 @@ import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
+import AttentionBadge from "@/components/extensive/EntityIndex/AttentionBadge";
 import { useIsMyOrganisation } from "@/connections/Organisation";
 import { useIndexAccordionOpen } from "@/hooks/useIndexAccordionOpen";
 import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
 import ListSectionHeader from "@/redesignComponents/containers/Accordion/ListSectionHeader";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
-import TextBadge from "@/redesignComponents/status/Badge/TextBadge";
 
 import {
   AdditionalReportGroup,
@@ -122,7 +122,7 @@ const AdditionalReportsEntitySection: FC<{
           variant="tertiary"
           open={open}
           onOpenChange={setOpen}
-          className="overflow-hidden rounded bg-theme-neutral-100"
+          className="bg-theme-neutral-100 overflow-hidden rounded"
           classNameHeader="!mb-0"
           header={
             <ListSectionHeader
@@ -139,15 +139,11 @@ const AdditionalReportsEntitySection: FC<{
               }
               caption={section.type === "organisation" ? t("Organisation") : section.caption}
               open={open}
-              statusLabels={
-                attentionCount > 0 ? (
-                  <TextBadge>{t("{count} Require Attention", { count: attentionCount })}</TextBadge>
-                ) : null
-              }
+              statusLabels={<AttentionBadge count={attentionCount} />}
             />
           }
         >
-          <div className="space-y-1 bg-theme-neutral-200 pt-0.5">
+          <div className="bg-theme-neutral-200 space-y-1 pt-0.5">
             {section.groups.map((group, index) => (
               <AdditionalReportGroupSection
                 key={group.id}

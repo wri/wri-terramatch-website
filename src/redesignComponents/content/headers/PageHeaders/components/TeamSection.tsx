@@ -43,7 +43,7 @@ const TeamSection: FC<TeamSectionProps> = ({ team, onAddTeamClick, gotoTeamMembe
         <Flex className={classNames("flex-wrap", team != null && team.length > 0 ? "pr-3.5" : "")}>
           {team != null && team.length > 0 ? (
             team.map(member => (
-              <Box key={member.name} className="h-10 w-7">
+              <Box key={member.name} className="relative h-10 w-7">
                 <Box className="absolute">
                   <Avatar {...member.avatar} />
                 </Box>
@@ -74,7 +74,7 @@ const TeamSection: FC<TeamSectionProps> = ({ team, onAddTeamClick, gotoTeamMembe
                 backgroundColor="transparent"
                 color="secondary.900"
                 width="auto"
-                className="flex items-center gap-1 group-hover:bg-theme-primary-500/20"
+                className="group-hover:bg-theme-primary-500/20 flex items-center gap-1"
               >
                 {t("Add Team Members")}
                 <ChevronRightIcon color="neutral.800" className="h-2.5 w-2.5" />

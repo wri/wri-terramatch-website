@@ -30,6 +30,7 @@ export const usePolygonGeoJsonExport = (projectUuid: string | undefined) => {
             entityUuid: projectUuid,
             entityType: "projects",
             polygonType: "standard",
+            fileFormat: "geojson",
             polygonCount
           });
         }

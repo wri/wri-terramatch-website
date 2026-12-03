@@ -8,6 +8,7 @@ import {
   useEntityIndexAnalytics,
   useEntityIndexSearchTracking
 } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
+import { ENTITY_NEEDS_ACTION_STATUSES, keepsNeedsAction } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -34,8 +35,15 @@ type SiteIndexHeaderProps = {
   viewProjects: Pick<SiteIndexProject, "id" | "name">[];
   statusFilters: SiteIndexFilterStatus[];
   updateFilters: SiteIndexFilterUpdate[];
+  needsAction: boolean;
+  /** How many sites in view need action, with the current search and filters. */
+  needsActionCount: number;
   filtering: boolean;
-  onApplyFilters: (statusFilters: SiteIndexFilterStatus[], updateFilters: SiteIndexFilterUpdate[]) => void;
+  onApplyFilters: (
+    statusFilters: SiteIndexFilterStatus[],
+    updateFilters: SiteIndexFilterUpdate[],
+    needsAction: boolean
+  ) => void;
   onViewChange: (value: string) => void;
   onAddSite: () => void;
   onQueryChange: (query: string) => void;
@@ -50,6 +58,8 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   viewProjects,
   statusFilters,
   updateFilters,
+  needsAction,
+  needsActionCount,
   filtering,
   onApplyFilters,
   onViewChange,
@@ -107,14 +117,26 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   );
 
   const applyFilters = useCallback(
-    (nextStatusFilters: SiteIndexFilterStatus[], nextUpdateFilters: SiteIndexFilterUpdate[]) => {
+    (
+      nextStatusFilters: SiteIndexFilterStatus[],
+      nextUpdateFilters: SiteIndexFilterUpdate[],
+      nextNeedsAction = keepsNeedsAction(needsAction, statusFilters, nextStatusFilters)
+    ) => {
       analytics?.trackFiltersChanged({
         previous: { status: statusFilters, change_request_status: updateFilters },
         next: { status: nextStatusFilters, change_request_status: nextUpdateFilters }
       });
-      onApplyFilters(nextStatusFilters, nextUpdateFilters);
+      onApplyFilters(nextStatusFilters, nextUpdateFilters, nextNeedsAction);
     },
-    [analytics, onApplyFilters, statusFilters, updateFilters]
+    [analytics, needsAction, onApplyFilters, statusFilters, updateFilters]
+  );
+
+  const toggleNeedsAction = useCallback(
+    () =>
+      needsAction
+        ? applyFilters([], updateFilters, false)
+        : applyFilters([...ENTITY_NEEDS_ACTION_STATUSES], updateFilters, true),
+    [applyFilters, needsAction, updateFilters]
   );
 
   const selectedFilters = useMemo<SelectedFilter[]>(
@@ -182,7 +204,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       className={classNames(
         "!px-6 !pb-6 !pt-5",
         embeddedInProject
-          ? "sticky top-[5.5625rem] z-10 border-b border-theme-neutral-300 !bg-theme-neutral-100 mobile:top-[7.8125rem]"
+          ? "border-theme-neutral-300 !bg-theme-neutral-100 sticky top-[5.5625rem] z-10 border-b mobile:top-[7.8125rem]"
           : "!bg-theme-neutral-200"
       )}
       classNameContentLeft={embeddedInProject ? "min-w-0 flex-1 !shrink" : "w-full"}
@@ -197,6 +219,15 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
         isLoading: suggestionsEnabled ? false : filtering,
         count: siteCount
       }}
+      quickFilter={
+        needsActionCount > 0
+          ? {
+              label: t("Needs Action ({count})", { count: needsActionCount }),
+              active: needsAction,
+              onClick: toggleNeedsAction
+            }
+          : undefined
+      }
       selectedFilters={selectedFilters}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
       onClearFilters={() => applyFilters([], [])}

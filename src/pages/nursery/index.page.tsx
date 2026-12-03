@@ -25,6 +25,7 @@ const NurseriesIndexContent: FC = () => {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [statuses, setStatuses] = useState<string[]>([]);
   const [updates, setUpdates] = useState<string[]>([]);
+  const [needsAction, setNeedsAction] = useState(false);
   const {
     view: viewValue,
     query,
@@ -40,14 +41,16 @@ const NurseriesIndexContent: FC = () => {
   const handleNurseriesChanged = useCallback(() => setReloadNonce(current => current + 1), []);
   const selectedProjectUuid = viewValue === ALL_PROJECTS_VIEW_VALUE ? undefined : viewValue;
 
-  const { metas, projects, loading, error, nurseryTotal, hasMore, loadingMore, loadMore } = useNurseriesIndexData({
-    search: debouncedQuery,
-    statuses,
-    updates,
-    projectUuid: selectedProjectUuid,
-    enabled: hasHydratedQuery,
-    reloadNonce
-  });
+  const { metas, projects, loading, error, nurseryTotal, needsActionTotal, hasMore, loadingMore, loadMore } =
+    useNurseriesIndexData({
+      search: debouncedQuery,
+      statuses,
+      updates,
+      needsAction,
+      projectUuid: selectedProjectUuid,
+      enabled: hasHydratedQuery,
+      reloadNonce
+    });
   const singleProjectUuid = projects.length === 1 ? projects[0].uuid : undefined;
 
   const viewItems = useMemo(
@@ -60,10 +63,12 @@ const NurseriesIndexContent: FC = () => {
 
   const selectedProject = useMemo(() => projects.find(project => project.uuid === viewValue), [projects, viewValue]);
   const hasFilters = query.trim() !== "" || statuses.length > 0 || updates.length > 0;
-  const accordionOpenResetKey = `${viewValue}:${debouncedQuery}:${statuses.join(",")}:${updates.join(",")}`;
+  const accordionOpenResetKey = `${viewValue}:${debouncedQuery}:${needsAction}:${statuses.join(",")}:${updates.join(
+    ","
+  )}`;
   const sectionFilters = useMemo(
-    () => ({ search: debouncedQuery, statuses, updates }),
-    [debouncedQuery, statuses, updates]
+    () => ({ search: debouncedQuery, statuses, updates, needsAction }),
+    [debouncedQuery, needsAction, statuses, updates]
   );
   const nurseryCount = nurseryTotal;
   const addNurseryHref =
@@ -76,10 +81,11 @@ const NurseriesIndexContent: FC = () => {
   }, [handleViewChange, singleProjectUuid, viewValue]);
 
   const handleApplyFilters = useCallback(
-    (nextStatuses: string[], nextUpdates: string[]) => {
+    (nextStatuses: string[], nextUpdates: string[], nextNeedsAction: boolean) => {
       clearSelection();
       setStatuses(nextStatuses);
       setUpdates(nextUpdates);
+      setNeedsAction(nextNeedsAction);
     },
     [clearSelection]
   );
@@ -92,6 +98,8 @@ const NurseriesIndexContent: FC = () => {
         viewItems={viewItems}
         statuses={statuses}
         updates={updates}
+        needsAction={needsAction}
+        needsActionCount={needsActionTotal}
         addNurseryHref={addNurseryHref}
         onApplyFilters={handleApplyFilters}
         onViewChange={handleViewChange}

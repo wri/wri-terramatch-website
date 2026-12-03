@@ -405,6 +405,14 @@ export const getFinancialYearSummaries = (
 };
 
 /**
+ * Revenue collected on its own (the standalone "revenue" form collection) rather than as part of
+ * net profit, which always stores expenses / profit alongside it.
+ */
+export const hasStandaloneRevenue = (summaries: FinancialYearSummary[]) =>
+  summaries.some(({ revenue }) => revenue != null) &&
+  summaries.every(({ expenses, profit }) => expenses == null && profit == null);
+
+/**
  * Sums funding source amounts (already stored in USD) per year. Covers the given financial indicator
  * years (falling back to the funding years when there are none); a year without funding is null.
  */

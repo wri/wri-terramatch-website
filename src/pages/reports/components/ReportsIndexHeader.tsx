@@ -30,12 +30,14 @@ import {
   EMPTY_REPORT_FILTERS,
   formatReportPeriodLabel,
   getFiltersForReportsTab,
-  getInitialProgressFilters,
+  getInitialReportFilters,
   getReportPeriodControl,
   getReportTypeLabels,
   hasReportTypeFilter,
   ReportFilterState,
-  ReportTypeOption
+  ReportTypeOption,
+  setNeedsActionFilter,
+  withEditedStatuses
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
 
@@ -46,6 +48,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
+  /** How many of the reports in view need action, with the current search and filters. */
+  needsActionCount: number;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   periodOptions: ReportPeriodOptions;
@@ -80,6 +84,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
+  needsActionCount,
   viewValue,
   viewItems,
   periodOptions,
@@ -179,7 +184,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   );
 
   useEffect(() => {
-    setFilters(getInitialProgressFilters(source, reportTypeFromQuery));
+    setFilters(getInitialReportFilters(source, reportTypeFromQuery));
   }, [reportTypeFromQuery, setFilters, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
@@ -214,7 +219,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         }),
         category: t("Status"),
         onRemove: () => {
-          updateActiveFilters({ ...selectedFilters, statuses: [] });
+          updateActiveFilters(setNeedsActionFilter(selectedFilters, false));
         }
       });
     }
@@ -255,6 +260,16 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateActiveFilters,
     updateStatusOptions
   ]);
+
+  const applyDrawerFilters = useCallback(
+    (next: ReportFilterState) => updateActiveFilters(withEditedStatuses(selectedFilters, next)),
+    [selectedFilters, updateActiveFilters]
+  );
+
+  const toggleNeedsAction = useCallback(
+    () => updateActiveFilters(setNeedsActionFilter(selectedFilters, !selectedFilters.needsAction)),
+    [selectedFilters, updateActiveFilters]
+  );
 
   const clearFilters = useCallback(() => {
     updateActiveFilters(EMPTY_REPORT_FILTERS);
@@ -317,7 +332,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       <Box className={classNames("sticky z-10", entityProfile ? "top-[5.5625rem] mobile:top-[7.8125rem]" : "top-11")}>
         {!entityProfile && (
           <Toolbar
-            className="items-end border-b border-theme-neutral-200 bg-theme-neutral-100 !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
+            className="border-theme-neutral-200 bg-theme-neutral-100 items-end border-b !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
             classNameContentLeft="min-w-0 mobile:flex-shrink"
             classNameContentRight="mt-[-1.25rem] mobile:mt-0 mobile:w-full mobile:flex-shrink"
             contentLeft={
@@ -367,6 +382,15 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
                   onQueryChange: handleSearchQueryChange
                 }
           }
+          quickFilter={
+            needsActionCount > 0
+              ? {
+                  label: t("Needs Action ({count})", { count: needsActionCount }),
+                  active: selectedFilters.needsAction,
+                  onClick: toggleNeedsAction
+                }
+              : undefined
+          }
           showSearchInput={showSearchInput}
           classNameContentSearch="w-[19rem] mobile:w-auto mobile:min-w-0 mobile:flex-1"
           selectedFilters={activeFilterLabels}
@@ -394,7 +418,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         activeTab={activeTab}
         filters={selectedFilters}
         periodOptions={periodOptions}
-        onApplyFilters={updateActiveFilters}
+        onApplyFilters={applyDrawerFilters}
         onOpenChange={setIsFilterDrawerOpen}
         source={source}
         entityProfile={entityProfile}

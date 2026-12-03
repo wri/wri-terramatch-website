@@ -791,6 +791,21 @@ export type MediaBulkErrorDto = {
 
 export type Object = {};
 
+export type ProfileImagePositionDto = {
+  /**
+   * Horizontal offset
+   */
+  x?: number;
+  /**
+   * Vertical offset
+   */
+  y?: number;
+  /**
+   * Unit of x / y. Absent means legacy px on a 300px crop box.
+   */
+  unit?: "ratio";
+};
+
 export type MediaRequestBulkAttributes = {
   /**
    * The URL of the media
@@ -819,7 +834,7 @@ export type MediaRequestBulkAttributes = {
   /**
    * The profile image position
    */
-  profileImagePosition: Record<string, any> | null;
+  profileImagePosition?: ProfileImagePositionDto;
 };
 
 export type MediaRequestBulkData = {
@@ -861,7 +876,7 @@ export type MediaRequestAttributes = {
   /**
    * The profile image position
    */
-  profileImagePosition: Record<string, any> | null;
+  profileImagePosition?: ProfileImagePositionDto;
 };
 
 export type MediaRequestData = {
@@ -905,7 +920,7 @@ export type MediaUpdateAttributes = {
   /**
    * The profile image position
    */
-  profileImagePosition: Record<string, any> | null;
+  profileImagePosition?: ProfileImagePositionDto;
 };
 
 export type MediaData = {

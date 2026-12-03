@@ -66,7 +66,9 @@ export default function useFormChanges(
               title: entry.title ?? "",
               inputType: entry.inputType,
               currentValue,
-              newValue: isEqual(currentValue, newValue) ? undefined : newValue
+              newValue: isEqual(currentEntry?.compareValue ?? currentValue, entry.compareValue ?? newValue)
+                ? undefined
+                : newValue
             };
           })
         };

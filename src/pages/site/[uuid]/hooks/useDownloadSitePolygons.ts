@@ -50,7 +50,7 @@ export const useDownloadSitePolygons = ({ siteUuid, siteName }: UseDownloadSiteP
   const [isDownloading, setIsDownloading] = useState(false);
 
   const runDownload = useCallback(
-    async (polygonCount: number, download: () => Promise<void>) => {
+    async (format: PolygonDownloadFormat, polygonCount: number, download: () => Promise<void>) => {
       if (siteUuid == null || siteUuid === "") return;
 
       setIsDownloading(true);
@@ -60,6 +60,7 @@ export const useDownloadSitePolygons = ({ siteUuid, siteName }: UseDownloadSiteP
         trackPolygonDownloaded({
           entityUuid: siteUuid,
           polygonType: "standard",
+          fileFormat: format,
           polygonCount
         });
         completePolygonProgressToast(POLYGON_TOAST_IDS.downloading, toastLabels.downloadingPolygonsComplete);
@@ -80,7 +81,7 @@ export const useDownloadSitePolygons = ({ siteUuid, siteName }: UseDownloadSiteP
    */
   const downloadWholeEntity = useCallback(
     (format: PolygonDownloadFormat, filter: Partial<GeoJsonExportAttributes>, polygonCount: number) =>
-      runDownload(polygonCount, async () => {
+      runDownload(format, polygonCount, async () => {
         if (siteUuid == null || siteUuid === "") return;
         const filters = pick(filter, EXPORT_FILTER_KEYS);
         const hasFilters = Object.keys(filters).length > 0;
@@ -98,7 +99,7 @@ export const useDownloadSitePolygons = ({ siteUuid, siteName }: UseDownloadSiteP
   /** Downloads only the polygon UUIDs passed in, e.g. the rows on the current table page. */
   const downloadCurrentView = useCallback(
     (format: PolygonDownloadFormat, polygonUuids: string[]) =>
-      runDownload(polygonUuids.length, async () => {
+      runDownload(format, polygonUuids.length, async () => {
         if (format === "csv") {
           await downloadMultiplePolygonsCsv(polygonUuids);
         } else {

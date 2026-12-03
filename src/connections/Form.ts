@@ -112,7 +112,6 @@ const entityFormDataConnection = v3Resource("formData", formDataGet)
   .enabledProp()
   .buildConnection();
 export const useEntityFormData = connectionHook(entityFormDataConnection);
-export const updateEntityFormData = resourceUpdater(entityFormDataConnection);
 
 const updateRequestConnection = v3Resource("updateRequests", updateRequestGet)
   .singleByCustomId<UpdateRequestDto, Partial<UpdateRequestGetPathParams>>(

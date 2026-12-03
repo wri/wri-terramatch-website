@@ -8,6 +8,7 @@ import {
   useEntityIndexAnalytics,
   useEntityIndexSearchTracking
 } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
+import { ENTITY_NEEDS_ACTION_STATUSES, keepsNeedsAction } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -29,8 +30,11 @@ type NurseriesIndexHeaderProps = {
   viewItems: HighLevelSelectorItem[];
   statuses: string[];
   updates: string[];
+  needsAction: boolean;
+  /** How many nurseries in view need action, with the current search and filters. */
+  needsActionCount: number;
   addNurseryHref?: string;
-  onApplyFilters: (statuses: string[], updates: string[]) => void;
+  onApplyFilters: (statuses: string[], updates: string[], needsAction: boolean) => void;
   onViewChange: (value: string) => void;
   onQueryChange: (query: string) => void;
   embeddedInProject?: boolean;
@@ -45,6 +49,8 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   viewItems,
   statuses,
   updates,
+  needsAction,
+  needsActionCount,
   addNurseryHref,
   onApplyFilters,
   onViewChange,
@@ -62,14 +68,24 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const { trackSearchQueryChanged } = useEntityIndexSearchTracking();
 
   const applyFilters = useCallback(
-    (nextStatuses: string[], nextUpdates: string[]) => {
+    (
+      nextStatuses: string[],
+      nextUpdates: string[],
+      nextNeedsAction = keepsNeedsAction(needsAction, statuses, nextStatuses)
+    ) => {
       analytics?.trackFiltersChanged({
         previous: { status: statuses, change_request_status: updates },
         next: { status: nextStatuses, change_request_status: nextUpdates }
       });
-      onApplyFilters(nextStatuses, nextUpdates);
+      onApplyFilters(nextStatuses, nextUpdates, nextNeedsAction);
     },
-    [analytics, onApplyFilters, statuses, updates]
+    [analytics, needsAction, onApplyFilters, statuses, updates]
+  );
+
+  const toggleNeedsAction = useCallback(
+    () =>
+      needsAction ? applyFilters([], updates, false) : applyFilters([...ENTITY_NEEDS_ACTION_STATUSES], updates, true),
+    [applyFilters, needsAction, updates]
   );
 
   const handleQueryChange = useCallback(
@@ -167,7 +183,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       className={classNames(
         "!px-6 !pb-6 !pt-5",
         embeddedInProject
-          ? "sticky top-[5.5625rem] z-10 border-b border-theme-neutral-300 !bg-theme-neutral-100 mobile:top-[7.8125rem]"
+          ? "border-theme-neutral-300 !bg-theme-neutral-100 sticky top-[5.5625rem] z-10 border-b mobile:top-[7.8125rem]"
           : "!bg-theme-neutral-200"
       )}
       classNameContentLeft={embeddedInProject ? "min-w-0 flex-1 !shrink" : "w-full"}
@@ -181,6 +197,15 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         onSelect: handleSuggestionSelect,
         onQueryChange: handleSearchQueryChange
       }}
+      quickFilter={
+        needsActionCount > 0
+          ? {
+              label: t("Needs Action ({count})", { count: needsActionCount }),
+              active: needsAction,
+              onClick: toggleNeedsAction
+            }
+          : undefined
+      }
       selectedFilters={activeFilterLabels}
       showClearFilters={activeFilterLabels.length > 0}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}

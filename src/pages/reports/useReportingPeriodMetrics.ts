@@ -151,7 +151,15 @@ export const useReportingPeriodMetrics = ({
 
   const filteredTotals = useMemo(() => {
     if (!showFiltered) return null;
-    return layerTotalsFromReports(reports, siteReports, nurseryReports, jobsTotal);
+    // A filter can leave out every report a metric comes from (e.g. only due or draft reports), which still shows
+    // as "Filtered: 0".
+    const {
+      treesGrowing = 0,
+      treesRegenerated = 0,
+      seedlingsGrown = 0,
+      jobs = 0
+    } = layerTotalsFromReports(reports, siteReports, nurseryReports, jobsTotal);
+    return { treesGrowing, treesRegenerated, seedlingsGrown, jobs };
   }, [jobsTotal, nurseryReports, reports, showFiltered, siteReports]);
 
   const selectionTotals = useMemo(() => {

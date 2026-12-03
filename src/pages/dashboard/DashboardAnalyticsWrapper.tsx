@@ -45,17 +45,6 @@ const DashboardAnalyticsWrapper = ({ children }: DashboardAnalyticsWrapperProps)
         </Script>
       )}
 
-      {/* Google Analytics Script */}
-      <Script src="https://www.googletagmanager.com/gtag/js?id=G-2K60BYCCPY" strategy="afterInteractive" />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-2K60BYCCPY');
-        `}
-      </Script>
-
       {children}
     </>
   );
