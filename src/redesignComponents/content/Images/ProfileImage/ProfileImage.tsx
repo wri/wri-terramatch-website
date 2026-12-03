@@ -4,13 +4,14 @@ import { DetailedHTMLProps, FC, HTMLAttributes } from "react";
 import type { SizeValue } from "@/lib/sizing";
 
 import BaseImage from "../Image";
+import { getImageTransform, ImagePosition } from "./profileImagePosition";
 
 export interface ProfileImageProps extends DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement> {
   src?: string;
   alt?: string;
   size?: SizeValue;
   scale?: number;
-  position?: { x: number; y: number };
+  position?: ImagePosition;
   className?: string;
   isAdd?: boolean;
   menuItems?: {
@@ -34,17 +35,8 @@ export const ProfileImage: FC<ProfileImageProps> = ({
   position,
   ...rest
 }) => {
-  const transforms: string[] = [];
-
-  if (position != null) {
-    transforms.push(`translate(${position.x}px, ${position.y}px)`);
-  }
-
-  if (scale != null && !Number.isNaN(scale)) {
-    transforms.push(`scale(${scale})`);
-  }
-
-  const style = transforms.length > 0 ? { transform: transforms.join(" ") } : undefined;
+  const transform = getImageTransform(position, scale);
+  const style = transform == null ? undefined : { transform };
 
   return (
     <BaseImage
