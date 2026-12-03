@@ -1,4 +1,4 @@
-import { cloneDeep, Dictionary } from "lodash";
+import { cloneDeep, Dictionary, isEmpty, isPlainObject } from "lodash";
 
 import { FormFieldFactories } from "@/components/extensive/WizardForm/fields";
 import { FieldDefinition } from "@/components/extensive/WizardForm/types";
@@ -54,3 +54,20 @@ export const applyFieldDefault = (
   values: Dictionary<any>,
   fieldsProvider: FormFieldsProvider
 ): Dictionary<any> => FormFieldFactories[field.inputType].defaultValue?.(field, values, fieldsProvider) ?? values;
+
+const isAnswered = (value: unknown): boolean => {
+  if (value == null || value === false) return false;
+  if (value === true || typeof value === "number" || value instanceof Date) return true;
+  if (isPlainObject(value)) return Object.values(value as Dictionary<unknown>).some(isAnswered);
+  return !isEmpty(value);
+};
+
+const isFieldAnswered = (fieldsProvider: FormFieldsProvider, name: string, value: unknown) => {
+  if (value !== false) return isAnswered(value);
+
+  const field = fieldsProvider.fieldByName(name);
+  return field != null && FormFieldFactories[field.inputType].defaultValue == null;
+};
+
+export const isFormStepStarted = (fieldsProvider: FormFieldsProvider, stepId: string, values: Dictionary<unknown>) =>
+  fieldsProvider.fieldNames(stepId).some(name => isFieldAnswered(fieldsProvider, name, values[name]));
