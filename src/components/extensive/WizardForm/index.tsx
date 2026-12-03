@@ -570,7 +570,8 @@ function WizardForm(props: WizardFormProps) {
               label: t("Organization"),
               link: props.redirectEntityPage,
               icon: <OrganizationIcon className="!text-theme-primary-900" />
-            }
+            },
+            { label: t("Edit"), link: `/organization/${entity?.uuid ?? ""}/edit` }
           ];
     } else if (models.length > 0) {
       return entityLinkHeaderMap({

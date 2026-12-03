@@ -67,7 +67,14 @@ const AddProjectAccessCodeModal: FC<AddProjectAccessCodeModalProps> = ({ open, o
           <Flex direction="column" gap={3} px={3} pt={2} pb={3}>
             <Text textStyle="400" color="neutral.900">
               {t(
-                "If you have been invited to monitor and report on your project in TerraMatch, please enter your invite code below. This will give you access to custom project and reporting templates."
+                "If you have been invited to monitor and report on your project in TerraMatch, please enter {accessCode} below. This will give you access to custom project and reporting templates.",
+                {
+                  accessCode: (
+                    <Text as="strong" textStyle="400-bold" color="neutral.900">
+                      {t("your access code")}
+                    </Text>
+                  )
+                }
               )}
             </Text>
             <Controller
