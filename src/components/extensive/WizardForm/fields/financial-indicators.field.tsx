@@ -10,7 +10,8 @@ import {
   formatFinancialData,
   hasRequiredDocumentationFiles,
   NON_PROFILE_ANALYSIS_COLUMNS,
-  PROFIT_ANALYSIS_COLUMNS
+  PROFIT_ANALYSIS_COLUMNS,
+  REVENUE_ANALYSIS_COLUMNS
 } from "@/components/elements/Inputs/FinancialTableInput/types";
 import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
 import { formatFinancialAmount, getLocaleForIsoCurrency } from "@/utils/financialReport";
@@ -100,6 +101,7 @@ export const FinancialIndicatorsField: FormFieldFactory = {
     const columnMaps: Record<string, string[]> = {
       forProfitAnalysisData: PROFIT_ANALYSIS_COLUMNS,
       nonProfitAnalysisData: NON_PROFILE_ANALYSIS_COLUMNS,
+      revenueAnalysisData: REVENUE_ANALYSIS_COLUMNS,
       currentRatioData: CURRENT_RATIO_COLUMNS,
       documentationData: DOCUMENTATION_COLUMNS
     };
@@ -114,12 +116,18 @@ export const FinancialIndicatorsField: FormFieldFactory = {
     const isGroupPresent = (collections: string[]) => collections.some(col => presentCollections.has(col));
     const isCollectionPresent = (collections: string[]) => collections.some(col => selectedCollections.has(col));
 
-    if (!isGroupPresent(profitCollections) || !isCollectionPresent(profitCollections)) {
+    if (!isGroupPresent(profitCollections) || !selectedCollections.has("profit")) {
       delete columnMaps.forProfitAnalysisData;
     }
 
     if (!isGroupPresent(nonProfitCollections) || !isCollectionPresent(nonProfitCollections)) {
       delete columnMaps.nonProfitAnalysisData;
+    }
+
+    // Revenue records also belong to the net profit section, so each section only shows when it was
+    // selected on the question.
+    if (!isGroupPresent(["revenue"]) || !selectedCollections.has("revenue")) {
+      delete columnMaps.revenueAnalysisData;
     }
 
     if (!isGroupPresent(ratioCollections) || !isCollectionPresent(ratioCollections)) {
@@ -130,6 +138,7 @@ export const FinancialIndicatorsField: FormFieldFactory = {
     const sections = [
       { title: t("Profit Analysis (Revenue, Expenses, and Profit)"), key: "forProfitAnalysisData" },
       { title: t("Budget Analysis"), key: "nonProfitAnalysisData" },
+      { title: t("Revenue Analysis"), key: "revenueAnalysisData" },
       { title: t("Current Ratio"), key: "currentRatioData" },
       { title: t("Documentation"), key: "documentationData" }
     ];
@@ -210,7 +219,7 @@ export const FinancialIndicatorsField: FormFieldFactory = {
               if (col === "year") {
                 return isEmptyValue(row[col]) ? "-" : String(row[col]);
               }
-              if (col === "budget") {
+              if (col === "budget" || col === "revenue") {
                 const n = typeof row[col] === "number" ? row[col] : Number(row[col]);
                 return isEmptyValue(row[col]) || !Number.isFinite(n)
                   ? "-"

@@ -56,6 +56,7 @@ import {
   hasRequiredDocumentationFiles,
   NON_PROFILE_ANALYSIS_COLUMNS,
   PROFIT_ANALYSIS_COLUMNS,
+  REVENUE_ANALYSIS_COLUMNS,
   RHFFinancialIndicatorsDataTableProps,
   useDebouncedChange
 } from "./types";
@@ -501,8 +502,14 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
       [data.forProfitAnalysisData, props.formHook, props.name, selectCurrency, t, updateData]
     );
 
-    const nonProfitAnalysisColumns = useMemo(
-      () => [
+    // A table of one currency amount per year (budget, standalone revenue).
+    const getSingleAmountColumns = useCallback(
+      (
+        sectionKey: "nonProfitAnalysisData" | "revenueAnalysisData",
+        rows: FinancialRow[],
+        columns: string[],
+        header: string
+      ) => [
         {
           header: t("Year"),
           accessorKey: "year",
@@ -512,21 +519,18 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
           }
         },
         {
-          header: t("Budget"),
-          accessorKey: "budget",
+          header,
+          accessorKey: columns[1],
           enableSorting: false,
           cell: ({ cell, row }: { cell: Cell<FinancialRow, unknown>; row: Row<FinancialRow> }) => {
             const visibleCells = row.getVisibleCells();
             const columnOrderIndex = visibleCells.findIndex(
               (c: Cell<FinancialRow, unknown>) => c.column.id === cell.column.id
             );
-            const columnKey = NON_PROFILE_ANALYSIS_COLUMNS[columnOrderIndex];
+            const columnKey = columns[columnOrderIndex];
 
             const [tempValue, setTempValue] = useState(() =>
-              formatFinancialAmount(
-                Number(data.nonProfitAnalysisData[row.index]?.[columnKey] ?? 0),
-                String(selectCurrency)
-              )
+              formatFinancialAmount(Number(rows[row.index]?.[columnKey] ?? 0), String(selectCurrency))
             );
 
             useDebouncedChange({
@@ -536,10 +540,10 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
                 if (parsed === null && String(value).trim() === "") return;
                 if (parsed === null) return;
                 handleChange(
-                  "nonProfitAnalysisData",
+                  sectionKey,
                   { value: parsed, row: row.index, cell: columnOrderIndex },
                   updateData,
-                  NON_PROFILE_ANALYSIS_COLUMNS,
+                  columns,
                   selectCurrency
                 );
               }
@@ -579,7 +583,24 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
           }
         }
       ],
-      [data.nonProfitAnalysisData, props.formHook, props.name, selectCurrency, t, updateData]
+      [props.formHook, props.name, selectCurrency, t, updateData]
+    );
+
+    const nonProfitAnalysisColumns = useMemo(
+      () =>
+        getSingleAmountColumns(
+          "nonProfitAnalysisData",
+          data.nonProfitAnalysisData,
+          NON_PROFILE_ANALYSIS_COLUMNS,
+          t("Budget")
+        ),
+      [data.nonProfitAnalysisData, getSingleAmountColumns, t]
+    );
+
+    const revenueAnalysisColumns = useMemo(
+      () =>
+        getSingleAmountColumns("revenueAnalysisData", data.revenueAnalysisData, REVENUE_ANALYSIS_COLUMNS, t("Revenue")),
+      [data.revenueAnalysisData, getSingleAmountColumns, t]
     );
 
     const currentRatioColumns = useMemo(
@@ -989,6 +1010,19 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
               )}
               tableColumns={nonProfitAnalysisColumns}
               value={data.nonProfitAnalysisData}
+            />
+          </div>
+        )}
+        {collection?.includes("revenue") && (
+          <div className="mb-10">
+            <FinancialTableInput
+              resetTable={resetTable}
+              label={t("Revenue Analysis")}
+              description={t(
+                "Revenue is defined as the total amount of money your organization earns or receives during the financial period, before expenses are deducted. This may include sales income, service fees, grants, contracts, donations, or other sources of income.<br><br>Please ensure the numbers you input in this section match the audited financial statements uploaded below."
+              )}
+              tableColumns={revenueAnalysisColumns}
+              value={data.revenueAnalysisData}
             />
           </div>
         )}
