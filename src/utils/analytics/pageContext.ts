@@ -15,6 +15,8 @@ export const PAGE_CONTEXT_PROJECT_EDIT = "project_edit";
 export const PAGE_CONTEXT_SITE_EDIT = "site_edit";
 export const PAGE_CONTEXT_NURSERY_EDIT = "nursery_edit";
 export const PAGE_CONTEXT_REPORT_EDIT = "report_edit";
+export const PAGE_CONTEXT_TEAM_MEMBERS_INDEX = "team_members_index";
+export const PAGE_CONTEXT_MEET_THE_TEAM_INDEX = "meet_the_team_index";
 
 export const ACCORDION_CONTEXT_REPORT_DETAILS = "report_details";
 export const ACCORDION_CONTEXT_REPORTING_PERIOD_GROUP = "reporting_period_group";
