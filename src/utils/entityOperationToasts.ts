@@ -20,14 +20,13 @@ export const ENTITY_TOAST_IDS = {
 
 export type EntityToastId = (typeof ENTITY_TOAST_IDS)[keyof typeof ENTITY_TOAST_IDS];
 
-export const showEntityProgressToast = (t: (key: string) => string, label: string, id: EntityToastId) =>
+export const showEntityProgressToast = (label: string, id: EntityToastId) =>
   showToast({
     label,
     id,
-    type: "info",
+    type: "general",
     placement: ENTITY_TOAST_PLACEMENT,
     duration: ENTITY_PROGRESS_TOAST_DURATION_MS,
-    closableLabel: t("Close"),
     icon: createElement(LoadingIcon, {
       boxSize: 7,
       color: "primary.700",

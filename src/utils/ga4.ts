@@ -76,6 +76,8 @@ export type SideNavigationEventName =
   | "side_nav_item_clicked"
   | "side_nav_tooltip_viewed";
 
+export type BreadcrumbEventName = "breadcrumb_clicked";
+
 export type Ga4EntityType = "project" | "site" | "nursery";
 
 /** Every parameter key sent by any GA4 event. Keep this list alphabetical. */
@@ -85,10 +87,12 @@ const GA4_PARAM_KEYS = [
   "action_type",
   "active_filter_count",
   "attention_count",
+  "breadcrumb_level",
   "card_type",
   "country_facet_used",
   "current_section",
   "date_dimension",
+  "destination",
   "download_scope",
   "eligible_count",
   "entity_id",
@@ -273,6 +277,10 @@ export const trackReportsIndexEvent = (eventName: ReportsIndexEventName, params:
 };
 
 export const trackSideNavigationEvent = (eventName: SideNavigationEventName, params: Ga4EventParams): void => {
+  trackGa4Event(eventName, params);
+};
+
+export const trackBreadcrumbEvent = (eventName: BreadcrumbEventName, params: Ga4EventParams): void => {
   trackGa4Event(eventName, params);
 };
 

@@ -55,7 +55,7 @@ export const useDownloadSitePolygons = ({ siteUuid, siteName }: UseDownloadSiteP
 
       setIsDownloading(true);
       try {
-        showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t), POLYGON_TOAST_IDS.downloading);
+        showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t), POLYGON_TOAST_IDS.downloading);
         await download();
         trackPolygonDownloaded({
           entityUuid: siteUuid,

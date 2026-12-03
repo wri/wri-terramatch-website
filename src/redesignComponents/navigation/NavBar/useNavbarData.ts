@@ -10,6 +10,7 @@ import { useMyUser, ValidLocale } from "@/connections/User";
 import { useNavbarContext } from "@/context/navbar.provider";
 import { UserDto } from "@/generated/v3/userService/userServiceSchemas";
 import ApiSlice from "@/store/apiSlice";
+import { isOrgPendingApproval } from "@/utils/userAccessUtils";
 
 import { NavigationMenuItem } from "./NavigationMenu/NavigationMenu";
 import { isRouteActive } from "./SideNavigation/useIsRouteActive";
@@ -21,7 +22,12 @@ export interface NavbarLinkItem {
   isActive?: boolean;
 }
 
-const ROUTES_WITHOUT_WHATS_NEW = ["/organization/assign", "/organization/status/pending", "/auth/signup/confirm"];
+const ROUTES_WITHOUT_WHATS_NEW = [
+  "/organization/assign",
+  "/organization/status/pending",
+  "/organization/status/rejected",
+  "/auth/signup/confirm"
+];
 
 const LANGUAGES: Array<{ value: ValidLocale; label: string }> = [
   { value: "en-US", label: "English" },
@@ -61,7 +67,8 @@ export const useNavbarData = (): NavbarData => {
   const rawNavItems = (isLoggedIn ? privateNavItems : publicNavItems).filter(item => item.visibility);
 
   const currentPath = router.asPath.split(/[?#]/)[0];
-  const showWhatsNew = isLoggedIn && !ROUTES_WITHOUT_WHATS_NEW.includes(router.pathname);
+  const showWhatsNew =
+    isLoggedIn && !isOrgPendingApproval(myOrg) && !ROUTES_WITHOUT_WHATS_NEW.includes(router.pathname);
   const navLinks: NavbarLinkItem[] = [
     ...rawNavItems.map(item => ({
       label: item.title,
