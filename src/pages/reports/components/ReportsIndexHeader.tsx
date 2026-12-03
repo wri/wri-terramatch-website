@@ -35,7 +35,9 @@ import {
   getReportTypeLabels,
   hasReportTypeFilter,
   ReportFilterState,
-  ReportTypeOption
+  ReportTypeOption,
+  setNeedsActionFilter,
+  withEditedStatuses
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
 
@@ -46,6 +48,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
+  /** How many of the reports in view need action, with the current search and filters. */
+  needsActionCount: number;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   periodOptions: ReportPeriodOptions;
@@ -80,6 +84,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
+  needsActionCount,
   viewValue,
   viewItems,
   periodOptions,
@@ -214,7 +219,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         }),
         category: t("Status"),
         onRemove: () => {
-          updateActiveFilters({ ...selectedFilters, statuses: [] });
+          updateActiveFilters(setNeedsActionFilter(selectedFilters, false));
         }
       });
     }
@@ -255,6 +260,16 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateActiveFilters,
     updateStatusOptions
   ]);
+
+  const applyDrawerFilters = useCallback(
+    (next: ReportFilterState) => updateActiveFilters(withEditedStatuses(selectedFilters, next)),
+    [selectedFilters, updateActiveFilters]
+  );
+
+  const toggleNeedsAction = useCallback(
+    () => updateActiveFilters(setNeedsActionFilter(selectedFilters, !selectedFilters.needsAction)),
+    [selectedFilters, updateActiveFilters]
+  );
 
   const clearFilters = useCallback(() => {
     updateActiveFilters(EMPTY_REPORT_FILTERS);
@@ -367,6 +382,15 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
                   onQueryChange: handleSearchQueryChange
                 }
           }
+          quickFilter={
+            needsActionCount > 0
+              ? {
+                  label: t("Needs Action ({count})", { count: needsActionCount }),
+                  active: selectedFilters.needsAction,
+                  onClick: toggleNeedsAction
+                }
+              : undefined
+          }
           showSearchInput={showSearchInput}
           classNameContentSearch="w-[19rem] mobile:w-auto mobile:min-w-0 mobile:flex-1"
           selectedFilters={activeFilterLabels}
@@ -394,7 +418,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         activeTab={activeTab}
         filters={selectedFilters}
         periodOptions={periodOptions}
-        onApplyFilters={updateActiveFilters}
+        onApplyFilters={applyDrawerFilters}
         onOpenChange={setIsFilterDrawerOpen}
         source={source}
         entityProfile={entityProfile}

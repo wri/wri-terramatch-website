@@ -79,7 +79,7 @@ export const prepareFileForUpload = async (
     lng: longitude,
     isCover,
     profileImageScale: profileImageScale ?? null,
-    profileImagePosition: profileImagePosition ?? null,
+    profileImagePosition,
     formData
   };
 };
