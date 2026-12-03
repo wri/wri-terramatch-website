@@ -27,6 +27,7 @@ const reportingFrameworkConnection = v3Resource("reportingFrameworks", reporting
 const reportingFrameworksConnection = v3Resource("reportingFrameworks", reportingFrameworksIndex)
   .index<ReportingFrameworkDto>()
   .addProps<{ translated?: boolean }>(({ translated }) => ({ queryParams: { translated } }))
+  .enabledProp()
   .buildConnection();
 
 const createReportingFrameworkConnection = v3Resource("reportingFrameworks", reportingFrameworkCreate)
