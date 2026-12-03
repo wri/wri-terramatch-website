@@ -11,6 +11,7 @@ export type ReportsFilterValues = {
   reportTypes: string[];
   statuses: string[];
   updateStatuses: string[];
+  needsAction: boolean;
 };
 
 type ReportsType = {

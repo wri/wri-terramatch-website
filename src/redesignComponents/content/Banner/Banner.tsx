@@ -7,6 +7,7 @@ import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLin
 import { ViewToolbarProps } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ViewToolbar from "@/redesignComponents/navigation/Toolbar/ViewToolbar";
+import { PageContext } from "@/utils/analytics/pageContext";
 
 export interface BannerProps {
   breadcrumbs: BreadcrumbProps["links"];
@@ -14,9 +15,11 @@ export interface BannerProps {
   toolbar: ViewToolbarProps;
   className?: string;
   children?: React.ReactNode;
+  /** The GA4 page_context of the page, sent with breadcrumb clicks. */
+  pageContext?: PageContext;
 }
 
-const Banner: FC<BannerProps> = ({ breadcrumbs, suffix, toolbar, className, children }) => {
+const Banner: FC<BannerProps> = ({ breadcrumbs, suffix, toolbar, className, children, pageContext }) => {
   return (
     <>
       <Box
@@ -25,7 +28,7 @@ const Banner: FC<BannerProps> = ({ breadcrumbs, suffix, toolbar, className, chil
         className={classNames("sticky top-[0] z-20 px-1", className)}
       >
         <ToolbarObject
-          breadcrumbs={{ links: breadcrumbs, linkRouter: NextLinkAdapter }}
+          breadcrumbs={{ links: breadcrumbs, linkRouter: NextLinkAdapter, pageContext }}
           suffix={suffix}
           className="gap-3 mobile:flex-col mobile:items-start"
           classNameSuffix="mobile:w-full mobile:flex mobile:justify-start"

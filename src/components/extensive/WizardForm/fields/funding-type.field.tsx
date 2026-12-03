@@ -4,7 +4,7 @@ import RHFFundingTypeDataTable, {
 import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
 import { appendTableAnswers } from "@/components/extensive/WizardForm/utils";
 import { getFundingTypesOptions } from "@/constants/options/fundingTypes";
-import { formatFinancialAmount, getCurrencySymbolPrefix } from "@/utils/financialReport";
+import { formatFinancialAmount } from "@/utils/financialReport";
 import { formatOptionsList } from "@/utils/options";
 import { addValidationWith, arrayValidator } from "@/utils/yup";
 
@@ -22,7 +22,6 @@ export const FundingTypeField: FormFieldFactory = {
 
   addFormEntries: (entries, field, formValues, additional) => {
     const t = additional.t;
-    const currency = additional.orgDetails?.currency;
     const empty = additional.nullText ?? additional.t("Answer Not Provided");
     const rows = formValues[field.name];
 
@@ -41,7 +40,7 @@ export const FundingTypeField: FormFieldFactory = {
       const amountLabel =
         row.amount == null || !Number.isFinite(Number(row.amount))
           ? "-"
-          : `${getCurrencySymbolPrefix(currency)} ${formatFinancialAmount(Number(row.amount), currency)}`.trim();
+          : `$ ${formatFinancialAmount(Number(row.amount), "USD")}`;
       return `${row.year}, ${typeLabel}, ${row.source}, ${amountLabel}`;
     });
 

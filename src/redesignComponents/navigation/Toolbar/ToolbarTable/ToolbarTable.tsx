@@ -27,6 +27,7 @@ const useStableValue = <T,>(value: T): T => {
 
 const ToolbarTable: FC<ToolbarTableProps> = ({
   search,
+  quickFilter,
   filters,
   button,
   actions,
@@ -124,6 +125,21 @@ const ToolbarTable: FC<ToolbarTableProps> = ({
                 </Flex>
               )}
             </Flex>
+          )}
+
+          {quickFilter != null && (
+            <Button
+              className={classNames("shrink-0", {
+                "!border-theme-success-300 !bg-theme-success-100 !text-theme-success-900": quickFilter.active
+              })}
+              variant="secondary"
+              size="small"
+              rightIcon={quickFilter.active ? <CloseIcon boxSize={2.5} color="success.900" /> : undefined}
+              disabled={isLocked}
+              onClick={quickFilter.onClick}
+            >
+              {quickFilter.label}
+            </Button>
           )}
 
           {search != null && (filters != null || selectedFilters != null) && (

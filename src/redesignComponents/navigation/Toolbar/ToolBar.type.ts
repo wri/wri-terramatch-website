@@ -101,6 +101,8 @@ export type SelectedFilter =
 
 export interface ToolbarTableProps {
   search?: SearchProps;
+  /** A one-click filter rendered before the Add Filter button. */
+  quickFilter?: { label: string; active: boolean; onClick: () => void };
   filters?: IMultiActionButtonProps[];
   onClearFilters: () => void;
   button?: IButtonProps;

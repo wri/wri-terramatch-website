@@ -488,9 +488,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
                   polygonRows={polygonRows}
                   columns={columns}
                   selectedRows={selectedRows}
-                  loadingLabel={
-                    polygonBulkActions.isTableLocked ? polygonBulkActions.tableLoadingLabel : t("Loading polygons...")
-                  }
+                  loadingLabel={polygonBulkActions.tableLockLabel ?? t("Loading polygons...")}
                   readOnly={polygonFilters.showDeleted}
                   onAllItemsSelected={handleTrackedAllItemsSelected}
                   onClearHover={clearTableHover}

@@ -40,6 +40,7 @@ import { ProjectIcon } from "@/redesignComponents/foundations/Icons/NavigationSe
 import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLinkAdapter";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
+import { PageContext } from "@/utils/analytics/pageContext";
 import { toArray } from "@/utils/array";
 import Log from "@/utils/log";
 
@@ -131,6 +132,9 @@ export interface WizardFormProps {
 
   /** When true, step errors and field validation messages are hidden until the user submits a step or reopens the form. */
   deferValidation?: boolean;
+
+  /** The GA4 page_context of the page, sent with breadcrumb clicks. */
+  pageContext?: PageContext;
 }
 
 function WizardForm(props: WizardFormProps) {
@@ -707,7 +711,7 @@ function WizardForm(props: WizardFormProps) {
               <Box background={"neutral.200"} className={classNames("sticky top-0 z-20 pb-1")}>
                 {!isAdmin && (
                   <ToolbarObject
-                    breadcrumbs={{ links: linkHeaderMap, linkRouter: NextLinkAdapter }}
+                    breadcrumbs={{ links: linkHeaderMap, linkRouter: NextLinkAdapter, pageContext: props.pageContext }}
                     suffix={
                       models[0]?.model.includes("Reports") && (
                         <Flex gap={1.5} alignItems="center">

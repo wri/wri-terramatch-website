@@ -3201,6 +3201,10 @@ export type ReportCountsGetQueryParams = {
    * Update request statuses to match. A report with no update request never matches.
    */
   updateRequestStatuses?: ("draft" | "pending-approval" | "approved" | "information-required")[];
+  /**
+   * Only reports that need action from the project developer: due, draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
   projectUuid?: string;
   /**
    * Search term matched against project, site and nursery names. A site or nursery report matches if its site / nursery or project name matches; project-level reports match on project name.
@@ -3258,6 +3262,10 @@ export type SitesCountsGetQueryParams = {
   status?: string[];
   updateRequestStatus?: string[];
   /**
+   * Only entities that need action from the project developer: draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
+  /**
    * Only the project with this uuid
    */
   projectUuid?: string;
@@ -3312,6 +3320,10 @@ export type NurseriesCountsGetQueryParams = {
   search?: string;
   status?: string[];
   updateRequestStatus?: string[];
+  /**
+   * Only entities that need action from the project developer: draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
   /**
    * Only the project with this uuid
    */
@@ -3404,6 +3416,10 @@ export type EntityIndexQueryParams = {
   country?: string;
   status?: string[];
   updateRequestStatus?: string[];
+  /**
+   * Sites and nurseries only: only those that need action from the project developer: draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
   projectUuid?: string;
   nurseryUuid?: string;
   siteUuid?: string;
@@ -4082,6 +4098,10 @@ export type EntityReportsMetaIndexQueryParams = {
    * Update request statuses to match. A report with no update request never matches.
    */
   updateRequestStatuses?: ("draft" | "pending-approval" | "approved" | "information-required")[];
+  /**
+   * Only reports that need action from the project developer: due, draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
   projectUuid?: string;
   /**
    * Search term matched against project, site and nursery names. A site or nursery report matches if its site / nursery or project name matches; project-level reports match on project name.
@@ -4211,6 +4231,10 @@ export type EntityNurseriesMetaIndexQueryParams = {
   projectUuid?: string;
   status?: string[];
   updateRequestStatus?: string[];
+  /**
+   * Only entities that need action from the project developer: draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
 };
 
 export type EntityNurseriesMetaIndexError = Fetcher.ErrorWrapper<{
@@ -4323,6 +4347,10 @@ export type EntitySitesMetaIndexQueryParams = {
   projectUuid?: string;
   status?: string[];
   updateRequestStatus?: string[];
+  /**
+   * Only entities that need action from the project developer: draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
 };
 
 export type EntitySitesMetaIndexError = Fetcher.ErrorWrapper<{
@@ -4443,6 +4471,10 @@ export type EntityProjectsMetaIndexQueryParams = {
   )[];
   frameworkKey?: string[];
   /**
+   * Matches the projects of this organisation
+   */
+  organisationUuid?: string;
+  /**
    * Matches level 0 country codes
    */
   country?: string[];
@@ -4547,7 +4579,7 @@ export type EntityFuzzySearchPathParams = {
   /**
    * Entity type to search
    */
-  entity: "sites";
+  entity: "sites" | "nurseries" | "projects" | "reports";
 };
 
 export type EntityFuzzySearchQueryParams = {
@@ -6015,6 +6047,10 @@ export type EntityAssociationIndexQueryParams = {
   country?: string;
   status?: string[];
   updateRequestStatus?: string[];
+  /**
+   * Sites and nurseries only: only those that need action from the project developer: draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
   projectUuid?: string;
   nurseryUuid?: string;
   siteUuid?: string;

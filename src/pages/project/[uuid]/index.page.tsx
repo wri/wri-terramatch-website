@@ -17,6 +17,7 @@ import ProjectBanner from "@/redesignComponents/content/Banner/ProjectBanner/Pro
 import { ProjectIcon } from "@/redesignComponents/foundations/Icons";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_PROJECT_OVERVIEW } from "@/utils/analytics/pageContext";
 
 import InviteMonitoringPartnerModal from "./components/InviteMonitoringPartnerModal";
 import AuditLog from "./tabs/AuditLog";
@@ -139,6 +140,7 @@ const ProjectContent: FC<ProjectContentProps> = ({ project, refetch }) => {
       />
       <title>{t("Project")}</title>
       <ProjectBanner
+        pageContext={PAGE_CONTEXT_PROJECT_OVERVIEW}
         project={project}
         onAddTeamClick={handleInvite}
         gotoTeamMembers={() => navigateToTab("team-members")}
