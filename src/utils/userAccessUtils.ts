@@ -1,3 +1,5 @@
+import { MyOrganisationConnection } from "@/connections/Organisation";
+
 export interface UserFramework {
   name: string;
   slug: string;
@@ -21,6 +23,13 @@ export const userHasNurseries = (user: { frameworks?: UserFramework[] } | undefi
   const frameworkSlugs = user.frameworks?.map(framework => framework.slug) ?? [];
   return frameworkSlugs.length === 0 || frameworkSlugs.some(slug => !FRAMEWORKS_WITHOUT_NURSERIES.includes(slug));
 };
+
+/**
+ * Users whose organisation is still pending approval may only reach their organisation page and the
+ * opportunities page (which explains that funding programmes unlock once the organisation is approved).
+ */
+export const isOrgPendingApproval = (myOrg: MyOrganisationConnection | undefined) =>
+  myOrg?.organisation?.status === "pending-approval";
 
 export const checkUserAccess = (
   user: User | undefined,

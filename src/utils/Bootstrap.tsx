@@ -21,8 +21,15 @@ const useRedirect = () => {
   const [orgLoaded, { organisation, organisationId, userStatus }] = useMyOrg();
 
   // Users that have not joined an organisation yet are restricted to the org assign / pending screens,
-  // so for them we recalculate on every route change to catch client side navigation.
-  const isOrgRestricted = organisationId == null || userStatus === "pending";
+  // users of a draft organisation to the org creation form, users of a rejected organisation to the rejection screen, and users of an organisation pending approval
+  // to their org and opportunities pages, so for them we recalculate on every route change to catch client
+  // side navigation (including the back button).
+  const isOrgRestricted =
+    organisationId == null ||
+    userStatus === "pending" ||
+    organisation?.status === "draft" ||
+    organisation?.status === "rejected" ||
+    organisation?.status === "pending-approval";
   const restrictedPath = isOrgRestricted ? router.asPath : undefined;
 
   return useMemo(() => {
@@ -81,6 +88,10 @@ const useRedirect = () => {
           );
         }
       );
+      matcher.if(organisation?.status === "pending-approval", () => {
+        matcher.startsWith("/opportunities")?.allow();
+        matcher.ensure(`/organization/${organisationId}`);
+      });
 
       matcher.exact("/")?.redirect("/home");
       matcher.startsWith("/auth")?.redirect("/home");
@@ -89,6 +100,9 @@ const useRedirect = () => {
         if (error.path != null) {
           Log.info("Forcing redirect", error.path);
           router.push(error.path);
+          // For restricted users (recalculated on every route change), the path being redirected away from,
+          // so its page isn't shown while the redirect completes.
+          return restrictedPath;
         }
       } else throw error;
     }
@@ -166,14 +180,16 @@ const useWebsocket = () => {
 };
 
 const Bootstrap = ({ children }: PropsWithChildren) => {
+  const router = useRouter();
   const [loaded] = useMyUser();
 
   useLanguageTransition();
-  useRedirect();
+  const redirectingFrom = useRedirect();
   useWebsocket();
 
-  // don't try to mount children until we've tried to load our own user.
-  return !loaded ? null : <>{children}</>;
+  // don't try to mount children until we've tried to load our own user, or while we're redirecting away
+  // from the current page.
+  return !loaded || redirectingFrom === router.asPath ? null : <>{children}</>;
 };
 
 export default Bootstrap;
