@@ -1029,6 +1029,7 @@ export const useSitePolygonBulkActions = ({
         entityUuid,
         entityType: entityName,
         polygonType: "standard",
+        fileFormat: format,
         polygonId: formatPolygonTargetId(geometryPolygonUuids),
         polygonCount: geometryPolygonUuids.length
       });
