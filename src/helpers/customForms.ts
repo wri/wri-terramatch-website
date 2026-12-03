@@ -62,5 +62,12 @@ const isAnswered = (value: unknown): boolean => {
   return !isEmpty(value);
 };
 
+const isFieldAnswered = (fieldsProvider: FormFieldsProvider, name: string, value: unknown) => {
+  if (value !== false) return isAnswered(value);
+
+  const field = fieldsProvider.fieldByName(name);
+  return field != null && FormFieldFactories[field.inputType].defaultValue == null;
+};
+
 export const isFormStepStarted = (fieldsProvider: FormFieldsProvider, stepId: string, values: Dictionary<unknown>) =>
-  fieldsProvider.fieldNames(stepId).some(name => isAnswered(values[name]));
+  fieldsProvider.fieldNames(stepId).some(name => isFieldAnswered(fieldsProvider, name, values[name]));

@@ -26,18 +26,25 @@ const EditOrganisationPage = () => {
   const [orgLoaded, { data: organisation }] = useOrganisation({ id: uuid });
   const { models, fieldsProvider, defaultValues, isReady } = useOrganisationForm(uuid);
 
-  const { updateEntityAnswers, entityAnswersUpdating } = useFormUpdate("organisations", uuid);
+  const { updateEntityAnswers, entityAnswersUpdating, entityAnswersUpdateFailure } = useFormUpdate(
+    "organisations",
+    uuid
+  );
 
   const onChange = useCallback(
     (data: Dictionary<unknown>) => updateEntityAnswers({ answers: normalizedFormData(data, fieldsProvider) }),
     [fieldsProvider, updateEntityAnswers]
   );
 
-  // Leaving unmounts the update queue; wait for any in-flight save to finish first so it isn't cut off.
+  // Leaving unmounts the update queue; wait for any queued or in-flight save to finish first so it isn't cut off.
+  // If the save failed, stay on the page so the user keeps their edits (useFormUpdate shows the error toast).
   const [exitRequested, setExitRequested] = useState(false);
   useEffect(() => {
-    if (exitRequested && !entityAnswersUpdating) router.push(organisationHref);
-  }, [entityAnswersUpdating, exitRequested, organisationHref, router]);
+    if (!exitRequested || entityAnswersUpdating) return;
+
+    if (entityAnswersUpdateFailure == null) router.push(organisationHref);
+    else setExitRequested(false);
+  }, [entityAnswersUpdateFailure, entityAnswersUpdating, exitRequested, organisationHref, router]);
 
   const saveAndExit = useCallback(
     (data: Dictionary<unknown>) => {

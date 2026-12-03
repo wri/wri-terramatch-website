@@ -60,7 +60,7 @@ const OrganizationBanner: FC<OrganizationBannerProps> = ({ organization, gotoTea
   const openInviteModal = useCallback(() => setShowInviteModal(true), []);
   const closeInviteModal = useCallback(() => setShowInviteModal(false), []);
 
-  const { logo, logoPosition, uploadLogo, removeLogo } = useOrganisationLogo(organization?.uuid);
+  const { logo, uploadLogo, removeLogo } = useOrganisationLogo(organization?.uuid);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
   const [pendingLogoFile, setPendingLogoFile] = useState<File>();
@@ -113,7 +113,7 @@ const OrganizationBanner: FC<OrganizationBannerProps> = ({ organization, gotoTea
           name: organization?.name ?? t("Organization"),
           logoSrc: logo?.src,
           logoScale: logo?.scale,
-          logoPosition,
+          logoPosition: logo?.position,
           organisationType:
             organisationType == null ? undefined : formatOptionsList(getOrganisationTypeOptions(t), organisationType),
           country: hqCountry == null ? undefined : formatOptionsList(countryOptions ?? [], [hqCountry]),

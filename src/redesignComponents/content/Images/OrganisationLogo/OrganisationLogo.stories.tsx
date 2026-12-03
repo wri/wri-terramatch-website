@@ -12,7 +12,7 @@ const meta: Meta<typeof OrganisationLogo> = {
     src: { control: "text", description: "Logo URL; shows the add-logo placeholder when empty" },
     alt: { control: "text", description: "Alternative text for the logo" },
     scale: { control: "number", description: "Zoom applied to the logo" },
-    position: { control: "object", description: "Offset of the logo, in pixels" }
+    position: { control: "object", description: "Offset of the logo, as a fraction of its size" }
   },
   args: {
     alt: "Organisation Name",
@@ -31,7 +31,7 @@ export const Default: Story = {
 };
 
 export const ZoomedAndOffset: Story = {
-  args: { src: LOGO_SRC, scale: 1.5, position: { x: 40, y: -20 } }
+  args: { src: LOGO_SRC, scale: 1.5, position: { x: 0.1, y: -0.05 } }
 };
 
 export const NotAvailable: Story = {};

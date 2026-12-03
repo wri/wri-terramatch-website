@@ -5,16 +5,19 @@ import { FC } from "react";
 
 import { resolveRemSizeValue } from "@/lib/sizing";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
+import {
+  getImageTransform,
+  ImagePosition
+} from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
 import { EditIcon } from "@/redesignComponents/foundations/Icons";
 
-export const LOGO_SIZE = 20;
-const LOGO_SIZE_REM = resolveRemSizeValue(LOGO_SIZE);
+const LOGO_SIZE_REM = resolveRemSizeValue(20);
 
 export interface OrganisationLogoProps {
   src?: string;
   alt: string;
   scale?: number;
-  position?: { x: number; y: number };
+  position?: ImagePosition;
   onEditClick: () => void;
   className?: string;
 }
@@ -22,9 +25,7 @@ export interface OrganisationLogoProps {
 const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position, onEditClick, className }) => {
   const t = useT();
 
-  const transforms: string[] = [];
-  if (position != null) transforms.push(`translate(${position.x}px, ${position.y}px)`);
-  if (scale != null && !Number.isNaN(scale)) transforms.push(`scale(${scale})`);
+  const transform = getImageTransform(position, scale);
 
   if (src == null) {
     return (
@@ -62,7 +63,7 @@ const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position
         src={src}
         alt={alt}
         className="h-full w-full object-cover"
-        style={transforms.length > 0 ? { transform: transforms.join(" ") } : undefined}
+        style={transform == null ? undefined : { transform }}
       />
       <Flex
         position="absolute"

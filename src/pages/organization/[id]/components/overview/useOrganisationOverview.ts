@@ -1,7 +1,7 @@
 import { last, sortBy } from "lodash";
 import { useMemo } from "react";
 
-import { useProjectMetaIndex } from "@/connections/Entity";
+import { projectMetaIndexConnection } from "@/connections/Entity";
 import {
   useOrganisationFinancialIndicators,
   useOrganisationFinancialReports,
@@ -9,8 +9,7 @@ import {
 } from "@/connections/Organisation";
 import { APPROVED } from "@/constants/statuses";
 import { FinancialReportLightDto, OrganisationFullDto } from "@/generated/v3/userService/userServiceSchemas";
-
-const PROJECTS_PAGE_SIZE = 100;
+import { useAllPages } from "@/hooks/useConnection";
 
 export const getLatestApprovedReportUuid = (
   financialReports: Pick<FinancialReportLightDto, "uuid" | "status" | "yearOfReport" | "dueAt">[]
@@ -29,11 +28,10 @@ export const useOrganisationOverview = (organization?: OrganisationFullDto) => {
   const [, { fundingTypes }] = useOrganisationFundingTypes({ organisationUuid });
   const [, { financialReports }] = useOrganisationFinancialReports({ organisationUuid });
 
-  const [projectsLoaded, { data: projects }] = useProjectMetaIndex({
+  // Key indicators sum over every project, so load all pages rather than only the first.
+  const [projectsLoaded, projects] = useAllPages(projectMetaIndexConnection, {
     enabled: organisationUuid !== "",
-    filter: { organisationUuid },
-    pageNumber: 1,
-    pageSize: PROJECTS_PAGE_SIZE
+    filter: { organisationUuid }
   });
 
   const latestReportUuid = useMemo(() => getLatestApprovedReportUuid(financialReports), [financialReports]);
@@ -44,7 +42,7 @@ export const useOrganisationOverview = (organization?: OrganisationFullDto) => {
     currency: organization?.currency ?? null,
     totalProjects: organization?.totalProjects ?? 0,
     projectsLoaded,
-    projects: projects ?? [],
+    projects,
     financialIndicators,
     fundingTypes,
     latestReportUuid
