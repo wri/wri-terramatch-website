@@ -70,7 +70,11 @@ const ImageGalleryItem: FC<ImageGalleryItemProps> = ({
   }, [data.uuid, getMediaAnalyticsContext, onDelete]);
   const setImageCover = useCallback(async () => {
     const result = await updateMedia(
-      { isCover: true, profileImageScale: data.profileImageScale, profileImagePosition: data.profileImagePosition },
+      {
+        isCover: true,
+        profileImageScale: data.profileImageScale,
+        profileImagePosition: data.profileImagePosition ?? undefined
+      },
       { id: data.uuid }
     );
     if (result) {

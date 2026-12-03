@@ -4443,6 +4443,10 @@ export type EntityProjectsMetaIndexQueryParams = {
   )[];
   frameworkKey?: string[];
   /**
+   * Matches the projects of this organisation
+   */
+  organisationUuid?: string;
+  /**
    * Matches level 0 country codes
    */
   country?: string[];
