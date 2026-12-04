@@ -54,14 +54,14 @@ const ProjectReportDetailsTab: FC<ProjectReportDetailsTabProps> = ({ report }) =
 
   if (!isReady || orgLoading) {
     return (
-      <PageContent className="gap-2 bg-theme-neutral-100">
+      <PageContent className="bg-theme-neutral-100 gap-2">
         <Loader className="h-32 w-full" />
       </PageContent>
     );
   }
 
   return (
-    <PageContent className="gap-2 bg-theme-neutral-100">
+    <PageContent className="bg-theme-neutral-100 gap-2">
       <WizardFormProvider fieldsProvider={fieldsProvider} orgDetails={orgDetails}>
         {steps.map((step, index) => (
           <SharedDetailsStep
