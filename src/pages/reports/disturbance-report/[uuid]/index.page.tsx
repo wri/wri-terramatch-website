@@ -10,6 +10,7 @@ import FrameworkProvider from "@/context/framework.provider";
 import { MapAreaProvider } from "@/context/mapArea.provider";
 import { DisturbanceReportFullDto, DisturbanceReportLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -53,6 +54,7 @@ export const disturbanceReportTitle = (report: DisturbanceReportFullDto | Distur
 
 const DisturbanceReportContent: FC<DisturbanceReportContentProps> = ({ disturbanceReport }) => {
   const t = useT();
+  useReportOverviewOpened("disturbance-report", disturbanceReport.uuid);
   const router = useRouter();
   const disturbanceReportUUID = disturbanceReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

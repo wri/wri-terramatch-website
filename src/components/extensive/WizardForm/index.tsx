@@ -382,6 +382,7 @@ function WizardForm(props: WizardFormProps) {
         {reportAnalytics.isTrackingEnabled && (
           <SectionFeedbackBanner
             sectionName={reportAnalytics.getSectionNameForIndex(index)}
+            stepId={stepId}
             feedback={entity?.feedback}
             isVisible={reportAnalytics.hasFeedbackBannerInCurrentStep(stepId)}
             onDisplayed={reportAnalytics.trackFeedbackBannerDisplayed}
