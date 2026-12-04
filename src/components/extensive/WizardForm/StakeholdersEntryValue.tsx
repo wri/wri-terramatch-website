@@ -1,19 +1,16 @@
 import { TableCell, TableRow, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { Dictionary } from "lodash";
 import { FC, useMemo } from "react";
 
 import { StakeholderEntry } from "@/components/elements/Inputs/DataTable/RHFStakeholdersTable";
 import { NO_GOAL_PLANTS_PER_PAGE } from "@/components/extensive/PageElements/PageContent/components/PlantTableEntryRenderer";
-import { FieldDefinition } from "@/components/extensive/WizardForm/types";
 import { getStakeholderKeyRoleOptions } from "@/constants/options/stakeholders";
 import Table from "@/redesignComponents/dataDisplay/Table/Table";
 import { FULL_WIDTH_TABLE_HEADER_STYLES } from "@/redesignComponents/dataDisplay/Table/tableStyles";
 import { formatOptionsList } from "@/utils/options";
 
 type StakeholdersEntryValueProps = {
-  field: FieldDefinition;
-  values: Dictionary<any>;
+  stakeholders: StakeholderEntry[];
 };
 
 type StakeholderRow = {
@@ -24,7 +21,7 @@ type StakeholderRow = {
   description: string;
 };
 
-const StakeholdersEntryValue: FC<StakeholdersEntryValueProps> = ({ field, values }) => {
+const StakeholdersEntryValue: FC<StakeholdersEntryValueProps> = ({ stakeholders }) => {
   const t = useT();
   const columns = useMemo(
     () => [
@@ -37,18 +34,14 @@ const StakeholdersEntryValue: FC<StakeholdersEntryValueProps> = ({ field, values
   );
   const rows = useMemo<StakeholderRow[]>(() => {
     const keyRoleOptions = getStakeholderKeyRoleOptions(t);
-    return ((values[field.name] ?? []) as StakeholderEntry[])
-      .filter(stakeholder => stakeholder != null)
-      .map((stakeholder, index) => ({
-        id: stakeholder.uuid ?? `stakeholder-${index}`,
-        index: index + 1,
-        name: stakeholder.name ?? "",
-        keyRole: formatOptionsList(keyRoleOptions, stakeholder.keyRole ?? undefined),
-        description: stakeholder.description ?? ""
-      }));
-  }, [field.name, t, values]);
-
-  if (rows.length === 0) return null;
+    return stakeholders.map((stakeholder, index) => ({
+      id: stakeholder.uuid ?? `stakeholder-${index}`,
+      index: index + 1,
+      name: stakeholder.name ?? "",
+      keyRole: formatOptionsList(keyRoleOptions, stakeholder.keyRole ?? undefined),
+      description: stakeholder.description ?? ""
+    }));
+  }, [stakeholders, t]);
 
   return (
     <Table

@@ -9,7 +9,8 @@ import RHFSeedingTableInput from "@/components/elements/Inputs/TreeSpeciesInput/
 import { addEntryWith } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import SeedingsEntryValue from "@/components/extensive/WizardForm/SeedingsEntryValue";
 import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
-import { appendTableAnswers } from "@/components/extensive/WizardForm/utils";
+import { appendTableAnswers, getAnswer } from "@/components/extensive/WizardForm/utils";
+import { isNotNull } from "@/utils/array";
 import { addValidationWith, arrayValidator } from "@/utils/yup";
 
 export const SeedingsField: FormFieldFactory = {
@@ -32,9 +33,17 @@ export const SeedingsField: FormFieldFactory = {
     appendTableAnswers(csv, label, headers, entries);
   },
 
-  addFormEntries: addEntryWith((field, formValues, { fieldsProvider }) => (
-    <SeedingsEntryValue {...{ field, values: formValues, fieldsProvider }} />
-  )),
+  // The change request tab diffs these entries with isEqual, so the element props must hold only
+  // the displayed data rather than the whole form values.
+  addFormEntries: addEntryWith((field, formValues, { fieldsProvider }) => {
+    const captureCount = field.additionalProps?.capture_count === true;
+    const seedings = ((getAnswer(field, formValues, fieldsProvider) ?? []) as SeedingEntry[])
+      .filter(isNotNull)
+      .map(({ uuid, name, amount, seedsInSample, weightOfSample }) =>
+        captureCount ? { name, amount } : { uuid, name, seedsInSample, weightOfSample }
+      );
+    return seedings.length === 0 ? null : <SeedingsEntryValue {...{ seedings, captureCount }} />;
+  }),
 
   formBuilderAdditionalOptions: ({ getSource }) => (
     <BooleanInput
