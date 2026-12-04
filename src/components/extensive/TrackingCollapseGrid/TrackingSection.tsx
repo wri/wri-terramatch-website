@@ -133,7 +133,7 @@ const TrackingSection: FC<TrackingSectionProps> = ({
       ))}
       {addNameButton}
       <>
-        <div className={classNames("bg-theme-neutral-100 col-span-1 flex items-center justify-between px-3 py-2.5")}>
+        <div className={classNames("col-span-1 flex items-center justify-between bg-theme-neutral-100 px-3 py-2.5")}>
           <Text color="primary.900" textStyle="300-bold">
             {domain === "demographics" ? t("Total Created:") : t("Total:")}
           </Text>

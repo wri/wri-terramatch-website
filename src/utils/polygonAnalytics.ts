@@ -22,7 +22,7 @@ export type ProjectSelectionMethod = "list" | "search" | "map";
 
 export type PolygonDownloadScope = "project" | "site";
 
-export type PolygonDownloadFileFormat = "csv" | "geojson";
+export type PolygonDownloadFileFormat = "csv" | "geojson" | "kml" | "kmz";
 
 export type PolygonValidationErrorType =
   | "overlap"

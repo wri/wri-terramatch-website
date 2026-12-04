@@ -3,6 +3,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { CalendarDate } from "@internationalized/date";
 import { useT } from "@transifex/react";
 import { format } from "date-fns";
+import { noop } from "lodash";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -11,7 +12,12 @@ import {
   extractGeoJsonFromResponse,
   formatFileName
 } from "@/components/elements/Map-mapbox/utils";
-import { loadAnrPlotGeometryGeoJson, useAnrPlotGeometry } from "@/connections/AnrPlotGeometry";
+import {
+  AnrPlotFileFormat,
+  downloadAnrPlotGeometryFile,
+  loadAnrPlotGeometryGeoJson,
+  useAnrPlotGeometry
+} from "@/connections/AnrPlotGeometry";
 import { pruneBoundingBoxesCache } from "@/connections/BoundingBox";
 import { usePolygonAttributeDefinitions } from "@/connections/PolygonAttributeDefinitions";
 import { updatePolygonVersionAsync, useListPolygonVersions } from "@/connections/PolygonVersion";
@@ -43,7 +49,7 @@ import DatePickerInput from "@/redesignComponents/Forms/Inputs/DateInputs/DatePi
 import InputWithUnits from "@/redesignComponents/Forms/Inputs/InputWithUnits";
 import SelectInput from "@/redesignComponents/Forms/Inputs/SelectInput";
 import TextInput from "@/redesignComponents/Forms/Inputs/TextInput";
-import { DownloadIcon, RefreshIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
+import { RefreshIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
 import FloatingActionToolbar from "@/redesignComponents/navigation/Toolbar/FloatingActionToolbar";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
@@ -126,6 +132,8 @@ type PolygonEditContentProps = {
 };
 
 type PolygonVersionRow = SitePolygonLightDto & { id: string };
+
+type AnrPlotDownloadFormat = "geojson" | AnrPlotFileFormat;
 
 type PolygonEditAccordionSection = "details" | "optional-attributes" | "monitoring-plots" | "versions";
 
@@ -746,49 +754,56 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     }
   }, [openAccordionSection]);
 
-  const downloadMonitoringPlots = useCallback(async () => {
-    if (sitePolygonUuid === "" || !isAnrEligible) {
-      showStatusToast("error", t("ANR monitoring plots are not available for this polygon"));
-      return;
-    }
-
-    showPolygonProgressToast(toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
-
-    try {
-      const response = await loadAnrPlotGeometryGeoJson({ sitePolygonUuid });
-      const geojson = extractGeoJsonFromResponse(response.data);
-      if (geojson == null) {
-        throw new Error("Failed to extract ANR monitoring plots GeoJSON");
+  const downloadMonitoringPlots = useCallback(
+    async (format: AnrPlotDownloadFormat) => {
+      if (sitePolygonUuid === "" || !isAnrEligible) {
+        showStatusToast("error", t("ANR monitoring plots are not available for this polygon"));
+        return;
       }
-      const filename = formatFileName(`${polygon?.name ?? "polygon"}_anr_monitoring_plots`);
-      downloadGeoJsonFile(geojson, filename);
-      if (resolvedSiteUuid !== "" && geometryPolygonUuid !== "") {
-        trackPolygonDownloaded({
-          entityUuid: resolvedSiteUuid,
-          polygonType: "monitoring_plot",
-          fileFormat: "geojson",
-          polygonId: geometryPolygonUuid,
-          polygonCount: 1
-        });
+
+      showPolygonProgressToast(toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
+
+      try {
+        if (format === "geojson") {
+          const response = await loadAnrPlotGeometryGeoJson({ sitePolygonUuid });
+          const geojson = extractGeoJsonFromResponse(response.data);
+          if (geojson == null) {
+            throw new Error("Failed to extract ANR monitoring plots GeoJSON");
+          }
+          downloadGeoJsonFile(geojson, formatFileName(`${polygon?.name ?? "polygon"}_anr_monitoring_plots`));
+        } else {
+          await downloadAnrPlotGeometryFile(sitePolygonUuid, format);
+        }
+        if (resolvedSiteUuid !== "" && geometryPolygonUuid !== "") {
+          trackPolygonDownloaded({
+            entityUuid: resolvedSiteUuid,
+            polygonType: "monitoring_plot",
+            fileFormat: format,
+            polygonId: geometryPolygonUuid,
+            polygonCount: 1
+          });
+        }
+        completePolygonProgressToast(
+          POLYGON_TOAST_IDS.downloadingSamplePlots,
+          toastLabels.downloadingSamplePlotsComplete
+        );
+      } catch (error) {
+        Log.error("Error downloading ANR monitoring plots:", error);
+        closePolygonProgressToast(POLYGON_TOAST_IDS.downloadingSamplePlots);
+        showPolygonErrorToast(t("Error Downloading ANR Monitoring Plots"));
       }
-      completePolygonProgressToast(
-        POLYGON_TOAST_IDS.downloadingSamplePlots,
-        toastLabels.downloadingSamplePlotsComplete
-      );
-    } catch (error) {
-      closePolygonProgressToast(POLYGON_TOAST_IDS.downloadingSamplePlots);
-      showPolygonErrorToast(t("Error Downloading ANR Monitoring Plots"));
-    }
-  }, [
-    geometryPolygonUuid,
-    isAnrEligible,
-    polygon?.name,
-    resolvedSiteUuid,
-    showStatusToast,
-    sitePolygonUuid,
-    t,
-    toastLabels
-  ]);
+    },
+    [
+      geometryPolygonUuid,
+      isAnrEligible,
+      polygon?.name,
+      resolvedSiteUuid,
+      showStatusToast,
+      sitePolygonUuid,
+      t,
+      toastLabels
+    ]
+  );
 
   const makeVersionActive = useCallback(
     async (version: SitePolygonLightDto) => {
@@ -1195,15 +1210,30 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
               <Flex gap={2}>
                 {hasAnrPlotGeometry ? (
                   <>
-                    <Button
-                      leftIcon={<DownloadIcon />}
-                      onClick={() => void downloadMonitoringPlots()}
+                    <MultiActionButton
+                      mainActionLabel={t("Download")}
+                      mainActionOnClick={noop}
+                      otherActions={[
+                        {
+                          label: t("Download as GeoJSON"),
+                          value: "geojson",
+                          onClick: () => void downloadMonitoringPlots("geojson")
+                        },
+                        {
+                          label: t("Download as KML"),
+                          value: "kml",
+                          onClick: () => void downloadMonitoringPlots("kml")
+                        },
+                        {
+                          label: t("Download as KMZ"),
+                          value: "kmz",
+                          onClick: () => void downloadMonitoringPlots("kmz")
+                        }
+                      ]}
                       size="small"
                       variant="secondary"
                       disabled={isAnrPlotsOperating}
-                    >
-                      {t("Download")}
-                    </Button>
+                    />
                     <Button
                       leftIcon={<RefreshIcon />}
                       onClick={() => onRequestAnrUploadModal?.("replace")}
