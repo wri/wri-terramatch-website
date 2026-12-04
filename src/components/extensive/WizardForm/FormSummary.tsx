@@ -22,7 +22,7 @@ export type FormSummaryOptions = {
 };
 
 export type ReportSummaryAnalyticsProps = {
-  onFeedbackBannerDisplayed: (sectionName: string) => void;
+  onFeedbackBannerDisplayed: (sectionName: string, formStepId?: string) => void;
   onAccordionExpanded: (accordionLabel: string) => void;
 };
 

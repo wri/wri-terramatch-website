@@ -1,4 +1,4 @@
-import { FC, useCallback, useEffect, useRef, useState } from "react";
+import { FC, useCallback, useState } from "react";
 
 import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import { EntityIndexModalItem, EntityIndexModals } from "@/components/generic/EntityIndexModals/EntityIndexModals";
@@ -30,17 +30,10 @@ const SiteIndexBulkBar: FC<SiteIndexBulkBarProps> = ({ onSitesChanged }) => {
   const modalsCopy = useEntityIndexModalsCopy("site");
   const analytics = useEntityIndexAnalytics();
 
-  const trackedSelectionCountRef = useRef(selectedSites.length);
-  useEffect(() => {
-    if (trackedSelectionCountRef.current === selectedSites.length) return;
-
-    trackedSelectionCountRef.current = selectedSites.length;
-    // Submit and delete only apply to draft and information required sites; delete is the narrower of the two.
-    analytics?.trackSelectionChanged({
-      selectionCount: selectedSites.length,
-      eligibleCount: selectedSites.filter(isSiteSubmittable).length
-    });
-  }, [analytics, selectedSites]);
+  const cancelSelection = useCallback(() => {
+    clearSelection();
+    analytics?.trackSelectionChanged({ selectionCount: 0, eligibleCount: 0 });
+  }, [analytics, clearSelection]);
 
   const trackBulkAction = useCallback(
     (actionType: EntityIndexBulkActionType, isEligible: (site: SiteIndexSite) => boolean) =>
@@ -101,7 +94,7 @@ const SiteIndexBulkBar: FC<SiteIndexBulkBarProps> = ({ onSitesChanged }) => {
         canEdit={canEdit}
         canDelete={canDelete}
         canSubmit={canSubmit}
-        onCancel={clearSelection}
+        onCancel={cancelSelection}
         onDelete={() => {
           if (!canDelete) {
             return;

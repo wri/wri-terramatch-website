@@ -10,6 +10,7 @@ import FrameworkProvider, { toFramework } from "@/context/framework.provider";
 import { SrpReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -36,6 +37,7 @@ type SrpReportContentProps = {
 
 const SrpReportContent: FC<SrpReportContentProps> = ({ srpReport, taskDueAt }) => {
   const t = useT();
+  useReportOverviewOpened("srp-report", srpReport.uuid);
   const router = useRouter();
   const srpReportUUID = srpReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

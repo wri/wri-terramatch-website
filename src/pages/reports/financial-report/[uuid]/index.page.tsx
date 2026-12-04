@@ -11,6 +11,7 @@ import { ToastType, useToastContext } from "@/context/toast.provider";
 import { FinancialReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { REPORTS_INDEX_PATH } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -37,6 +38,7 @@ type FinancialReportContentProps = {
 
 const FinancialReportContent: FC<FinancialReportContentProps> = ({ financialReport, taskDueAt }) => {
   const t = useT();
+  useReportOverviewOpened("financial-report", financialReport.uuid);
   const router = useRouter();
   const financialReportUUID = financialReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

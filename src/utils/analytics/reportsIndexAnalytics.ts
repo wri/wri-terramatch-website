@@ -50,7 +50,7 @@ export {
   REPORT_OPENED_ENTRY_POINT_INDEX_ROW_ACTION
 };
 
-const INDEX_FILTER_FIELDS = ["report_type", "status", "updates", "due_date"] as const;
+const INDEX_FILTER_FIELDS = ["report_type", "status", "change_request_status", "due_date"] as const;
 
 export type IndexFilterField = (typeof INDEX_FILTER_FIELDS)[number];
 /** The value of each filter field, or "" when that filter is not active. */
@@ -69,40 +69,71 @@ export const trackIndexFilterApplied = ({
   filterField,
   filterValue,
   isDefaultFilter,
-  dateDimension
+  dateDimension,
+  filterAction,
+  activeFilterCount
 }: {
   filterField: IndexFilterField;
-  filterValue: string;
+  filterValue?: string;
   isDefaultFilter: boolean;
   dateDimension?: IndexDateDimension;
+  filterAction: "applied" | "removed";
+  activeFilterCount: number;
 }): void => {
   trackReportsIndexAnalyticsEvent("index_filter_applied", {
     filter_field: filterField,
     filter_value: filterValue,
     is_default_filter: isDefaultFilter,
-    date_dimension: dateDimension
+    date_dimension: dateDimension,
+    filter_action: filterAction,
+    active_filter_count: activeFilterCount
   });
 };
 
-/** Emits one `index_filter_applied` per filter field whose value changed, including filters that were removed. */
+const countActiveFilters = (values: IndexFilterValues): number =>
+  INDEX_FILTER_FIELDS.filter(filterField => values[filterField] !== "").length;
+
+/**
+ * Emits one `index_filter_applied` per filter field whose value changed, or a single `cleared_all` event when the
+ * user cleared every filter at once.
+ */
 export const trackIndexFiltersChanged = ({
   previous,
   next,
-  dateDimension
+  dateDimension,
+  clearedAll
 }: {
   previous: IndexFilterValues;
   next: IndexFilterValues;
   dateDimension: IndexDateDimension;
+  clearedAll: boolean;
 }): void => {
+  const activeFilterCount = countActiveFilters(next);
+
+  if (clearedAll) {
+    if (countActiveFilters(previous) === 0) return;
+
+    trackReportsIndexAnalyticsEvent("index_filter_applied", {
+      filter_field: "all",
+      filter_action: "cleared_all",
+      is_default_filter: false,
+      active_filter_count: activeFilterCount
+    });
+    return;
+  }
+
   for (const filterField of INDEX_FILTER_FIELDS) {
     const filterValue = next[filterField];
     if (filterValue === previous[filterField]) continue;
 
+    const isActive = filterValue !== "";
     trackIndexFilterApplied({
       filterField,
-      filterValue,
+      filterValue: isActive ? filterValue : undefined,
       isDefaultFilter: false,
-      dateDimension: filterField === "due_date" && filterValue !== "" ? dateDimension : undefined
+      dateDimension: filterField === "due_date" && isActive ? dateDimension : undefined,
+      filterAction: isActive ? "applied" : "removed",
+      activeFilterCount
     });
   }
 };
@@ -125,15 +156,18 @@ export const trackIndexSearchUsed = ({ searchScope }: { searchScope: IndexSearch
 export const trackIndexRowActionClicked = ({
   actionType,
   entityType,
+  entityId,
   status
 }: {
   actionType: IndexRowActionType;
   entityType: ReportEntityType;
+  entityId: string;
   status: string;
 }): void => {
   trackReportsIndexAnalyticsEvent("index_row_action_clicked", {
     action_type: actionType,
     entity_type: entityType,
+    entity_id: entityId,
     status
   });
 };

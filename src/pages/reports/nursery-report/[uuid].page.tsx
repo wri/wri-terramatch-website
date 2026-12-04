@@ -11,6 +11,7 @@ import FrameworkProvider, { toFramework } from "@/context/framework.provider";
 import { NurseryFullDto, NurseryReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import NurseryReportDetailsTab from "@/pages/reports/nursery-report/tabs/Details";
 import NurseryReportGoalsAndProgressTab from "@/pages/reports/nursery-report/tabs/GoalsAndProgress";
@@ -41,6 +42,7 @@ type NurseryReportContentProps = {
 
 const NurseryReportContent: FC<NurseryReportContentProps> = ({ nurseryReport, nursery, taskDueAt }) => {
   const t = useT();
+  useReportOverviewOpened("nursery-report", nurseryReport.uuid);
   const router = useRouter();
   const nurseryReportUUID = nurseryReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

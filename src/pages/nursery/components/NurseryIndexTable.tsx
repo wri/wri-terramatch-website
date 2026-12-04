@@ -79,7 +79,12 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
               showChevron={false}
               onClick={event => {
                 stopRowClick(event);
-                analytics?.trackRowActionClicked({ actionType: "open", entityType: "nursery", status: nursery.status });
+                analytics?.trackRowActionClicked({
+                  actionType: "open",
+                  entityType: "nursery",
+                  entityId: nursery.id,
+                  status: nursery.status
+                });
               }}
             />
           </ChakraTableCell>
@@ -122,6 +127,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
                   analytics?.trackRowActionClicked({
                     actionType: "download",
                     entityType: "nursery",
+                    entityId: nursery.id,
                     status: nursery.status
                   });
                   return downloadNurseries([nursery], t);

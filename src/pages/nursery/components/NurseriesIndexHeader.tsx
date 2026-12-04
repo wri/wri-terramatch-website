@@ -71,11 +71,13 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
     (
       nextStatuses: string[],
       nextUpdates: string[],
-      nextNeedsAction = keepsNeedsAction(needsAction, statuses, nextStatuses)
+      nextNeedsAction = keepsNeedsAction(needsAction, statuses, nextStatuses),
+      clearedAll = false
     ) => {
       analytics?.trackFiltersChanged({
         previous: { status: statuses, change_request_status: updates },
-        next: { status: nextStatuses, change_request_status: nextUpdates }
+        next: { status: nextStatuses, change_request_status: nextUpdates },
+        clearedAll
       });
       onApplyFilters(nextStatuses, nextUpdates, nextNeedsAction);
     },
@@ -209,7 +211,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       selectedFilters={activeFilterLabels}
       showClearFilters={activeFilterLabels.length > 0}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [])}
+      onClearFilters={() => applyFilters([], [], false, true)}
       button={embeddedInProject ? addNurseryButton : undefined}
     />
   );

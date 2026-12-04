@@ -73,7 +73,7 @@ const toIndexFilterValues = (
 ): IndexFilterValues => ({
   report_type: joinSorted(filters.reportTypes),
   status: joinSorted(filters.statuses),
-  updates: joinSorted(filters.updateStatuses),
+  change_request_status: joinSorted(filters.updateStatuses),
   due_date: formatReportPeriodLabel(filters, format) ?? ""
 });
 
@@ -171,12 +171,13 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   // Every filter change the user makes (drawer Apply, chip removal, Clear all) goes through here. The
   // filters the page sets up itself call setFilters directly, so they aren't reported as filter usage.
   const updateActiveFilters = useCallback(
-    (next: ReportFilterState) => {
+    (next: ReportFilterState, clearedAll = false) => {
       trackFiltersChanged({
         previous: toIndexFilterValues(selectedFilters, format),
         next: toIndexFilterValues(entityProfile ? next : getFiltersForReportsTab(next, activeTab), format),
         dateDimension:
-          getReportPeriodControl(activeTab, next.reportTypes) === "date-range" ? "disturbance_date" : "due_date"
+          getReportPeriodControl(activeTab, next.reportTypes) === "date-range" ? "disturbance_date" : "due_date",
+        clearedAll
       });
       setFilters(next);
     },
@@ -272,7 +273,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   );
 
   const clearFilters = useCallback(() => {
-    updateActiveFilters(EMPTY_REPORT_FILTERS);
+    updateActiveFilters(EMPTY_REPORT_FILTERS, true);
     // On an entity profile tab the filters are local; never navigate away to the reports index.
     if (entityProfile) return;
     if (source === "project") {
