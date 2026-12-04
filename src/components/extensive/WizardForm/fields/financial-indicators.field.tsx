@@ -96,7 +96,7 @@ export const FinancialIndicatorsField: FormFieldFactory = {
           indicators={indicators}
           years={years}
           groups={groups}
-          currencyCode={(type === "financial-reports" ? record?.currency : orgDetails?.currency) ?? undefined}
+          currencyCode={(type === "financial-reports" ? record?.currency : null) ?? orgDetails?.currency ?? undefined}
         />
       ) : (
         t("Answer Not Provided")
