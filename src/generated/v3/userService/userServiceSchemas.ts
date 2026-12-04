@@ -52,7 +52,12 @@ export type ResetPasswordRequest = {
   callbackUrl: string;
 };
 
-export type ResetPasswordDto = {};
+export type ResetPasswordDto = {
+  /**
+   * Must contain at least 8 characters, including uppercase letters, lowercase letters and numbers.
+   */
+  newPassword: string;
+};
 
 export type VerificationUserResponseDto = {
   verified: boolean;
@@ -868,9 +873,13 @@ export type UserUpdateAttributes = {
    */
   emailAddress?: string | null;
   /**
-   * Password
+   * New password. Must contain at least 8 characters, including uppercase letters, lowercase letters and numbers.
    */
-  password?: string | null;
+  password?: string;
+  /**
+   * The user's current password. Required when a user changes their own password.
+   */
+  currentPassword?: string;
   /**
    * Job role
    */
