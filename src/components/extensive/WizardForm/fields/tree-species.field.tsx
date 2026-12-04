@@ -11,7 +11,7 @@ import { getAnswer } from "@/components/extensive/WizardForm/utils";
 import { isNotNull } from "@/utils/array";
 import { addValidationWith } from "@/utils/yup";
 
-function resolveTreeSpeciesFormCollection(
+export function resolveTreeSpeciesFormCollection(
   collection: string | null | undefined,
   linkedFieldKey: string | null | undefined
 ): string {
