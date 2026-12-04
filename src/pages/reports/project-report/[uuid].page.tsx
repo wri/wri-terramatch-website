@@ -9,6 +9,7 @@ import { useTask } from "@/connections/Task";
 import FrameworkProvider, { shouldHideNurseries, useFrameworkContext } from "@/context/framework.provider";
 import { ProjectReportFullDto, TaskFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { getReportsIndexUrl, withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -38,6 +39,7 @@ type ProjectReportContentProps = {
 
 const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, task }) => {
   const t = useT();
+  useReportOverviewOpened("project-report", projectReport.uuid);
   const router = useRouter();
   const { framework } = useFrameworkContext();
   const [, { data: project }] = useFullProject({ id: projectReport.projectUuid! });
