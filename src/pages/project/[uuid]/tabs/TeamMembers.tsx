@@ -74,8 +74,8 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   const handleInvite = () => setShowInviteModal(true);
 
   const changeRole = useCallback(
-    (role: string | null) => {
-      analytics.trackFilterChanged({ filterField: "role", previous: selectedRole, next: role });
+    (role: string | null, clearedAll = false) => {
+      analytics.trackFilterChanged({ filterField: "role", previous: selectedRole, next: role, clearedAll });
       setSelectedRole(role);
     },
     [selectedRole]
@@ -149,7 +149,7 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
       <ToolbarTable
         className="sticky top-[5.5625rem] z-10 mb-3 !px-8 !py-4 mobile:top-[7.8125rem]"
         onClearFilters={() => {
-          changeRole(null);
+          changeRole(null, true);
           handleQueryChange("");
         }}
         filters={[
@@ -258,7 +258,11 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
                             variant: "secondary",
                             onClick: () => {
                               // Every listed user is an accepted project member.
-                              analytics.trackRowActionClicked({ actionType: "remove", status: "approved" });
+                              analytics.trackRowActionClicked({
+                                actionType: "remove",
+                                entityId: rowData.uuid ?? null,
+                                status: "approved"
+                              });
                               setDeletePartnerData(rowData);
                             },
                             leftIcon: (
