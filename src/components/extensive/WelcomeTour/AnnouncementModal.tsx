@@ -1,18 +1,13 @@
 import { Flex, Text } from "@chakra-ui/react";
-import DOMPurify from "isomorphic-dompurify";
-import { FC, useCallback, useMemo } from "react";
+import { FC, ReactNode, useCallback } from "react";
 
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-
-const BODY_LINK_CSS = {
-  "& a": { fontWeight: "bold" }
-};
 
 export interface AnnouncementModalProps {
   open: boolean;
   title: string;
   lead: string;
-  paragraphs: string[];
+  paragraphs: ReactNode[];
   primaryCtaLabel: string;
   primaryCtaHref: string;
   secondaryCtaLabel: string;
@@ -35,11 +30,6 @@ const AnnouncementModal: FC<AnnouncementModalProps> = ({
   onPrimaryAction,
   onDontShowAgain
 }) => {
-  const sanitizedParagraphs = useMemo(
-    () => paragraphs.map(paragraph => DOMPurify.sanitize(paragraph, { ADD_ATTR: ["target"] })),
-    [paragraphs]
-  );
-
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) onSkip();
@@ -64,14 +54,11 @@ const AnnouncementModal: FC<AnnouncementModalProps> = ({
           <Text textStyle="600" color="primary.700">
             {lead}
           </Text>
-          {sanitizedParagraphs.map(paragraph => (
-            <Text
-              key={paragraph}
-              textStyle="400"
-              color="neutral.900"
-              css={BODY_LINK_CSS}
-              dangerouslySetInnerHTML={{ __html: paragraph }}
-            />
+          {paragraphs.map((paragraph, index) => (
+            // Static, never-reordered list: the index is a stable key here.
+            <Text key={index} textStyle="400" color="neutral.900">
+              {paragraph}
+            </Text>
           ))}
         </Flex>
       }

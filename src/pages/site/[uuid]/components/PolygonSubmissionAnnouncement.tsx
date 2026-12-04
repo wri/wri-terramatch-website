@@ -4,8 +4,19 @@ import { FC, useMemo } from "react";
 import AnnouncementModal from "@/components/extensive/WelcomeTour/AnnouncementModal";
 import { useDismissibleAnnouncement } from "@/components/extensive/WelcomeTour/useDismissibleAnnouncement";
 import { polygonSubmissionTutorialsLink } from "@/constants/links";
+import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 
 const POLYGON_SUBMISSION_ANNOUNCEMENT_ID = "polygon_submission_announcement";
+
+const SUPPORT_EMAIL = "info@terramatch.org";
+
+const INLINE_BUTTON_CLASS = "!h-auto !px-1 !py-0 align-baseline";
+
+const openTutorials = () => window.open(polygonSubmissionTutorialsLink, "_blank", "noopener,noreferrer");
+
+const openSupportEmail = () => {
+  window.location.href = `mailto:${SUPPORT_EMAIL}`;
+};
 
 const PolygonSubmissionAnnouncement: FC = () => {
   const t = useT();
@@ -18,12 +29,22 @@ const PolygonSubmissionAnnouncement: FC = () => {
       t(
         "You can now view and edit polygon attributes in a dedicated table, filter and search your polygon list, submit and run validations in bulk, and much more."
       ),
+      t("{tutorialsLink} to learn how to make the most of the new experience.", {
+        tutorialsLink: (
+          <Button variant="borderless" className={INLINE_BUTTON_CLASS} onClick={openTutorials}>
+            {t("Visit our tutorials page")}
+          </Button>
+        )
+      }),
       t(
-        `<a href="{polygonSubmissionTutorialsLink}" target="_blank" rel="noopener noreferrer">Visit our tutorials page</a> to learn how to make the most of the new experience.`,
-        { polygonSubmissionTutorialsLink }
-      ),
-      t(
-        `If you have any questions about your current polygon submission or have any bugs to report, please reach out to <a href="mailto:info@terramatch.org">info@terramatch.org</a>`
+        "If you have any questions about your current polygon submission or have any bugs to report, please reach out to {emailLink}",
+        {
+          emailLink: (
+            <Button variant="borderless" className={INLINE_BUTTON_CLASS} onClick={openSupportEmail}>
+              {SUPPORT_EMAIL}
+            </Button>
+          )
+        }
       )
     ],
     [t]
