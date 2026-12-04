@@ -28,7 +28,10 @@ const FinancialTable: FC<FinancialTableProps> = ({ title, columns, rows, currenc
   const t = useT();
 
   const tableColumns = useMemo<SectionTableColumn[]>(
-    () => [{ key: YEAR_COLUMN_KEY, label: t("Year"), width: YEAR_COLUMN_WIDTH }, ...columns],
+    () => [
+      { key: YEAR_COLUMN_KEY, label: t("Year"), width: columns.length > 1 ? YEAR_COLUMN_WIDTH : undefined },
+      ...columns
+    ],
     [columns, t]
   );
 
