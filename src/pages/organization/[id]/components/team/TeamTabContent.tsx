@@ -117,11 +117,12 @@ const TeamTabContent: FC = () => {
   const handleInvite = () => setShowInviteModal(true);
 
   const changeStatus = useCallback(
-    (status: AssociationStatus | null) => {
+    (status: AssociationStatus | null, clearedAll = false) => {
       analytics.trackFilterChanged({
         filterField: "status",
         previous: selectedStatus == null ? null : STATUS_ANALYTICS_VALUES[selectedStatus],
-        next: status == null ? null : STATUS_ANALYTICS_VALUES[status]
+        next: status == null ? null : STATUS_ANALYTICS_VALUES[status],
+        clearedAll
       });
       setSelectedStatus(status);
     },
@@ -197,7 +198,11 @@ const TeamTabContent: FC = () => {
   );
 
   const openRowAction = useCallback((action: TeamMemberAction, member: TeamMemberRow) => {
-    analytics.trackRowActionClicked({ actionType: action, status: STATUS_ANALYTICS_VALUES[member.associationStatus] });
+    analytics.trackRowActionClicked({
+      actionType: action,
+      entityId: member.id,
+      status: STATUS_ANALYTICS_VALUES[member.associationStatus]
+    });
     setRowAction({ action, member });
   }, []);
 
@@ -395,7 +400,7 @@ const TeamTabContent: FC = () => {
         className="sticky top-[5.3125rem] z-10 mb-3 !px-6 !py-4 mobile:top-[6.8125rem]"
         classNameContentLeft="min-w-0"
         onClearFilters={() => {
-          changeStatus(null);
+          changeStatus(null, true);
           handleQueryChange("");
           setSearchResetKey(key => key + 1);
         }}
