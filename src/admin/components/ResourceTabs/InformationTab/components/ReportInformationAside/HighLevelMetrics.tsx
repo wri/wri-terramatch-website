@@ -11,6 +11,8 @@ import { ContextCondition } from "@/context/ContextCondition";
 import { ALL_TF, Framework } from "@/context/framework.provider";
 import { DemographicCollections } from "@/generated/v3/entityService/entityServiceConstants";
 
+import { HiddenConditionalData } from "../../hiddenConditionalData";
+
 type TotalsType = "workdays" | "workdaysPaid" | "workdaysVolunteer" | "jobs" | "restorationPartners";
 type DemographicResource = "projectReport" | "siteReport";
 type CollectionValue = Record<DemographicResource, readonly string[] | undefined> & {
@@ -95,8 +97,19 @@ const DemographicsTotalField: FC<Omit<DemographicsTotalFieldProps, keyof Collect
     );
   });
 
-const HighLevelMetrics: FC = () => {
+// Answers given under a conditional question answered opposite to the question's condition are
+// excluded from the totals.
+const SITE_REPORT_ANR_ESTIMATE_KEY = "site-rep-num-trees-regenerating";
+
+const HiddenTotal: FC = () => <FunctionField render={() => 0} />;
+
+type HighLevelMetricsProps = {
+  hiddenData: HiddenConditionalData;
+};
+
+const HighLevelMetrics: FC<HighLevelMetricsProps> = ({ hiddenData }) => {
   const { record, resource } = useShowContext();
+  const isCollectionHidden = (collection: string) => hiddenData.collections.has(collection);
 
   const seedlingsEntity: SupportedEntity =
     resource === "nurseryReport"
@@ -155,41 +168,61 @@ const HighLevelMetrics: FC = () => {
           </ContextCondition>
           {resource !== "nurseryReport" && (
             <Labeled label="Total Number Of Trees Planted" sx={inlineLabelSx}>
-              <NumberField
-                source={record.treesPlantedCount ? "treesPlantedCount" : "totalTreesPlantedCount"}
-                emptyText="0"
-              />
+              {isCollectionHidden("tree-planted") ? (
+                <HiddenTotal />
+              ) : (
+                <NumberField
+                  source={record.treesPlantedCount ? "treesPlantedCount" : "totalTreesPlantedCount"}
+                  emptyText="0"
+                />
+              )}
             </Labeled>
           )}
           <ContextCondition frameworksHide={SUMMARY_ANR_ROLLUP_HIDE}>
             {resource === "siteReport" && (
               <Labeled label="Total Number of Trees Regenerating" sx={inlineLabelSx}>
-                <NumberField source="totalTreesRegeneratingSpeciesCount" emptyText="0" />
+                {isCollectionHidden("anr") ? (
+                  <HiddenTotal />
+                ) : (
+                  <NumberField source="totalTreesRegeneratingSpeciesCount" emptyText="0" />
+                )}
               </Labeled>
             )}
             {resource === "projectReport" && (
               <Labeled label="Total Number of Trees Regenerating" sx={inlineLabelSx}>
-                <NumberField source="treesRegeneratingSpeciesCount" emptyText="0" />
+                {isCollectionHidden("anr") ? (
+                  <HiddenTotal />
+                ) : (
+                  <NumberField source="treesRegeneratingSpeciesCount" emptyText="0" />
+                )}
               </Labeled>
             )}
           </ContextCondition>
           <ContextCondition frameworksShow={[Framework.PPC]}>
             {(resource === "projectReport" || resource === "siteReport") && (
               <Labeled label="Total Number Of Seeds Planted" sx={inlineLabelSx}>
-                <NumberField
-                  source={record.seedsPlantedCount ? "seedsPlantedCount" : "totalSeedsPlantedCount"}
-                  emptyText="0"
-                />
+                {isCollectionHidden("seeds") ? (
+                  <HiddenTotal />
+                ) : (
+                  <NumberField
+                    source={record.seedsPlantedCount ? "seedsPlantedCount" : "totalSeedsPlantedCount"}
+                    emptyText="0"
+                  />
+                )}
               </Labeled>
             )}
           </ContextCondition>
           <ContextCondition frameworksShow={[Framework.PPC]}>
             {(resource === "projectReport" || resource === "siteReport") && (
               <Labeled label="Estimate Number of Trees Restored via ANR" sx={inlineLabelSx}>
-                <NumberField
-                  source={resource === "projectReport" ? "regeneratedTreesCount" : "numTreesRegenerating"}
-                  emptyText="0"
-                />
+                {resource === "siteReport" && hiddenData.linkedFieldKeys.has(SITE_REPORT_ANR_ESTIMATE_KEY) ? (
+                  <HiddenTotal />
+                ) : (
+                  <NumberField
+                    source={resource === "projectReport" ? "regeneratedTreesCount" : "numTreesRegenerating"}
+                    emptyText="0"
+                  />
+                )}
               </Labeled>
             )}
           </ContextCondition>
