@@ -1,4 +1,4 @@
-import { FC, useCallback, useEffect, useRef, useState } from "react";
+import { FC, useCallback, useState } from "react";
 
 import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import { EntityIndexModalItem, EntityIndexModals } from "@/components/generic/EntityIndexModals/EntityIndexModals";
@@ -30,17 +30,10 @@ const NurseriesIndexBulkBar: FC<NurseriesIndexBulkBarProps> = ({ onNurseriesChan
   const modalsCopy = useEntityIndexModalsCopy("nursery");
   const analytics = useEntityIndexAnalytics();
 
-  const trackedSelectionCountRef = useRef(selectedNurseries.length);
-  useEffect(() => {
-    if (trackedSelectionCountRef.current === selectedNurseries.length) return;
-
-    trackedSelectionCountRef.current = selectedNurseries.length;
-    // Submit and delete only apply to draft and information required nurseries; delete is the narrower of the two.
-    analytics?.trackSelectionChanged({
-      selectionCount: selectedNurseries.length,
-      eligibleCount: selectedNurseries.filter(isNurserySubmittable).length
-    });
-  }, [analytics, selectedNurseries]);
+  const cancelSelection = useCallback(() => {
+    clearSelection();
+    analytics?.trackSelectionChanged({ selectionCount: 0, eligibleCount: 0 });
+  }, [analytics, clearSelection]);
 
   const trackBulkAction = useCallback(
     (actionType: EntityIndexBulkActionType, isEligible: (nursery: NurseryIndexRow) => boolean) =>
@@ -119,7 +112,7 @@ const NurseriesIndexBulkBar: FC<NurseriesIndexBulkBarProps> = ({ onNurseriesChan
         canEdit={canEdit}
         canDelete={canDelete}
         canSubmit={canSubmit}
-        onCancel={clearSelection}
+        onCancel={cancelSelection}
         onDelete={() => {
           if (!canDelete) {
             return;

@@ -45,7 +45,8 @@ class IndexSelectionStore<T> {
     this.emit();
   };
 
-  setItemsSelected = (items: T[], selected: boolean) => {
+  /** Returns whether the selection changed. */
+  setItemsSelected = (items: T[], selected: boolean): boolean => {
     const next = new Map(this.selectedByKey);
     let changed = false;
 
@@ -57,9 +58,10 @@ class IndexSelectionStore<T> {
       else next.delete(key);
     });
 
-    if (!changed) return;
+    if (!changed) return false;
     this.selectedByKey = next;
     this.emit();
+    return true;
   };
 }
 
@@ -102,7 +104,8 @@ export function createIndexSelection<T>(getKey: (item: T) => string) {
     );
   };
 
-  const useTableSelection = <R extends T>(items: R[]) => {
+  /** `onUserSelectionChange` receives the whole selection after each change the user makes through the table. */
+  const useTableSelection = <R extends T>(items: R[], onUserSelectionChange?: (selectedItems: T[]) => void) => {
     const store = useSelectionStore();
     const { setItemSelected, setItemsSelected } = useSelectionActions();
 
@@ -116,12 +119,16 @@ export function createIndexSelection<T>(getKey: (item: T) => string) {
 
     const isSelected = useCallback((item: T) => store.isSelected(item), [store]);
     const handleRowSelected = useCallback(
-      (item: R, selected: boolean) => setItemSelected(item, selected),
-      [setItemSelected]
+      (item: R, selected: boolean) => {
+        if (setItemSelected(item, selected)) onUserSelectionChange?.(store.getSelectedItems());
+      },
+      [onUserSelectionChange, setItemSelected, store]
     );
     const handleAllItemsSelected = useCallback(
-      (selected: boolean, visibleItems: R[]) => setItemsSelected(visibleItems, selected),
-      [setItemsSelected]
+      (selected: boolean, visibleItems: R[]) => {
+        if (setItemsSelected(visibleItems, selected)) onUserSelectionChange?.(store.getSelectedItems());
+      },
+      [onUserSelectionChange, setItemsSelected, store]
     );
 
     return { selectedRows, isSelected, handleRowSelected, handleAllItemsSelected };
