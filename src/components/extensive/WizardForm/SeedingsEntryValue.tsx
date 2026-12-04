@@ -12,17 +12,13 @@ import PlantTableEntryRenderer, {
   NO_GOAL_PLANTS_PER_PAGE
 } from "@/components/extensive/PageElements/PageContent/components/PlantTableEntryRenderer";
 import { PlantData } from "@/components/extensive/Tables/TreeSpeciesTable";
-import { FieldDefinition } from "@/components/extensive/WizardForm/types";
-import { getAnswer } from "@/components/extensive/WizardForm/utils";
-import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { COUNT_TABLE_SPECIES_PER_PAGE_MIN } from "@/pages/project/[uuid]/tabs/constants/Detail.constants";
 import Table from "@/redesignComponents/dataDisplay/Table/Table";
 import { FULL_WIDTH_TABLE_HEADER_STYLES } from "@/redesignComponents/dataDisplay/Table/tableStyles";
 
 type SeedingsEntryValueProps = {
-  field: FieldDefinition;
-  values: any;
-  fieldsProvider: FormFieldsProvider;
+  seedings: SeedingEntry[];
+  captureCount: boolean;
 };
 
 type SampleSeedingRow = {
@@ -84,16 +80,10 @@ const SeedingsSampleTable: FC<{ seedings: SeedingEntry[] }> = ({ seedings }) => 
   );
 };
 
-const SeedingsEntryValue: FC<SeedingsEntryValueProps> = ({ field, values, fieldsProvider }) => {
+const SeedingsEntryValue: FC<SeedingsEntryValueProps> = ({ seedings, captureCount }) => {
   const t = useT();
-  const seedings = useMemo(
-    () => ((getAnswer(field, values, fieldsProvider) ?? []) as SeedingEntry[]).filter(seeding => seeding != null),
-    [field, fieldsProvider, values]
-  );
 
-  if (seedings.length === 0) return null;
-
-  if (field.additionalProps?.capture_count === true) {
+  if (captureCount) {
     const plants = seedings.map(
       ({ name, amount }) =>
         ({
