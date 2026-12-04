@@ -778,6 +778,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
           trackPolygonDownloaded({
             entityUuid: resolvedSiteUuid,
             polygonType: "monitoring_plot",
+            fileFormat: format,
             polygonId: geometryPolygonUuid,
             polygonCount: 1
           });
@@ -879,6 +880,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         trackPolygonDownloaded({
           entityUuid: resolvedSiteUuid,
           polygonType: "standard",
+          fileFormat: "geojson",
           polygonId: geometryPolygonUuid,
           polygonCount: 1
         });

@@ -89,6 +89,50 @@ export function getCurrencySymbolPrefix(currencyCode: string | undefined): strin
   }
 }
 
+const EMPTY_FINANCIAL_VALUE = "-";
+
+export type FinancialValueFormat = "currency" | "ratio";
+
+/**
+ * Standard display for a value in a financial table: a missing value shows as "-", and every number,
+ * including zero, shows with two decimals (and the currency symbol for monetary values).
+ */
+export const formatFinancialTableValue = (
+  value: number | null,
+  format: FinancialValueFormat,
+  currencyCode: string | undefined
+) => {
+  if (value == null || !Number.isFinite(value)) return EMPTY_FINANCIAL_VALUE;
+
+  const amount = formatFinancialAmount(value, currencyCode);
+  if (format === "ratio") return amount;
+
+  const symbol = getCurrencySymbolPrefix(currencyCode);
+  return symbol === "" ? amount : `${symbol} ${amount}`;
+};
+
+export type FinancialYearRow = {
+  year: number;
+  values: Record<string, number | null>;
+};
+
+type YearlyFinancialAmount = Partial<Pick<FinancialIndicatorDto, "year" | "collection" | "amount">>;
+
+export const getFinancialYearRows = (
+  indicators: YearlyFinancialAmount[],
+  years: number[],
+  collections: readonly string[]
+): FinancialYearRow[] =>
+  years.map(year => ({
+    year,
+    values: Object.fromEntries(
+      collections.map(collection => [
+        collection,
+        indicators.find(indicator => indicator.year === year && indicator.collection === collection)?.amount ?? null
+      ])
+    )
+  }));
+
 function hasIntegerNumberAdditionalProps(field: FieldDefinition): boolean {
   const props = field.additionalProps;
   if (props == null) {
@@ -359,6 +403,14 @@ export const getFinancialYearSummaries = (
     }))
     .sort((a, b) => a.year - b.year);
 };
+
+/**
+ * Revenue collected on its own (the standalone "revenue" form collection) rather than as part of
+ * net profit, which always stores expenses / profit alongside it.
+ */
+export const hasStandaloneRevenue = (summaries: FinancialYearSummary[]) =>
+  summaries.some(({ revenue }) => revenue != null) &&
+  summaries.every(({ expenses, profit }) => expenses == null && profit == null);
 
 /**
  * Sums funding source amounts (already stored in USD) per year. Covers the given financial indicator

@@ -29,6 +29,12 @@ export type NonProfitAnalysisData = BaseYearlyData & {
   [key: string]: string | number | null;
 };
 
+export type RevenueAnalysisData = BaseYearlyData & {
+  revenue: number;
+  revenueUuid: string | null;
+  [key: string]: string | number | null;
+};
+
 export type CurrentRatioData = BaseYearlyData & {
   currentAssets: number;
   currentLiabilities: number;
@@ -87,12 +93,14 @@ export const hasRequiredDocumentationFiles = (
 export type FinancialIndicatorTableData = {
   forProfitAnalysisData: ForProfitAnalysisData[];
   nonProfitAnalysisData: NonProfitAnalysisData[];
+  revenueAnalysisData: RevenueAnalysisData[];
   currentRatioData: CurrentRatioData[];
   documentationData: DocumentationData[];
 };
 
 export const PROFIT_ANALYSIS_COLUMNS = ["year", "revenue", "expenses", "profit"];
 export const NON_PROFILE_ANALYSIS_COLUMNS = ["year", "budget"];
+export const REVENUE_ANALYSIS_COLUMNS = ["year", "revenue"];
 export const CURRENT_RATIO_COLUMNS = ["year", "currentAssets", "currentLiabilities", "currentRatio"];
 export const DOCUMENTATION_COLUMNS = ["year", "description", "exchangeRate", "documentation"];
 
@@ -200,6 +208,18 @@ export function formatFinancialData(
           year,
           budget: row.budget?.amount ?? 0,
           budgetUuid: row.budget?.uuid ?? null
+        };
+      }) ?? [],
+    // Standalone revenue shares the "revenue" collection with the net profit section; only one of the
+    // two sections is ever enabled on a given question.
+    revenueAnalysisData:
+      years?.map(year => {
+        const revenue = groupedData.forProfitAnalysisData[year]?.revenue;
+        return {
+          uuid: revenue?.uuid ?? uuidv4(),
+          year,
+          revenue: revenue?.amount ?? 0,
+          revenueUuid: revenue?.uuid ?? null
         };
       }) ?? [],
     currentRatioData:

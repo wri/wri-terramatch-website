@@ -30,7 +30,7 @@ import {
   EMPTY_REPORT_FILTERS,
   formatReportPeriodLabel,
   getFiltersForReportsTab,
-  getInitialProgressFilters,
+  getInitialReportFilters,
   getReportPeriodControl,
   getReportTypeLabels,
   hasReportTypeFilter,
@@ -184,7 +184,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   );
 
   useEffect(() => {
-    setFilters(getInitialProgressFilters(source, reportTypeFromQuery));
+    setFilters(getInitialReportFilters(source, reportTypeFromQuery));
   }, [reportTypeFromQuery, setFilters, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
