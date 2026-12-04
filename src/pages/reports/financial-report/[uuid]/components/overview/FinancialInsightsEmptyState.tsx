@@ -15,6 +15,7 @@ const FinancialInsightsEmptyState: FC<FinancialInsightsEmptyStateProps> = ({ isR
   return isReportDue ? (
     <ChartCard title={t("Report not started yet")} className="!h-[9.75rem]">
       <ChartEmptyState
+        placeholderMinHeight="0"
         message={t(
           "Financial insights for this reporting period will appear once you start the report and add its financial data."
         )}
@@ -22,7 +23,10 @@ const FinancialInsightsEmptyState: FC<FinancialInsightsEmptyStateProps> = ({ isR
     </ChartCard>
   ) : (
     <ChartCard title={t("Financial Insights unavailable")} className="!h-[9.75rem]">
-      <ChartEmptyState message={t("Charts will appear after financial data is added for this reporting year.")} />
+      <ChartEmptyState
+        placeholderMinHeight="0"
+        message={t("Charts will appear after financial data is added for this reporting year.")}
+      />
     </ChartCard>
   );
 };
