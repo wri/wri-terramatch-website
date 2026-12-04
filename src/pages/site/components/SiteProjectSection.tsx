@@ -222,7 +222,7 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
   });
 
   const trackRowAction = (actionType: EntityIndexRowActionType) =>
-    analytics?.trackRowActionClicked({ actionType, entityType: "site", status: site.status });
+    analytics?.trackRowActionClicked({ actionType, entityType: "site", entityId: site.id, status: site.status });
 
   return (
     <TableRow
