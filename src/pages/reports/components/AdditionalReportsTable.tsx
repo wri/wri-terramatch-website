@@ -235,7 +235,12 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
             {isMobile ? (
               <DownloadActionCell
                 onDownload={() => {
-                  trackRowActionClicked({ actionType: "download", entityType: report.type, status: report.status });
+                  trackRowActionClicked({
+                    actionType: "download",
+                    entityType: report.type,
+                    entityId: report.id,
+                    status: report.status
+                  });
                   return downloadReports([report], t);
                 }}
               />
