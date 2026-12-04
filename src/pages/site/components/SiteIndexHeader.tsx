@@ -21,7 +21,7 @@ import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 
 import type { SiteIndexProject } from "./siteIndex.types";
-import { ALL_PROJECTS_VIEW } from "./siteIndex.utils";
+import { ALL_PROJECTS_VIEW, toSiteIndexUpdateRequestStatuses } from "./siteIndex.utils";
 import SiteIndexFilterDrawer, {
   type SiteIndexFilterStatus,
   type SiteIndexFilterUpdate,
@@ -120,11 +120,14 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
     (
       nextStatusFilters: SiteIndexFilterStatus[],
       nextUpdateFilters: SiteIndexFilterUpdate[],
-      nextNeedsAction = keepsNeedsAction(needsAction, statusFilters, nextStatusFilters)
+      nextNeedsAction = keepsNeedsAction(needsAction, statusFilters, nextStatusFilters),
+      clearedAll = false
     ) => {
+      // The "Complete" option is the backend's approved change request status.
       analytics?.trackFiltersChanged({
-        previous: { status: statusFilters, change_request_status: updateFilters },
-        next: { status: nextStatusFilters, change_request_status: nextUpdateFilters }
+        previous: { status: statusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(updateFilters) },
+        next: { status: nextStatusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(nextUpdateFilters) },
+        clearedAll
       });
       onApplyFilters(nextStatusFilters, nextUpdateFilters, nextNeedsAction);
     },
@@ -230,7 +233,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       }
       selectedFilters={selectedFilters}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [])}
+      onClearFilters={() => applyFilters([], [], false, true)}
       showClearFilters={selectedFilters.length > 0}
       button={embeddedInProject ? addSiteButton : undefined}
     />
