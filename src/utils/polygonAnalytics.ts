@@ -22,6 +22,8 @@ export type ProjectSelectionMethod = "list" | "search" | "map";
 
 export type PolygonDownloadScope = "project" | "site";
 
+export type PolygonDownloadFileFormat = "csv" | "geojson" | "kml" | "kmz";
+
 export type PolygonValidationErrorType =
   | "overlap"
   | "self_intersection"
@@ -33,7 +35,7 @@ export type PolygonValidationErrorType =
   | "polygon_type"
   | "estimated_area"
   | "plant_start_date"
-  | "unknown";
+  | "other";
 
 const CRITERIA_ID_TO_VALIDATION_ERROR: Record<number, PolygonValidationErrorType> = {
   3: "overlap",
@@ -69,7 +71,7 @@ export const inferUploadFileFormat = (fileName: string): string => {
   if (lowerName.endsWith(".geojson")) return "geojson";
   if (lowerName.endsWith(".kml")) return "kml";
   if (lowerName.endsWith(".zip")) return "shapefile";
-  return "unknown";
+  return "other";
 };
 
 export const classifyUploadFailureErrorType = (message: string): PolygonUploadErrorType => {
@@ -91,7 +93,7 @@ export const resolveValidationErrorTypes = (validation: ValidationDto): PolygonV
     }
 
     const mapped = CRITERIA_ID_TO_VALIDATION_ERROR[criteria.criteriaId];
-    errorTypes.add(mapped ?? "unknown");
+    errorTypes.add(mapped ?? "other");
   }
 
   return Array.from(errorTypes);
@@ -186,25 +188,40 @@ export const trackBulkActionCompleted = ({
   });
 };
 
+export const trackPolygonCommented = ({ siteUuid, polygonId }: { siteUuid: string; polygonId: string }): void => {
+  trackPolygonEvent("polygon_commented", {
+    ...getPolygonAnalyticsContext({ entityType: "site", entityId: siteUuid }),
+    polygon_id: polygonId
+  });
+};
+
+/** Sent once per confirmed submission, however many polygons it holds. */
+export const trackPolygonSubmitted = ({ polygonCount }: { polygonCount: number }): void => {
+  trackPolygonEvent("polygon_submitted", { polygon_count: polygonCount });
+};
+
 export const trackPolygonDownloaded = ({
   entityUuid,
   entityType = "sites",
   polygonType,
+  fileFormat,
   polygonId,
   polygonCount
 }: {
   entityUuid: string;
   entityType?: PolygonAnalyticsEntityName;
   polygonType: PolygonType;
+  fileFormat: PolygonDownloadFileFormat;
   polygonId?: string;
   polygonCount?: number;
 }): void => {
   trackPolygonEvent("polygon_downloaded", {
     ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
     polygon_type: polygonType,
+    file_format: fileFormat,
     download_scope: entityType === "projects" ? "project" : "site",
-    ...(polygonId != null && polygonId !== "" ? { polygon_id: polygonId } : {}),
-    ...(polygonCount != null ? { polygon_count: polygonCount } : {})
+    polygon_id: polygonId,
+    polygon_count: polygonCount
   });
 };
 

@@ -5,12 +5,19 @@ import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessa
 
 type SectionFeedbackBannerProps = {
   sectionName: string;
+  stepId: string;
   feedback?: string | null;
   isVisible: boolean;
-  onDisplayed: (sectionName: string) => void;
+  onDisplayed: (sectionName: string, formStepId: string) => void;
 };
 
-const SectionFeedbackBanner: FC<SectionFeedbackBannerProps> = ({ sectionName, feedback, isVisible, onDisplayed }) => {
+const SectionFeedbackBanner: FC<SectionFeedbackBannerProps> = ({
+  sectionName,
+  stepId,
+  feedback,
+  isVisible,
+  onDisplayed
+}) => {
   const t = useT();
   const lastTrackedSection = useRef<string | null>(null);
 
@@ -19,8 +26,8 @@ const SectionFeedbackBanner: FC<SectionFeedbackBannerProps> = ({ sectionName, fe
     if (lastTrackedSection.current === sectionName) return;
 
     lastTrackedSection.current = sectionName;
-    onDisplayed(sectionName);
-  }, [isVisible, onDisplayed, sectionName]);
+    onDisplayed(sectionName, stepId);
+  }, [isVisible, onDisplayed, sectionName, stepId]);
 
   if (!isVisible) return null;
 

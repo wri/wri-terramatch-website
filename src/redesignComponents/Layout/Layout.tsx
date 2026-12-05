@@ -5,12 +5,13 @@ import { useRouter } from "next/router";
 import { FC, Fragment, PropsWithChildren, useEffect } from "react";
 
 import { useMyOrg } from "@/connections/Organisation";
+import { useReportingFrameworks } from "@/connections/ReportingFramework";
 import { useMyUser } from "@/connections/User";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import LayoutChromeScale from "@/styles/LayoutChromeScale";
 import { toSideNavState, trackSideNavDisplayedOnce } from "@/utils/analytics/sideNavigationAnalytics";
 import { getSidebarCollapsed, setSidebarCollapsed } from "@/utils/sidebarCollapsedState";
-import { userHasNurseries } from "@/utils/userAccessUtils";
+import { getFrameworkNavSections, isOrgPendingApproval } from "@/utils/userAccessUtils";
 
 import { NurseryIcon } from "../foundations/Icons/NavigationSections/NurseryIcon";
 import { OpportunitiesIcon } from "../foundations/Icons/NavigationSections/OpportunitiesIcon";
@@ -21,7 +22,10 @@ import { ReportsIcon } from "../foundations/Icons/NavigationSections/ReportsIcon
 import { SiteIcon } from "../foundations/Icons/NavigationSections/SiteIcon";
 import Footer from "../navigation/Footer/Footer";
 import Navbar from "../navigation/NavBar/Navbar";
-import SideNavigation, { SideNavigationGroup } from "../navigation/NavBar/SideNavigation/SideNavigation";
+import SideNavigation, {
+  SideNavigationGroup,
+  SideNavigationLink
+} from "../navigation/NavBar/SideNavigation/SideNavigation";
 import { useSideNavUserRole } from "../navigation/NavBar/SideNavigation/useSideNavUserRole";
 import { useNavbarData } from "../navigation/NavBar/useNavbarData";
 import { useLayoutShell } from "./LayoutShell.provider";
@@ -34,8 +38,12 @@ const ROUTES_WITHOUT_SIDE_NAVIGATION = [
   "/organization/assign",
   "/organization/create",
   "/organization/status/pending",
+  "/organization/status/rejected",
   "/auth/signup/confirm"
 ];
+
+// Users of an organisation pending approval may only reach their organisation and the opportunities page.
+const PENDING_APPROVAL_NAV_ITEMS: SideNavigationLink["navItem"][] = ["organization", "opportunities"];
 
 const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
   const t = useT();
@@ -50,82 +58,100 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
   const data = useNavbarData();
   const isAdmin = useIsAdmin();
   const userRole = useSideNavUserRole();
-  const showNurseries = userHasNurseries(myUser);
+  const [reportingFrameworksLoaded, { data: reportingFrameworks }] = useReportingFrameworks({
+    enabled: data.isLoggedIn && !isAdmin
+  });
+  const frameworkSections = getFrameworkNavSections(myUser?.frameworks, reportingFrameworks);
+  const showSites = isAdmin || frameworkSections.hasSites;
+  const showNurseries = isAdmin || frameworkSections.hasNurseries;
+  const showReports = isAdmin || frameworkSections.hasReports;
   const showLoggedInFooter = router.pathname === "/home";
   const showSideNavigation = !ROUTES_WITHOUT_SIDE_NAVIGATION.includes(router.pathname);
 
+  const managementLinks: SideNavigationLink[] = [
+    {
+      navItem: "organization",
+      href: isAdmin
+        ? "/admin#/organisation"
+        : myOrg?.organisationId != null
+        ? `/organization/${myOrg.organisationId}`
+        : "/",
+      icon: <OrganizationIcon boxSize={4} />,
+      label: isAdmin ? "Organizations" : "My Organization"
+    },
+    {
+      navItem: "projects",
+      href: "/my-projects",
+      activePaths: [
+        "/my-projects",
+        "/project",
+        ...(profileOpenedFromProject ? [`/site/${router.query.uuid}`] : []),
+        ...(nurseryOpenedFromProject ? [`/nursery/${router.query.uuid}`] : [])
+      ],
+      icon: <ProjectIcon boxSize={4} />,
+      label: "Projects"
+    },
+    ...(showSites
+      ? [
+          {
+            navItem: "sites" as const,
+            href: isAdmin ? "/admin#/site" : "/site",
+            activePaths: profileOpenedFromProject ? [] : undefined,
+            icon: <SiteIcon boxSize={4} />,
+            label: "Sites"
+          }
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            navItem: "polygons" as const,
+            href: "/polygon-review",
+            icon: <PolygonsIcon boxSize={4} />,
+            label: "Polygons"
+          }
+        ]
+      : []),
+    ...(showNurseries
+      ? [
+          {
+            navItem: "nurseries" as const,
+            href: isAdmin ? "/admin#/nursery" : "/nursery",
+            activePaths: nurseryOpenedFromProject ? [] : undefined,
+            icon: <NurseryIcon boxSize={4} />,
+            label: "Nurseries"
+          }
+        ]
+      : []),
+    ...(showReports
+      ? [
+          {
+            navItem: "reports" as const,
+            href: isAdmin ? "/admin#/projectReport" : "/reports?view=all",
+            activePaths: isAdmin ? undefined : ["/reports"],
+            icon: <ReportsIcon boxSize={4} />,
+            label: "Reports"
+          }
+        ]
+      : []),
+    {
+      navItem: "opportunities",
+      href: "/opportunities",
+      icon: <OpportunitiesIcon boxSize={4} />,
+      label: "Opportunities"
+    }
+  ];
   const sideNavigationGroups: SideNavigationGroup[] = [
     {
       id: "management",
-      links: [
-        {
-          navItem: "organization",
-          href: isAdmin
-            ? "/admin#/organisation"
-            : myOrg?.organisationId != null
-            ? `/organization/${myOrg.organisationId}`
-            : "/",
-          icon: <OrganizationIcon boxSize={4} />,
-          label: isAdmin ? "Organizations" : "My Organization"
-        },
-        {
-          navItem: "projects",
-          href: "/my-projects",
-          activePaths: [
-            "/my-projects",
-            "/project",
-            ...(profileOpenedFromProject ? [`/site/${router.query.uuid}`] : []),
-            ...(nurseryOpenedFromProject ? [`/nursery/${router.query.uuid}`] : [])
-          ],
-          icon: <ProjectIcon boxSize={4} />,
-          label: "Projects"
-        },
-        {
-          navItem: "sites",
-          href: isAdmin ? "/admin#/site" : "/site",
-          activePaths: profileOpenedFromProject ? [] : undefined,
-          icon: <SiteIcon boxSize={4} />,
-          label: "Sites"
-        },
-        ...(isAdmin
-          ? [
-              {
-                navItem: "polygons" as const,
-                href: "/polygon-review",
-                icon: <PolygonsIcon boxSize={4} />,
-                label: "Polygons"
-              }
-            ]
-          : []),
-        ...(showNurseries
-          ? [
-              {
-                navItem: "nurseries" as const,
-                href: isAdmin ? "/admin#/nursery" : "/nursery",
-                activePaths: nurseryOpenedFromProject ? [] : undefined,
-                icon: <NurseryIcon boxSize={4} />,
-                label: "Nurseries"
-              }
-            ]
-          : []),
-        {
-          navItem: "reports",
-          href: isAdmin ? "/admin#/projectReport" : "/reports?view=all",
-          activePaths: isAdmin ? undefined : ["/reports"],
-          icon: <ReportsIcon boxSize={4} />,
-          label: "Reports"
-        },
-        {
-          navItem: "opportunities",
-          href: "/opportunities",
-          icon: <OpportunitiesIcon boxSize={4} />,
-          label: "Opportunities"
-        }
-      ]
+      links: isOrgPendingApproval(myOrg)
+        ? managementLinks.filter(({ navItem }) => PENDING_APPROVAL_NAV_ITEMS.includes(navItem))
+        : managementLinks
     }
   ];
 
-  const isSideNavigationReady = data.isLoggedIn && showSideNavigation && myUser != null;
+  const isSideNavigationReady =
+    data.isLoggedIn && showSideNavigation && myUser != null && (isAdmin || reportingFrameworksLoaded);
 
   useEffect(() => {
     // The side navigation is hidden below the Chakra `md` breakpoint (48em); only count it when it is rendered.

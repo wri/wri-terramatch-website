@@ -3,6 +3,7 @@ import { useT } from "@transifex/react";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
+import EntityIndexAnalyticsProvider from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import type { ProjectFullDto, ProjectNurseriesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { INDEX_SEARCH_DEBOUNCE_MS } from "@/hooks/useIndexViewState";
@@ -14,6 +15,7 @@ import { useNurseriesIndexData } from "@/pages/nursery/useNurseriesIndexData";
 import { useNurseryProjectRows } from "@/pages/nursery/useNurseryProjectRows";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
+import { PAGE_CONTEXT_PROJECT_NURSERIES_TAB } from "@/utils/analytics/pageContext";
 
 type ProjectNurseriesTabProps = {
   project: ProjectFullDto;
@@ -24,9 +26,10 @@ const ProjectNurseriesBody: FC<{
   search: string;
   statuses: string[];
   updates: string[];
+  needsAction: boolean;
   isFiltered: boolean;
-}> = ({ meta, search, statuses, updates, isFiltered }) => {
-  const filters = useMemo(() => ({ search, statuses, updates }), [search, statuses, updates]);
+}> = ({ meta, search, statuses, updates, needsAction, isFiltered }) => {
+  const filters = useMemo(() => ({ search, statuses, updates, needsAction }), [needsAction, search, statuses, updates]);
   const nurseries = useNurseryProjectRows(meta, filters, true);
   return <NurseryProjectBody meta={meta} nurseries={nurseries} isFiltered={isFiltered} embeddedInProject />;
 };
@@ -39,16 +42,18 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [statuses, setStatuses] = useState<string[]>([]);
   const [updates, setUpdates] = useState<string[]>([]);
+  const [needsAction, setNeedsAction] = useState(false);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setDebouncedQuery(query.trim()), INDEX_SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timeoutId);
   }, [query]);
 
-  const { metas, loading, error, nurseryTotal } = useNurseriesIndexData({
+  const { metas, loading, error, nurseryTotal, needsActionTotal } = useNurseriesIndexData({
     search: debouncedQuery,
     statuses,
     updates,
+    needsAction,
     projectUuid: project.uuid,
     enabled: true,
     reloadNonce
@@ -64,10 +69,11 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
   const handleNurseriesChanged = useCallback(() => setReloadNonce(current => current + 1), []);
 
   const handleApplyFilters = useCallback(
-    (nextStatuses: string[], nextUpdates: string[]) => {
+    (nextStatuses: string[], nextUpdates: string[], nextNeedsAction: boolean) => {
       clearSelection();
       setStatuses(nextStatuses);
       setUpdates(nextUpdates);
+      setNeedsAction(nextNeedsAction);
     },
     [clearSelection]
   );
@@ -81,6 +87,8 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
         viewItems={[]}
         statuses={statuses}
         updates={updates}
+        needsAction={needsAction}
+        needsActionCount={needsActionTotal}
         addNurseryHref={addNurseryHref}
         onApplyFilters={handleApplyFilters}
         onViewChange={() => undefined}
@@ -114,6 +122,7 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
             search={debouncedQuery}
             statuses={statuses}
             updates={updates}
+            needsAction={needsAction}
             isFiltered={hasActiveFilters}
           />
         )}
@@ -124,9 +133,11 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
 };
 
 const ProjectNurseriesTab: FC<ProjectNurseriesTabProps> = ({ project }) => (
-  <NurseriesSelectionProvider>
-    <ProjectNurseriesTabContent project={project} />
-  </NurseriesSelectionProvider>
+  <EntityIndexAnalyticsProvider pageContext={PAGE_CONTEXT_PROJECT_NURSERIES_TAB}>
+    <NurseriesSelectionProvider>
+      <ProjectNurseriesTabContent project={project} />
+    </NurseriesSelectionProvider>
+  </EntityIndexAnalyticsProvider>
 );
 
 export default ProjectNurseriesTab;

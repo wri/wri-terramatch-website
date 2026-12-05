@@ -9,26 +9,36 @@ import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 interface AttachFileItemProps {
   fileName: string;
   onClick: () => void;
-  fileType: string;
+  fileType?: string;
   uploadedDate?: string;
+  showUploadedDate?: boolean;
 }
 
-const AttachFileItem: FC<AttachFileItemProps> = ({ fileName, onClick, fileType, uploadedDate = "-" }) => {
+const AttachFileItem: FC<AttachFileItemProps> = ({
+  fileName,
+  onClick,
+  fileType,
+  uploadedDate = "-",
+  showUploadedDate = true
+}) => {
   const t = useT();
+  const fullName = fileType == null ? fileName : `${fileName}.${fileType}`;
   return (
     <Flex gap={1} className="flex-col">
       <Flex gap={1} className="min-w-0 items-center">
         <AttachFileIcon boxSize={4} color="neutral.800" />
-        <Text textStyle="300" color="neutral.900" className="truncate" title={`${fileName}.${fileType}`}>
-          {fileName}.{fileType}
+        <Text textStyle="300" color="neutral.900" className="truncate" title={fullName}>
+          {fullName}
         </Text>
         <Button variant="borderless" size="small" onClick={onClick} rightIcon={<ChevronRightIcon boxSize={2.5} />}>
           {t("View")}
         </Button>
       </Flex>
-      <Text textStyle="200" color="neutral.700">
-        {t("Date uploaded")}: {uploadedDate}
-      </Text>
+      {showUploadedDate && (
+        <Text textStyle="200" color="neutral.700">
+          {t("Date uploaded")}: {uploadedDate}
+        </Text>
+      )}
     </Flex>
   );
 };

@@ -4,6 +4,7 @@ import classNames from "classnames";
 import { FC, useCallback, useMemo } from "react";
 
 import DownloadActionCell from "@/components/extensive/EntityIndex/DownloadActionCell";
+import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import EntityUpdateStatus from "@/components/extensive/EntityIndex/EntityUpdateStatus";
 import { stopInteractiveClick, stopRowClick } from "@/components/extensive/EntityIndex/stopRowClick";
 import { useDate } from "@/hooks/useDate";
@@ -33,6 +34,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
   const t = useT();
   const { format } = useDate();
   const isMobile = useIsMobile();
+  const analytics = useEntityIndexAnalytics();
   const { selectedRows, isNurserySelected, handleRowSelected, handleAllItemsSelected } =
     useNurseryTableSelection(nurseries);
 
@@ -75,7 +77,15 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
               link={nurseryHref}
               linkTarget="_self"
               showChevron={false}
-              onClick={stopRowClick}
+              onClick={event => {
+                stopRowClick(event);
+                analytics?.trackRowActionClicked({
+                  actionType: "open",
+                  entityType: "nursery",
+                  entityId: nursery.id,
+                  status: nursery.status
+                });
+              }}
             />
           </ChakraTableCell>
           <ChakraTableCell {...context?.getCellProps("status")}>
@@ -113,7 +123,15 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
             {isMobile ? (
               <DownloadActionCell
                 ariaLabel={t("Download {nursery}", { nursery: nursery.name ?? t("Nursery") })}
-                onDownload={() => downloadNurseries([nursery], t)}
+                onDownload={() => {
+                  analytics?.trackRowActionClicked({
+                    actionType: "download",
+                    entityType: "nursery",
+                    entityId: nursery.id,
+                    status: nursery.status
+                  });
+                  return downloadNurseries([nursery], t);
+                }}
               />
             ) : (
               <NurseryIndexEditButton nursery={nursery} />
@@ -122,7 +140,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
         </TableRow>
       );
     },
-    [format, handleRowSelected, isMobile, isNurserySelected, t, embeddedInProject]
+    [analytics, format, handleRowSelected, isMobile, isNurserySelected, t, embeddedInProject]
   );
 
   return (
@@ -134,6 +152,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
         selectedRows={selectedRows}
         onRowSelected={handleRowSelected}
         onAllItemsSelected={handleAllItemsSelected}
+        onSortChange={analytics?.trackSortApplied}
         renderRow={renderRow}
         pageSize={10}
         paginationVariant={isMobile ? "compact" : "default"}

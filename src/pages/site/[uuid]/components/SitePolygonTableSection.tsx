@@ -1,7 +1,9 @@
 import { type SystemStyleObject, Box } from "@chakra-ui/react";
+import { noop } from "lodash";
 import type { FC, RefObject } from "react";
 import { useMemo } from "react";
 
+import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import Table, { type TableColumn } from "@/redesignComponents/dataDisplay/Table/Table";
 import type { SortColumn } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 
@@ -51,7 +53,8 @@ const SitePolygonTableSection: FC<SitePolygonTableSectionProps> = ({
   onSortChange
 }) => {
   const renderRow = useMemo(() => renderPolygonTableRow(readOnly), [readOnly]);
-  const handleAllItemsSelected = readOnly ? () => undefined : onAllItemsSelected;
+  const isLocked = usePolygonTableLockLabel() != null;
+  const handleAllItemsSelected = readOnly || isLocked ? noop : onAllItemsSelected;
   const handleRowSelected = readOnly ? () => undefined : onRowSelected;
   const resolvedTableStyles = isSitePolygonsLoading
     ? {
@@ -65,7 +68,15 @@ const SitePolygonTableSection: FC<SitePolygonTableSectionProps> = ({
 
   return (
     <PolygonTableInteractionActionsProvider onSelectChange={handleRowSelected}>
-      <Box onMouseLeave={onClearHover} position="relative" width="100%" maxWidth="100%" minWidth={0}>
+      <Box
+        onMouseLeave={onClearHover}
+        position="relative"
+        width="100%"
+        maxWidth="100%"
+        minWidth={0}
+        pointerEvents={isLocked ? "none" : undefined}
+        aria-busy={isLocked}
+      >
         <Table<PolygonTableRow>
           css={resolvedTableStyles}
           containerRef={tableContainerRef}
@@ -76,9 +87,9 @@ const SitePolygonTableSection: FC<SitePolygonTableSectionProps> = ({
           pageSize={pageSize}
           totalItems={totalItems}
           currentPage={currentPage}
-          onPageChange={onPageChange}
-          onPageSizeChange={onPageSizeChange}
-          onSortChange={onSortChange}
+          onPageChange={isLocked ? noop : onPageChange}
+          onPageSizeChange={isLocked ? noop : onPageSizeChange}
+          onSortChange={isLocked ? noop : onSortChange}
           selectable
           selectedRows={selectedRows}
           onAllItemsSelected={handleAllItemsSelected}

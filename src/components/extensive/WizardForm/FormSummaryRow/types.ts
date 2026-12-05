@@ -9,6 +9,8 @@ export type FormEntry = {
   title?: string;
   inputType: FieldInputType;
   value: any;
+  // Compared instead of `value` by the change request diff when the rendered value is not a stable identity.
+  compareValue?: unknown;
 };
 
 type EntryFactory = (field: FieldDefinition, formValues: Dictionary<any>, additional: GetEntryValueProps) => any;

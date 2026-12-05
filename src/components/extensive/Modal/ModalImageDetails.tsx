@@ -114,7 +114,7 @@ const ModalImageDetails: FC<ModalImageDetailProps> = ({
           isPublic: formData.is_public,
           isCover: formData.is_cover,
           profileImageScale: data.profileImageScale,
-          profileImagePosition: data.profileImagePosition
+          profileImagePosition: data.profileImagePosition ?? undefined
         },
         { id: data.uuid }
       );
@@ -124,7 +124,11 @@ const ModalImageDetails: FC<ModalImageDetailProps> = ({
 
     if (formData.is_cover !== initialFormData.is_cover && formData.is_cover) {
       const result = updateMedia(
-        { isCover: true, profileImageScale: data.profileImageScale, profileImagePosition: data.profileImagePosition },
+        {
+          isCover: true,
+          profileImageScale: data.profileImageScale,
+          profileImagePosition: data.profileImagePosition ?? undefined
+        },
         { id: data.uuid }
       );
       updatePromises.push(result);
@@ -133,10 +137,7 @@ const ModalImageDetails: FC<ModalImageDetailProps> = ({
     try {
       await Promise.all(updatePromises);
       openNotification("success", t("Success!"), t("Image updated successfully"));
-      trackPolygonEvent("polygon_image_edited", {
-        ...getMediaAnalyticsContext(),
-        polygon_id: "unknown"
-      });
+      trackPolygonEvent("polygon_image_edited", getMediaAnalyticsContext());
       reloadGalleryImages?.();
 
       const updatedData = {

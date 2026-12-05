@@ -1,8 +1,8 @@
 import { useT } from "@transifex/react";
-import { showToast } from "@worldresources/wri-design-systems";
 import { FC, useEffect } from "react";
 
 import { useMedia } from "@/connections/Media";
+import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import Log from "@/utils/log";
 
 import EditPhotoDetails from "./EditPhotoDetails";
@@ -23,8 +23,7 @@ const MapEditPhotoDetails: FC<MapEditPhotoDetailsProps> = ({ uuid, onClose }) =>
       label: t("Failed to load image details"),
       type: "error",
       placement: "bottom",
-      duration: 5000,
-      maxWidth: "auto"
+      duration: 5000
     });
     onClose();
   }, [loadFailure, onClose, t]);

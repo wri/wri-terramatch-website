@@ -11,6 +11,7 @@ import { getCurrencyOptions } from "@/constants/options/localCurrency";
 import { getMonthOptions } from "@/constants/options/months";
 import { useDate } from "@/hooks/useDate";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import ActionStatusTag from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag";
 import FeedbackTag from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackTag";
 import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
@@ -112,6 +113,7 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
   const profileOrigin = useReportProfileOrigin();
   const { selectedRows, isReportSelected, handleRowSelected, handleAllItemsSelected } =
     useReportTableSelection(reports);
+  const { trackSortApplied, trackRowActionClicked } = useReportsIndexAnalytics();
   const isMobile = useIsMobile();
   const columns = useMemo(() => withMobileActionsWidth(getColumns(type, t), isMobile), [isMobile, t, type]);
   const currencyLabels = useMemo(() => getCurrencyOptions(t), [t]);
@@ -231,7 +233,17 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
           </ChakraTableCell>
           <ChakraTableCell {...context?.getCellProps("actions")} onClick={stopInteractiveClick}>
             {isMobile ? (
-              <DownloadActionCell onDownload={() => downloadReports([report], t)} />
+              <DownloadActionCell
+                onDownload={() => {
+                  trackRowActionClicked({
+                    actionType: "download",
+                    entityType: report.type,
+                    entityId: report.id,
+                    status: report.status
+                  });
+                  return downloadReports([report], t);
+                }}
+              />
             ) : (
               <ReportsIndexEditButton report={report} indexHref={indexHref} />
             )}
@@ -249,7 +261,8 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
       monthLabels,
       profileOrigin,
       renderDateTag,
-      t
+      t,
+      trackRowActionClicked
     ]
   );
 
@@ -262,6 +275,7 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
         selectedRows={selectedRows}
         onRowSelected={handleRowSelected}
         onAllItemsSelected={handleAllItemsSelected}
+        onSortChange={trackSortApplied}
         renderRow={renderRow}
         pageSize={10}
         paginationVariant={isMobile ? "compact" : "default"}

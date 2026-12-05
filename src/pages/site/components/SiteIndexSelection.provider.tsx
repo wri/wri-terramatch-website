@@ -1,6 +1,10 @@
+import { useCallback } from "react";
+
+import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import { createIndexSelection } from "@/hooks/createIndexSelection";
 
 import type { SiteIndexSite } from "./siteIndex.types";
+import { isSiteSubmittable } from "./siteIndexSubmit";
 
 const siteSelection = createIndexSelection<SiteIndexSite>(site => site.id);
 
@@ -19,8 +23,20 @@ export const useSiteIndexSelectionState = () => {
 };
 
 export const useSiteTableSelection = (sites: SiteIndexSite[]) => {
-  const { selectedRows, isSelected, handleRowSelected, handleAllItemsSelected } =
-    siteSelection.useTableSelection(sites);
+  const analytics = useEntityIndexAnalytics();
+  // Submit and delete only apply to draft and information required sites; delete is the narrower of the two.
+  const trackUserSelection = useCallback(
+    (selectedSites: SiteIndexSite[]) =>
+      analytics?.trackSelectionChanged({
+        selectionCount: selectedSites.length,
+        eligibleCount: selectedSites.filter(isSiteSubmittable).length
+      }),
+    [analytics]
+  );
+  const { selectedRows, isSelected, handleRowSelected, handleAllItemsSelected } = siteSelection.useTableSelection(
+    sites,
+    trackUserSelection
+  );
 
   return { selectedRows, isSiteSelected: isSelected, handleRowSelected, handleAllItemsSelected };
 };

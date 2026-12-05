@@ -9,12 +9,14 @@ import { useTask } from "@/connections/Task";
 import FrameworkProvider, { shouldHideNurseries, useFrameworkContext } from "@/context/framework.provider";
 import { ProjectReportFullDto, TaskFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { getReportsIndexUrl, withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -37,6 +39,7 @@ type ProjectReportContentProps = {
 
 const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, task }) => {
   const t = useT();
+  useReportOverviewOpened("project-report", projectReport.uuid);
   const router = useRouter();
   const { framework } = useFrameworkContext();
   const [, { data: project }] = useFullProject({ id: projectReport.projectUuid! });
@@ -128,6 +131,7 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
       <ResponsiveTypography />
       <title>{reportTitle}</title>
       <ReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={projectReport}
         title={reportTitle}
         dueAt={task?.dueAt ?? projectReport.dueAt}

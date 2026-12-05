@@ -27,6 +27,7 @@ const useStableValue = <T,>(value: T): T => {
 
 const ToolbarTable: FC<ToolbarTableProps> = ({
   search,
+  quickFilter,
   filters,
   button,
   actions,
@@ -53,14 +54,16 @@ const ToolbarTable: FC<ToolbarTableProps> = ({
   }
 
   const onQueryChange = search?.onQueryChange;
+  const onSearchChange = search?.onChange;
   const onSearchSubmit = search?.onSearchSubmit;
 
-  const handleQueryChange = useCallback(
+  const handleSearchChange = useCallback(
     (query: string) => {
       queryRef.current = query;
       onQueryChange?.(query);
+      onSearchChange?.(query);
     },
-    [onQueryChange]
+    [onQueryChange, onSearchChange]
   );
 
   const handleKeyDown = useCallback(
@@ -101,9 +104,8 @@ const ToolbarTable: FC<ToolbarTableProps> = ({
                         resultsMaxHeight: search.resultsMaxHeight,
                         isLoading: search.isLoading,
                         displayResults: search.displayResults ?? "none",
-                        onQueryChange: handleQueryChange,
                         value: search.value,
-                        onChange: search.onChange,
+                        onChange: handleSearchChange,
                         size: "default"
                       } as SearchProps)}
                       onSelect={search.onSelect as ComponentProps<typeof Search>["onSelect"]}
@@ -123,6 +125,21 @@ const ToolbarTable: FC<ToolbarTableProps> = ({
                 </Flex>
               )}
             </Flex>
+          )}
+
+          {quickFilter != null && (
+            <Button
+              className={classNames("shrink-0", {
+                "!border-theme-success-300 !bg-theme-success-100 !text-theme-success-900": quickFilter.active
+              })}
+              variant="secondary"
+              size="small"
+              rightIcon={quickFilter.active ? <CloseIcon boxSize={2.5} color="success.900" /> : undefined}
+              disabled={isLocked}
+              onClick={quickFilter.onClick}
+            >
+              {quickFilter.label}
+            </Button>
           )}
 
           {search != null && (filters != null || selectedFilters != null) && (

@@ -60,9 +60,11 @@ const useFormReducer = <T extends FormBody>(update: (body: T) => void, isUpdatin
     update(body);
   }, [isUpdating, update, updateState]);
 
-  return useCallback((body: T) => {
+  const addUpdate = useCallback((body: T) => {
     dispatch({ type: "addUpdate", body });
   }, []);
+
+  return { addUpdate, hasQueuedUpdate: updateState.some(({ started }) => !started) };
 };
 
 /**
@@ -83,7 +85,7 @@ export const useFormUpdate = (entity?: FormDataEntity, uuid?: string) => {
     }
   });
 
-  const updateEntityAnswers = useFormReducer(
+  const { addUpdate: updateEntityAnswers, hasQueuedUpdate } = useFormReducer(
     useCallback(
       (body: StoreFormDataAttributes) => {
         if (enabled) {
@@ -97,7 +99,12 @@ export const useFormUpdate = (entity?: FormDataEntity, uuid?: string) => {
     isUpdating
   );
 
-  return { updateEntityAnswers, entityAnswersUpdating: isUpdating };
+  return {
+    updateEntityAnswers,
+    // A queued update counts as updating, so callers waiting for a save don't act before it has been sent.
+    entityAnswersUpdating: isUpdating || hasQueuedUpdate,
+    entityAnswersUpdateFailure: updateFailure
+  };
 };
 
 export const useSubmissionUpdate = (submissionUUID?: string) => {
@@ -113,7 +120,7 @@ export const useSubmissionUpdate = (submissionUUID?: string) => {
     }
   });
 
-  const updateSubmission = useFormReducer(
+  const { addUpdate: updateSubmission } = useFormReducer(
     useCallback(
       (body: UpdateSubmissionAttributes) => {
         if (enabled) update(body);

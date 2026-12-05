@@ -1,12 +1,15 @@
 import { Box } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
+import { uniqBy } from "lodash";
 import { useRouter } from "next/router";
-import { FC, useCallback, useEffect, useMemo, useState } from "react";
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useReportsContext } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
@@ -15,9 +18,10 @@ import type { HighLevelSelectorItem } from "@/redesignComponents/Forms/Inputs/Hi
 import { PlusIcon, ReportsIcon } from "@/redesignComponents/foundations/Icons";
 import TabBar from "@/redesignComponents/navigation/TabBar/TabBar";
 import Toolbar from "@/redesignComponents/navigation/Toolbar/Toolbar";
-import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
+import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
+import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
 
 import { ALL_PROJECTS_VIEW_VALUE, getReportsIndexUrl, withReportsIndexReturn } from "../reportIndex.utils";
 import { ReportPeriodOptions } from "../reportPeriodFilter";
@@ -26,12 +30,14 @@ import {
   EMPTY_REPORT_FILTERS,
   formatReportPeriodLabel,
   getFiltersForReportsTab,
-  getInitialProgressFilters,
+  getInitialReportFilters,
   getReportPeriodControl,
   getReportTypeLabels,
   hasReportTypeFilter,
   ReportFilterState,
-  ReportTypeOption
+  ReportTypeOption,
+  setNeedsActionFilter,
+  withEditedStatuses
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
 
@@ -42,6 +48,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
+  /** How many of the reports in view need action, with the current search and filters. */
+  needsActionCount: number;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   periodOptions: ReportPeriodOptions;
@@ -57,6 +65,18 @@ type ReportsIndexHeaderProps = {
   showViewSelector?: boolean;
 };
 
+const joinSorted = (values: string[]) => [...values].sort().join(",");
+
+const toIndexFilterValues = (
+  filters: ReportFilterState,
+  format: ReturnType<typeof useDate>["format"]
+): IndexFilterValues => ({
+  report_type: joinSorted(filters.reportTypes),
+  status: joinSorted(filters.statuses),
+  change_request_status: joinSorted(filters.updateStatuses),
+  due_date: formatReportPeriodLabel(filters, format) ?? ""
+});
+
 const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   activeTab,
   source,
@@ -64,6 +84,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
+  needsActionCount,
   viewValue,
   viewItems,
   periodOptions,
@@ -81,11 +102,65 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const router = useRouter();
   const { format } = useDate();
   const { filters, setFilters } = useReportsContext();
-  const { trackFilterApplied, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
+  const { trackFiltersChanged, trackSearchQueryChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+
+  // Suggestions cover the progress reports of every project. Additional reports (SRP, disturbance, financial) are
+  // not part of the fuzzy search, so they get none.
+  const suggestionsEnabled =
+    !entityProfile && source === "project" && viewValue === ALL_PROJECTS_VIEW_VALUE && activeTab === "progress-reports";
+  const [suggestionQuery, setSuggestionQuery] = useState("");
+  const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
+  // One request covers project, site and nursery reports: the backend searches them together.
+  const [, { data: reportResults }] = useEntityFuzzySearch({
+    entity: "reports",
+    search: suggestionQuery,
+    enabled: suggestionsEnabled
+  });
+  // Several reports can belong to the same site or nursery, and they show the same name. One suggestion per name is
+  // enough: picking it filters the table by that name.
+  const suggestionOptions = useMemo<ListItemProps[]>(
+    () =>
+      uniqBy(
+        (reportResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+        "label"
+      ),
+    [reportResults]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      onQueryChange?.(query);
+      trackSearchQueryChanged(query, activeTab === "additional-reports" ? "project" : "profile_name");
+    },
+    [activeTab, onQueryChange, trackSearchQueryChanged]
+  );
+
+  // The search clears its input right after a pick, which reports an empty query. That query is only an echo of
+  // the pick, so it must not undo the filter the pick applied.
+  const ignoreClearAfterPickRef = useRef(false);
+  const handleSearchQueryChange = useCallback(
+    (query: string) => {
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      if (!suggestionsEnabled || query.trim() === "") handleQueryChange(query);
+      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+    },
+    [handleQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled]
+  );
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      handleQueryChange(option.label);
+    },
+    [handleQueryChange]
+  );
   const selectedFilters = useMemo(
     () => (entityProfile ? filters : getFiltersForReportsTab(filters, activeTab)),
     [activeTab, entityProfile, filters]
@@ -93,15 +168,24 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const statusOptions = useMemo(() => getReportStatusOptions(t), [t]);
   const updateStatusOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
 
+  // Every filter change the user makes (drawer Apply, chip removal, Clear all) goes through here. The
+  // filters the page sets up itself call setFilters directly, so they aren't reported as filter usage.
   const updateActiveFilters = useCallback(
-    (next: ReportFilterState) => {
+    (next: ReportFilterState, clearedAll = false) => {
+      trackFiltersChanged({
+        previous: toIndexFilterValues(selectedFilters, format),
+        next: toIndexFilterValues(entityProfile ? next : getFiltersForReportsTab(next, activeTab), format),
+        dateDimension:
+          getReportPeriodControl(activeTab, next.reportTypes) === "date-range" ? "disturbance_date" : "due_date",
+        clearedAll
+      });
       setFilters(next);
     },
-    [setFilters]
+    [activeTab, entityProfile, format, selectedFilters, setFilters, trackFiltersChanged]
   );
 
   useEffect(() => {
-    setFilters(getInitialProgressFilters(source, reportTypeFromQuery));
+    setFilters(getInitialReportFilters(source, reportTypeFromQuery));
   }, [reportTypeFromQuery, setFilters, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
@@ -136,7 +220,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         }),
         category: t("Status"),
         onRemove: () => {
-          updateActiveFilters({ ...selectedFilters, statuses: [] });
+          updateActiveFilters(setNeedsActionFilter(selectedFilters, false));
         }
       });
     }
@@ -178,26 +262,18 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateStatusOptions
   ]);
 
-  const applyFilters = useCallback(
-    (filters: ReportFilterState) => {
-      const hasDateFilter =
-        filters.dueDateFrom !== "" || filters.dueDateTo !== "" || filters.dueMonth !== "" || filters.dueYear !== "";
-      if (hasDateFilter) {
-        trackFilterApplied({
-          filterField: "due_date",
-          filterValue: formatReportPeriodLabel(filters, format) ?? "",
-          isDefaultFilter: false,
-          dateDimension:
-            getReportPeriodControl(activeTab, filters.reportTypes) === "date-range" ? "disturbance_date" : "due_date"
-        });
-      }
-      updateActiveFilters(filters);
-    },
-    [activeTab, format, trackFilterApplied, updateActiveFilters]
+  const applyDrawerFilters = useCallback(
+    (next: ReportFilterState) => updateActiveFilters(withEditedStatuses(selectedFilters, next)),
+    [selectedFilters, updateActiveFilters]
+  );
+
+  const toggleNeedsAction = useCallback(
+    () => updateActiveFilters(setNeedsActionFilter(selectedFilters, !selectedFilters.needsAction)),
+    [selectedFilters, updateActiveFilters]
   );
 
   const clearFilters = useCallback(() => {
-    updateActiveFilters(EMPTY_REPORT_FILTERS);
+    updateActiveFilters(EMPTY_REPORT_FILTERS, true);
     // On an entity profile tab the filters are local; never navigate away to the reports index.
     if (entityProfile) return;
     if (source === "project") {
@@ -298,13 +374,23 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
               ? undefined
               : {
                   placeholder: t("Search"),
-                  options: [],
-                  displayResults: "none",
+                  options: suggestionsEnabled ? suggestionOptions : [],
+                  displayResults: suggestionsEnabled ? "text" : "none",
                   count: reportCount,
                   label: t("Reports"),
                   cacheKey: activeTab,
-                  onQueryChange
+                  onSelect: handleSuggestionSelect,
+                  onQueryChange: handleSearchQueryChange
                 }
+          }
+          quickFilter={
+            needsActionCount > 0
+              ? {
+                  label: t("Needs Action ({count})", { count: needsActionCount }),
+                  active: selectedFilters.needsAction,
+                  onClick: toggleNeedsAction
+                }
+              : undefined
           }
           showSearchInput={showSearchInput}
           classNameContentSearch="w-[19rem] mobile:w-auto mobile:min-w-0 mobile:flex-1"
@@ -333,7 +419,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         activeTab={activeTab}
         filters={selectedFilters}
         periodOptions={periodOptions}
-        onApplyFilters={applyFilters}
+        onApplyFilters={applyDrawerFilters}
         onOpenChange={setIsFilterDrawerOpen}
         source={source}
         entityProfile={entityProfile}

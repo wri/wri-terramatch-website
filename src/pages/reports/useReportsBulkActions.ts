@@ -92,7 +92,6 @@ const refreshSelectedReports = async (reports: ReportIndexItem[]) => {
 export const downloadReports = async (reports: ReportIndexItem[], t: ReturnType<typeof useT>) => {
   try {
     showEntityProgressToast(
-      t,
       reports.length === 1 ? t("Downloading report") : t("Downloading reports"),
       ENTITY_TOAST_IDS.downloading
     );

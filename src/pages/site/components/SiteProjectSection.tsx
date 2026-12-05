@@ -6,6 +6,8 @@ import { type FC, memo, ReactNode, useCallback, useMemo, useState } from "react"
 
 import AttentionBadge from "@/components/extensive/EntityIndex/AttentionBadge";
 import DownloadActionCell from "@/components/extensive/EntityIndex/DownloadActionCell";
+import { useEntityIndexAnalytics } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
+import EntityIndexMetricsAnalytics from "@/components/extensive/EntityIndex/EntityIndexMetricsAnalytics";
 import EntityUpdateStatus from "@/components/extensive/EntityIndex/EntityUpdateStatus";
 import IndexLoadingRow from "@/components/extensive/EntityIndex/IndexLoadingRow";
 import { stopInteractiveClick, stopRowClick } from "@/components/extensive/EntityIndex/stopRowClick";
@@ -40,6 +42,7 @@ import {
   SeedlingsIcon,
   TreeIcon
 } from "@/redesignComponents/foundations/Icons";
+import type { EntityIndexRowActionType } from "@/utils/analytics/entityIndexAnalytics";
 
 import type { SiteIndexProject, SiteIndexSite } from "./siteIndex.types";
 import { getSiteDetailUrl, isSiteApproved } from "./siteIndex.utils";
@@ -60,6 +63,7 @@ const keyIndicatorTooltip = (title?: string, content?: string): ReactNode => {
 };
 
 type SiteProjectMetricsProps = {
+  projectUuid: string;
   frameworkKey: Framework;
   metrics: SiteIndexProject["metrics"];
   /** Totals of the sites that match the filters (approved sites only, as the index has always shown). */
@@ -68,11 +72,18 @@ type SiteProjectMetricsProps = {
   selection: { treesPlanted: number; hectaresRestored: number; workdays: number; treesRegenerated: number } | null;
 };
 
-const SiteProjectMetrics: FC<SiteProjectMetricsProps> = ({ frameworkKey, metrics, filtered, selection }) => {
+const SiteProjectMetrics: FC<SiteProjectMetricsProps> = ({
+  projectUuid,
+  frameworkKey,
+  metrics,
+  filtered,
+  selection
+}) => {
   const t = useT();
   const isHbf = frameworkKey === Framework.HBF;
   const isTerraFund = isTerrafund(frameworkKey);
   const primaryMetric = isHbf ? metrics.saplingsGrowing : isTerraFund ? metrics.treesPlanted : metrics.treesGrowing;
+  const primaryMetricName = isHbf ? "saplings_growing" : isTerraFund ? "trees_planted" : "trees_growing";
   const primaryMetricIcon = isHbf ? <SeedlingsIcon /> : <TreeIcon />;
   const keyIndicatorsTooltipContent = useKeyIndicatorsTooltipContent();
   const keyIndicatorsTooltipContentItem = useMemo(
@@ -106,7 +117,8 @@ const SiteProjectMetrics: FC<SiteProjectMetricsProps> = ({ frameworkKey, metrics
               keyIndicatorsTooltipContentItem?.treesRestored.content
             ),
             filtered: filtered?.treesPlanted,
-            selection: selection?.treesPlanted
+            selection: selection?.treesPlanted,
+            metricLabel: primaryMetricName
           }
         ]),
     ...(isTerraFund && metrics.treesRegenerated != null
@@ -125,7 +137,8 @@ const SiteProjectMetrics: FC<SiteProjectMetricsProps> = ({ frameworkKey, metrics
               keyIndicatorsTooltipContentItem?.treesRegenerated.content
             ),
             filtered: filtered?.treesRegenerated,
-            selection: selection?.treesRegenerated
+            selection: selection?.treesRegenerated,
+            metricLabel: "trees_regenerated"
           }
         ]
       : []),
@@ -142,7 +155,8 @@ const SiteProjectMetrics: FC<SiteProjectMetricsProps> = ({ frameworkKey, metrics
         keyIndicatorsTooltipContentItem?.hectaresRestored.content
       ),
       filtered: filtered?.hectaresRestored,
-      selection: selection?.hectaresRestored
+      selection: selection?.hectaresRestored,
+      metricLabel: "area_restored_ha"
     },
     ...(!isHbf && !isTerraFund && metrics.workdays != null
       ? [
@@ -160,13 +174,22 @@ const SiteProjectMetrics: FC<SiteProjectMetricsProps> = ({ frameworkKey, metrics
               keyIndicatorsTooltipContentItem?.jobsCreated.content
             ),
             filtered: filtered?.workdays,
-            selection: selection?.workdays
+            selection: selection?.workdays,
+            metricLabel: "workdays"
           }
         ]
       : [])
   ];
 
-  return <IndexMetricCardRow cards={cards} />;
+  return (
+    <EntityIndexMetricsAnalytics
+      projectUuid={projectUuid}
+      frameworkKey={frameworkKey}
+      metricScope={selection != null ? "selected" : filtered != null ? "filtered" : "total"}
+    >
+      <IndexMetricCardRow cards={cards} />
+    </EntityIndexMetricsAnalytics>
+  );
 };
 
 type SiteProjectRowProps = {
@@ -188,6 +211,7 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
 }) => {
   const t = useT();
   const { format } = useDate();
+  const analytics = useEntityIndexAnalytics();
   const { handleEdit, EditModals } = useGetEditEntityHandler({
     entityName: "sites",
     entityUUID: site.id,
@@ -196,6 +220,9 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
     feedback: site.feedback,
     useInformationRequiredModal: true
   });
+
+  const trackRowAction = (actionType: EntityIndexRowActionType) =>
+    analytics?.trackRowActionClicked({ actionType, entityType: "site", entityId: site.id, status: site.status });
 
   return (
     <TableRow
@@ -217,7 +244,10 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
         <Link
           href={getSiteDetailUrl(site.id, !embeddedInProject)}
           className="inline-block max-w-full truncate align-top"
-          onClick={stopRowClick}
+          onClick={event => {
+            stopRowClick(event);
+            trackRowAction("open");
+          }}
         >
           <Text
             as="span"
@@ -270,7 +300,10 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
         {isMobile ? (
           <DownloadActionCell
             ariaLabel={t("Download {siteName}", { siteName: site.name })}
-            onDownload={() => downloadSites([site], t)}
+            onDownload={() => {
+              trackRowAction("download");
+              return downloadSites([site], t);
+            }}
           />
         ) : (
           <>
@@ -283,7 +316,10 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
                         children: t("Edit"),
                         leftIcon: <EditIcon boxSize={2.5} />,
                         "aria-label": t("Edit {siteName}", { siteName: site.name }),
-                        onClick: () => handleEdit()
+                        onClick: () => {
+                          trackRowAction("edit");
+                          handleEdit();
+                        }
                       }
                     : undefined
                 }
@@ -302,6 +338,7 @@ const SiteProjectTable: FC<{
 }> = ({ sites, embeddedInProject }) => {
   const t = useT();
   const isMobile = useIsMobile();
+  const analytics = useEntityIndexAnalytics();
   const { selectedRows, isSiteSelected, handleRowSelected, handleAllItemsSelected } = useSiteTableSelection(sites);
 
   const columns = useMemo<TableColumn[]>(
@@ -348,6 +385,7 @@ const SiteProjectTable: FC<{
       selectedRows={selectedRows}
       onRowSelected={handleRowSelected}
       onAllItemsSelected={handleAllItemsSelected}
+      onSortChange={analytics?.trackSortApplied}
       renderRow={renderRow}
     />
   );
@@ -399,6 +437,7 @@ export const SiteProjectBody: FC<SiteProjectBodyProps> = ({
         <>
           {isMobile ? null : (
             <SiteProjectMetrics
+              projectUuid={meta.uuid}
               frameworkKey={frameworkKey}
               metrics={sites.metrics}
               filtered={filtered}
@@ -440,14 +479,18 @@ const SiteProjectSection: FC<SiteProjectSectionProps> = ({
   openResetKey
 }) => {
   const t = useT();
+  const analytics = useEntityIndexAnalytics();
   const [open, setOpen] = useIndexAccordionOpen({ defaultOpen, resetKey: openResetKey });
   const [loadRequested, setLoadRequested] = useState(defaultOpen);
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
-      if (nextOpen) setLoadRequested(true);
+      if (nextOpen) {
+        setLoadRequested(true);
+        analytics?.trackAccordionExpanded(meta.uuid);
+      }
       setOpen(nextOpen);
     },
-    [setOpen]
+    [analytics, meta.uuid, setOpen]
   );
 
   const sites = useSiteProjectRows(meta, filters, loadRequested);

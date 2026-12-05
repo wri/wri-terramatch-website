@@ -30,6 +30,7 @@ export const usePolygonGeoJsonExport = (projectUuid: string | undefined) => {
             entityUuid: projectUuid,
             entityType: "projects",
             polygonType: "standard",
+            fileFormat: "geojson",
             polygonCount
           });
         }
@@ -39,12 +40,13 @@ export const usePolygonGeoJsonExport = (projectUuid: string | undefined) => {
       if (polygonCount != null && isPolygonBackgroundJob(polygonCount)) {
         await runPolygonBackgroundJob({
           job: "downloading",
+          polygonCount,
           completeLabel: t("Download Complete"),
           errorLabel: t("Error Downloading Polygons"),
           run: exportPolygons
         });
       } else {
-        showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t), POLYGON_TOAST_IDS.downloading);
+        showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t), POLYGON_TOAST_IDS.downloading);
         try {
           await exportPolygons();
           completePolygonProgressToast(POLYGON_TOAST_IDS.downloading, t("Download Complete"));

@@ -5,6 +5,8 @@ import {
   deleteAnrPlotGeometry as deleteAnrPlotGeometryEndpoint,
   getAnrPlotGeometry,
   getAnrPlotGeometryGeoJson,
+  getAnrPlotGeometryKml,
+  getAnrPlotGeometryKmz,
   upsertAnrPlotGeometry
 } from "@/generated/v3/researchService/researchServiceComponents";
 import { AnrPlotGeometryDto, GeoJsonExportDto } from "@/generated/v3/researchService/researchServiceSchemas";
@@ -43,6 +45,16 @@ const anrPlotGeometryGeoJsonConnection = v3Resource("geojsonExports", getAnrPlot
 
 export const useAnrPlotGeometryGeoJson = connectionHook(anrPlotGeometryGeoJsonConnection);
 export const loadAnrPlotGeometryGeoJson = connectionLoader(anrPlotGeometryGeoJsonConnection);
+
+const ANR_PLOT_FILE_ENDPOINTS = {
+  kml: getAnrPlotGeometryKml,
+  kmz: getAnrPlotGeometryKmz
+} as const;
+
+export type AnrPlotFileFormat = keyof typeof ANR_PLOT_FILE_ENDPOINTS;
+
+export const downloadAnrPlotGeometryFile = (sitePolygonUuid: string, format: AnrPlotFileFormat) =>
+  ANR_PLOT_FILE_ENDPOINTS[format].downloadFile({ pathParams: { sitePolygonUuid } });
 
 export const deleteAnrPlotGeometry = deleterAsync(
   "anrPlotGeometries",

@@ -65,23 +65,21 @@ const ImageGalleryItem: FC<ImageGalleryItemProps> = ({
   );
 
   const handleDelete = useCallback(() => {
-    trackPolygonEvent("polygon_image_edited", {
-      ...getMediaAnalyticsContext(),
-      polygon_id: "unknown"
-    });
+    trackPolygonEvent("polygon_image_edited", getMediaAnalyticsContext());
     onDelete?.(data.uuid);
   }, [data.uuid, getMediaAnalyticsContext, onDelete]);
   const setImageCover = useCallback(async () => {
     const result = await updateMedia(
-      { isCover: true, profileImageScale: data.profileImageScale, profileImagePosition: data.profileImagePosition },
+      {
+        isCover: true,
+        profileImageScale: data.profileImageScale,
+        profileImagePosition: data.profileImagePosition ?? undefined
+      },
       { id: data.uuid }
     );
     if (result) {
       openNotification("success", t("Success!"), t("Image set as cover successfully"));
-      trackPolygonEvent("polygon_image_edited", {
-        ...getMediaAnalyticsContext(),
-        polygon_id: "unknown"
-      });
+      trackPolygonEvent("polygon_image_edited", getMediaAnalyticsContext());
       reloadGalleryImages?.();
     } else {
       openNotification("error", t("Error!"), t("Failed to set image as cover"));

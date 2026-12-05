@@ -1,6 +1,22 @@
 import { FC, MutableRefObject } from "react";
 import { FormDataConsumerRenderParams, required, SelectArrayInput } from "react-admin";
 
+const parseCollections = (value: string | undefined): string[] => {
+  try {
+    return value == null || value === "" ? [] : JSON.parse(value);
+  } catch {
+    return [];
+  }
+};
+
+// Net profit already collects revenue (alongside expenses), so the two collections can't be combined.
+const validateCollections = (value: string | undefined) => {
+  const collections = parseCollections(value);
+  return collections.includes("profit") && collections.includes("revenue")
+    ? "Net Profit and Revenue cannot be selected together"
+    : undefined;
+};
+
 type FinancialIndicatorsAdditionalOptionsProps = {
   selectRef: MutableRefObject<HTMLDivElement | null>;
   getSource: NonNullable<FormDataConsumerRenderParams["getSource"]>;
@@ -40,10 +56,11 @@ const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOpti
       choices={[
         { id: "profit", name: "Net Profit" },
         { id: "budget", name: "Budget" },
+        { id: "revenue", name: "Revenue" },
         { id: "current-ratio", name: "Ratio" }
       ]}
       fullWidth
-      validate={required()}
+      validate={[required(), validateCollections]}
       options={{
         MenuProps: {
           PaperProps: {
@@ -54,13 +71,7 @@ const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOpti
         }
       }}
       parse={(value: string[] | undefined) => (value ? JSON.stringify(value) : "[]")}
-      format={(value: string | undefined) => {
-        try {
-          return value ? JSON.parse(value) : [];
-        } catch {
-          return [];
-        }
-      }}
+      format={parseCollections}
     />
   </>
 );

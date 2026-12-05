@@ -1,11 +1,11 @@
 import { Box, TableCell as ChakraTableCell, TableRow, Text } from "@chakra-ui/react";
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
-import { showToast } from "@worldresources/wri-design-systems";
 import { FC, useCallback, useMemo, useState } from "react";
 
 import { bulkDeleteUserAssociations, useUserAssociations } from "@/connections/UserAssociation";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import { getThemedColor } from "@/lib/theme";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
@@ -14,7 +14,10 @@ import Table, { type TableRenderRowContext } from "@/redesignComponents/dataDisp
 import { RowData } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 import { DeleteIcon, UserAddIcon } from "@/redesignComponents/foundations/Icons";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
+import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import { isPendingErrorState } from "@/store/apiSlice";
+import { PAGE_CONTEXT_TEAM_MEMBERS_INDEX } from "@/utils/analytics/pageContext";
+import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
 
 import InviteMonitoringPartnerModal from "../components/InviteMonitoringPartnerModal";
 
@@ -51,6 +54,8 @@ export const TEAM_MEMBER_ROLE_CHOICES = [
 
 const TEAM_MEMBER_ROLES = ["project-developer", "project-manager"];
 
+const analytics = createTeamMembersIndexAnalytics(PAGE_CONTEXT_TEAM_MEMBERS_INDEX);
+
 const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   const t = useT();
   const isMobile = useMediaQuery("(max-width: 1200px)");
@@ -64,7 +69,25 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
     model: "projects"
   });
 
+  const { trackSearchQueryChanged } = useSearchTracking(analytics.trackSearchUsed);
+
   const handleInvite = () => setShowInviteModal(true);
+
+  const changeRole = useCallback(
+    (role: string | null, clearedAll = false) => {
+      analytics.trackFilterChanged({ filterField: "role", previous: selectedRole, next: role, clearedAll });
+      setSelectedRole(role);
+    },
+    [selectedRole]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      trackSearchQueryChanged(query);
+    },
+    [trackSearchQueryChanged]
+  );
 
   const handleCloseDeleteModal = useCallback(() => {
     setDeletePartnerData(null);
@@ -126,8 +149,8 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
       <ToolbarTable
         className="sticky top-[5.5625rem] z-10 mb-3 !px-8 !py-4 mobile:top-[7.8125rem]"
         onClearFilters={() => {
-          setSelectedRole(null);
-          setSearchQuery("");
+          changeRole(null, true);
+          handleQueryChange("");
         }}
         filters={[
           {
@@ -140,17 +163,17 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
             ),
             variant: "secondary",
             mainActionOnClick: () =>
-              setSelectedRole(selectedRole === "project-developer" ? "project-manager" : "project-developer"),
+              changeRole(selectedRole === "project-developer" ? "project-manager" : "project-developer"),
             otherActions: [
               {
                 label: t("Monitoring Partner"),
                 value: "project-developer",
-                onClick: () => setSelectedRole("project-developer")
+                onClick: () => changeRole("project-developer")
               },
               {
                 label: t("Project Manager"),
                 value: "project-manager",
-                onClick: () => setSelectedRole("project-manager")
+                onClick: () => changeRole("project-manager")
               }
             ]
           }
@@ -165,7 +188,7 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
             { label: t("Role"), value: "role" }
           ],
           displayResults: "none",
-          onQueryChange: setSearchQuery,
+          onQueryChange: handleQueryChange,
           count: teamMembers?.length ?? 0
         }}
         button={{
@@ -181,6 +204,7 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
       <Box className="px-8 mobile:!w-full mobile:overflow-auto">
         <Table
           data={teamMembers ?? []}
+          onSortChange={analytics.trackSortApplied}
           renderRow={useCallback(
             (rowData: RowData, context?: TableRenderRowContext) => (
               <TableRow className={context?.className != null ? `group ${context.className}` : "group"}>
@@ -232,7 +256,15 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
                         : {
                             children: t("Remove"),
                             variant: "secondary",
-                            onClick: () => setDeletePartnerData(rowData),
+                            onClick: () => {
+                              // Every listed user is an accepted project member.
+                              analytics.trackRowActionClicked({
+                                actionType: "remove",
+                                entityId: rowData.uuid ?? null,
+                                status: "approved"
+                              });
+                              setDeletePartnerData(rowData);
+                            },
                             leftIcon: (
                               <DeleteIcon
                                 className="!text-theme-error-500"

@@ -26,6 +26,7 @@ import {
   hasFeedbackInStep,
   hasUnresolvedFeedbackInStep
 } from "../feedbackUtils";
+import { isStepStarted } from "../stepProgressUtils";
 import { useFormStepsWithValidation } from "../useFormStepsWithValidation";
 
 export interface FormSummaryRowProps extends FormSummaryProps {
@@ -72,6 +73,8 @@ const FormSummaryRow = ({ stepId, index, reportSummaryAnalytics, ...props }: For
         )
       : countFeedbackInStep(fieldsProvider, stepId, props.feedbackFieldsOptions);
 
+  const started = isStepStarted(fieldsProvider, stepId, props.values);
+
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
     const accordionLabel = title?.trim() ?? "";
@@ -93,13 +96,18 @@ const FormSummaryRow = ({ stepId, index, reportSummaryAnalytics, ...props }: For
               ? t("{count} requires attention", { count: fieldsRequiringAttention + feedbackFieldsCount })
               : undefined
           }
-          status={!valid || hasStepFeedback ? "error" : "complete"}
+          status={!valid || hasStepFeedback ? "error" : started ? "complete" : undefined}
         />
       }
       actions={
         props.onEdit ? (
-          <Button variant="secondary" size="small" leftIcon={<EditIcon />} onClick={() => props.onEdit?.(index)}>
-            {t("Edit")}
+          <Button
+            variant="secondary"
+            size="small"
+            leftIcon={started ? <EditIcon /> : undefined}
+            onClick={() => props.onEdit?.(index)}
+          >
+            {started ? t("Edit") : t("Add")}
           </Button>
         ) : undefined
       }
