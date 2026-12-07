@@ -1,5 +1,5 @@
 import { Box, Card, Divider, Stack, SxProps, Theme, Typography } from "@mui/material";
-import { type JSX, ComponentType, FC } from "react";
+import { type JSX, ComponentType, FC, useMemo } from "react";
 import { FunctionField, Labeled, NumberField, useShowContext } from "react-admin";
 
 import { usePlantTotalCount } from "@/components/extensive/Tables/TreeSpeciesTable/hooks";
@@ -11,7 +11,7 @@ import { ContextCondition } from "@/context/ContextCondition";
 import { ALL_TF, Framework } from "@/context/framework.provider";
 import { DemographicCollections } from "@/generated/v3/entityService/entityServiceConstants";
 
-import { HiddenConditionalData } from "../../hiddenConditionalData";
+import { HiddenConditionalData, trackingCollectionKey } from "../../hiddenConditionalData";
 
 type TotalsType = "workdays" | "workdaysPaid" | "workdaysVolunteer" | "jobs" | "restorationPartners";
 type DemographicResource = "projectReport" | "siteReport";
@@ -48,6 +48,7 @@ const COLLECTIONS: Record<TotalsType, CollectionValue> = {
 
 type TotalShowProps = {
   totalsType: TotalsType;
+  hiddenData: HiddenConditionalData;
 };
 type CollectionsProps = {
   demographicType: TrackingType;
@@ -60,11 +61,18 @@ type CollectionsProps = {
 const withTotalsShow = <T extends CollectionsProps>(WrappedComponent: ComponentType<T>) => {
   const displayName = WrappedComponent.displayName ?? WrappedComponent.name ?? "Component";
   const TotalsShow = (props: Omit<T, "demographicType" | "entity" | "collections"> & TotalShowProps) => {
-    const { totalsType, ...rest } = props;
+    const { totalsType, hiddenData, ...rest } = props;
     const { resource } = useShowContext();
-    const collections = COLLECTIONS[totalsType]?.[resource as DemographicResource];
     const entity: TrackingEntity = resource === "projectReport" ? "projectReports" : "siteReports";
     const demographicType = COLLECTIONS[totalsType]?.demographicType;
+    // Collections answered only under a hidden conditional question are excluded from the total.
+    const collections = useMemo(
+      () =>
+        COLLECTIONS[totalsType]?.[resource as DemographicResource]?.filter(
+          collection => !hiddenData.trackingCollections.has(trackingCollectionKey(demographicType, collection))
+        ),
+      [demographicType, hiddenData, resource, totalsType]
+    );
 
     return collections == null || entity == null ? null : (
       <WrappedComponent
@@ -97,13 +105,12 @@ const DemographicsTotalField: FC<Omit<DemographicsTotalFieldProps, keyof Collect
     );
   });
 
-// Answers given under a conditional question answered opposite to the question's condition are
-// excluded from the totals.
 const SITE_REPORT_ANR_ESTIMATE_KEY = "site-rep-num-trees-regenerating";
 
 const HiddenTotal: FC = () => <FunctionField render={() => 0} />;
 
 type HighLevelMetricsProps = {
+  // Answers given under a conditional question that hides them are excluded from the totals.
   hiddenData: HiddenConditionalData;
 };
 
@@ -143,6 +150,7 @@ const HighLevelMetrics: FC<HighLevelMetricsProps> = ({ hiddenData }) => {
           <ContextCondition frameworksHide={ALL_TF}>
             {record.taskTotalWorkdays == null ? (
               <DemographicsTotalField
+                hiddenData={hiddenData}
                 label="Total Number of Workdays Created"
                 sx={inlineLabelSx}
                 totalsType="workdays"
@@ -153,18 +161,25 @@ const HighLevelMetrics: FC<HighLevelMetricsProps> = ({ hiddenData }) => {
               </Labeled>
             )}
             <DemographicsTotalField
+              hiddenData={hiddenData}
               label={`Total Number of Paid ${workdaysType} Workdays Created`}
               sx={inlineLabelSx}
               totalsType="workdaysPaid"
             />
             <DemographicsTotalField
+              hiddenData={hiddenData}
               label={`Total Number of Volunteer ${workdaysType} Workdays Created`}
               sx={inlineLabelSx}
               totalsType="workdaysVolunteer"
             />
           </ContextCondition>
           <ContextCondition frameworksShow={ALL_TF}>
-            <DemographicsTotalField label="Total Number of Jobs Created" sx={inlineLabelSx} totalsType="jobs" />
+            <DemographicsTotalField
+              hiddenData={hiddenData}
+              label="Total Number of Jobs Created"
+              sx={inlineLabelSx}
+              totalsType="jobs"
+            />
           </ContextCondition>
           {resource !== "nurseryReport" && (
             <Labeled label="Total Number Of Trees Planted" sx={inlineLabelSx}>
@@ -229,12 +244,15 @@ const HighLevelMetrics: FC<HighLevelMetricsProps> = ({ hiddenData }) => {
           <ContextCondition frameworksShow={ALL_TF}>
             {resource !== "siteReport" && (
               <Labeled label="Seedlings Grown" sx={inlineLabelSx}>
-                <FunctionField render={() => totalCountNurserySeedling ?? 0} />
+                <FunctionField
+                  render={() => (isCollectionHidden("nursery-seedling") ? 0 : totalCountNurserySeedling ?? 0)}
+                />
               </Labeled>
             )}
           </ContextCondition>
           <ContextCondition frameworksShow={[Framework.PPC]}>
             <DemographicsTotalField
+              hiddenData={hiddenData}
               label="Total Number of Restoration Partners (allowing double-counting)"
               sx={inlineLabelSx}
               totalsType="restorationPartners"

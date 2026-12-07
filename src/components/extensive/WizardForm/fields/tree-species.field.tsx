@@ -11,27 +11,7 @@ import { getAnswer } from "@/components/extensive/WizardForm/utils";
 import { isNotNull } from "@/utils/array";
 import { addValidationWith } from "@/utils/yup";
 
-export function resolveTreeSpeciesFormCollection(
-  collection: string | null | undefined,
-  linkedFieldKey: string | null | undefined
-): string {
-  if (collection != null && String(collection).trim() !== "") {
-    return collection;
-  }
-  if (linkedFieldKey === "site-rep-rel-anr-tree-species") {
-    return "anr";
-  }
-  if (
-    linkedFieldKey === "site-rel-established-tree-species" ||
-    linkedFieldKey === "site-rep-rel-established-tree-species"
-  ) {
-    return "established";
-  }
-  if (linkedFieldKey === "site-rep-rel-invasive-tree-species") {
-    return "invasive";
-  }
-  return "";
-}
+import { resolveTreeSpeciesFormCollection } from "./treeSpeciesCollection";
 
 export const TreeSpeciesField: FormFieldFactory = {
   addValidation: addValidationWith(({ additionalProps, validation }) => {
