@@ -30,8 +30,8 @@ export const useSiteProjectRows = (meta: ProjectSitesMetaDto, filters: SiteProje
       search: search === "" ? undefined : search,
       status: statusFilters.length > 0 ? statusFilters : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
-      // While "Needs Action" is on, the statuses are matched against the effective status of the sites.
-      needsAction: isEntityNeedsActionSelection(statusFilters) ? true : undefined
+      // While "Needs Action" is on, its update status only applies to the approved sites.
+      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined
     }),
     [meta.uuid, search, statusFilters, updateRequestStatuses]
   );

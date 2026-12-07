@@ -11,7 +11,12 @@ import {
   ReportsIndexReport,
   ReportsIndexStatus
 } from "./reportIndex.types";
-import { collectAdditionalReports, getNeedsActionSummary, matchesReportStatuses } from "./reportIndex.utils";
+import {
+  collectAdditionalReports,
+  getNeedsActionSummary,
+  isReportsNeedsActionSelection,
+  matchesNeedsActionSelection
+} from "./reportIndex.utils";
 import {
   getAdditionalReportDate,
   getAdditionalReportYear,
@@ -47,7 +52,9 @@ const matchesStatuses = (
   },
   { statuses, updateStatuses }: Pick<ReportFilterCriteria, "statuses" | "updateStatuses">
 ) => {
-  if (!matchesReportStatuses(report, statuses)) return false;
+  // While "Needs Action" is on, its update status only applies to the approved reports.
+  if (isReportsNeedsActionSelection(statuses, updateStatuses)) return matchesNeedsActionSelection(report, statuses);
+  if (statuses.length > 0 && !statuses.includes(report.status)) return false;
   // A "Nothing to report" report never shows an update status.
   if (
     updateStatuses.length > 0 &&
@@ -220,8 +227,9 @@ export const useReportsIndexFilters = ({
     return filteredAdditionalSections.reduce((sectionTotal, section) => sectionTotal + countSection(section), 0);
   }, [filteredAdditionalSections]);
 
-  // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
-  const needsActionCriteria = useMemo(() => ({ ...criteria, statuses: [] }), [criteria]);
+  // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses and
+  // update statuses it sets.
+  const needsActionCriteria = useMemo(() => ({ ...criteria, statuses: [], updateStatuses: [] }), [criteria]);
 
   const progressNeedsAction = useMemo(
     () =>
