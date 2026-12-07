@@ -2,7 +2,11 @@ import { sumBy } from "lodash";
 import type { ParsedUrlQuery } from "querystring";
 
 import type { EntityUpdateStatusValue } from "@/components/extensive/EntityIndex/EntityUpdateStatus";
-import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
+import {
+  isNeedsActionSelection,
+  NEEDS_ACTION_UPDATE_STATUSES,
+  NeedsActionSummary
+} from "@/components/extensive/EntityIndex/needsAction";
 import type { ReportsFilterValues } from "@/context/reports.provider";
 import type { FeedbackTagProps } from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackTag";
 import type { TagSubmissionState } from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
@@ -210,30 +214,36 @@ const getEffectiveStatus = ({ status, updateRequestStatus }: ReportWithUpdateSta
 export const isReportRequiringAttention = (report: ReportWithUpdateStatus) =>
   REPORTS_INDEX_ATTENTION_STATUSES.has(getEffectiveStatus(report));
 
-/** "Needs Action" is on while every ticked status is one that needs action. */
-export const isReportsNeedsActionSelection = (statuses: string[]) =>
-  statuses.length > 0 &&
-  statuses.every(status => (REPORTS_NEEDS_ACTION_STATUSES as readonly string[]).includes(status));
+export const isReportsNeedsActionSelection = (statuses: string[], updateStatuses: string[]) =>
+  isNeedsActionSelection(REPORTS_NEEDS_ACTION_STATUSES, statuses, updateStatuses);
 
 /**
- * Whether the report has one of the ticked statuses. While "Needs Action" is on, the statuses are matched against the
- * effective status, so an approved report with an "Information Required" update matches "Information Required".
+ * Whether the report matches the ticked "Needs Action" filters. Approved only matches the approved reports with an
+ * "Information Required" update, and the update status doesn't filter the other statuses.
  */
-export const matchesReportStatuses = (report: ReportWithUpdateStatus, statuses: string[]) =>
-  statuses.length === 0 ||
-  statuses.includes(isReportsNeedsActionSelection(statuses) ? getEffectiveStatus(report) : report.status);
+export const matchesNeedsActionSelection = (report: ReportWithUpdateStatus, statuses: string[]) =>
+  statuses.includes(report.status) &&
+  (report.status !== "approved" || report.updateRequestStatus === NEEDS_ACTION_UPDATE_STATUSES[0]);
+
+const NEEDS_ACTION_FILTER_STATUSES: TagSubmissionState[] = [...REPORTS_NEEDS_ACTION_STATUSES, "approved"];
 
 export const getNeedsActionSummary = (reports: ReportWithUpdateStatus[]): NeedsActionSummary => {
-  const statuses = reports.filter(isReportRequiringAttention).map(getEffectiveStatus);
+  // An approved report that needs action has an "Information Required" update.
+  const statuses = reports.filter(isReportRequiringAttention).map(({ status }) => status);
+  const hasApproved = statuses.includes("approved");
   return {
     count: statuses.length,
-    statuses: REPORTS_NEEDS_ACTION_STATUSES.filter(status => statuses.includes(status))
+    statuses: NEEDS_ACTION_FILTER_STATUSES.filter(status => statuses.includes(status)),
+    updateStatuses: hasApproved ? [...NEEDS_ACTION_UPDATE_STATUSES] : []
   };
 };
 
 export const combineNeedsActionSummaries = (...summaries: NeedsActionSummary[]): NeedsActionSummary => ({
   count: sumBy(summaries, "count"),
-  statuses: REPORTS_NEEDS_ACTION_STATUSES.filter(status => summaries.some(({ statuses }) => statuses.includes(status)))
+  statuses: NEEDS_ACTION_FILTER_STATUSES.filter(status => summaries.some(({ statuses }) => statuses.includes(status))),
+  updateStatuses: NEEDS_ACTION_UPDATE_STATUSES.filter(status =>
+    summaries.some(({ updateStatuses }) => updateStatuses.includes(status))
+  )
 });
 
 export const getReportsRequiringAttention = (reports: ReportWithUpdateStatus[]) =>

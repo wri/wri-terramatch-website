@@ -77,11 +77,12 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
     [analytics, onApplyFilters, statuses, updates]
   );
 
-  // "Needs Action" is on while only statuses that need action are ticked. Turning it on ticks the ones in view.
-  const needsActionActive = isEntityNeedsActionSelection(statuses);
+  // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
+  // both, so turning it off (or removing either chip) clears both.
+  const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
   const toggleNeedsAction = useCallback(
-    () => applyFilters(needsActionActive ? [] : needsAction.statuses, updates),
-    [applyFilters, needsAction.statuses, needsActionActive, updates]
+    () => (needsActionActive ? applyFilters([], []) : applyFilters(needsAction.statuses, needsAction.updateStatuses)),
+    [applyFilters, needsAction, needsActionActive]
   );
   // While it is on, the count is what's in view; otherwise it's what turning it on would show.
   const needsActionCount = needsActionActive ? nurseryCount : needsAction.count;
@@ -138,7 +139,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Status"),
               label: statuses.map(status => statusOptions.find(option => option.value === status)?.title ?? status),
-              onRemove: () => applyFilters([], updates)
+              onRemove: () => applyFilters([], needsActionActive ? [] : updates)
             }
           ]),
       ...(updates.length === 0
@@ -147,11 +148,11 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Updates"),
               label: updates.map(update => updateOptions.find(option => option.value === update)?.title ?? update),
-              onRemove: () => applyFilters(statuses, [])
+              onRemove: () => applyFilters(needsActionActive ? [] : statuses, [])
             }
           ])
     ],
-    [applyFilters, statusOptions, statuses, t, updateOptions, updates]
+    [applyFilters, needsActionActive, statusOptions, statuses, t, updateOptions, updates]
   );
 
   const addNurseryButton = {

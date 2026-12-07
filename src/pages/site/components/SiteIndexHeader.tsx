@@ -8,11 +8,7 @@ import {
   useEntityIndexAnalytics,
   useEntityIndexSearchTracking
 } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
-import {
-  EntityNeedsActionStatus,
-  isEntityNeedsActionSelection,
-  NeedsActionSummary
-} from "@/components/extensive/EntityIndex/needsAction";
+import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -40,7 +36,7 @@ type SiteIndexHeaderProps = {
   statusFilters: SiteIndexFilterStatus[];
   updateFilters: SiteIndexFilterUpdate[];
   /** The sites in view that need action, with the current search and filters other than the statuses. */
-  needsAction: NeedsActionSummary<EntityNeedsActionStatus>;
+  needsAction: EntityNeedsActionSummary;
   filtering: boolean;
   onApplyFilters: (statusFilters: SiteIndexFilterStatus[], updateFilters: SiteIndexFilterUpdate[]) => void;
   onViewChange: (value: string) => void;
@@ -127,11 +123,12 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
     [analytics, onApplyFilters, statusFilters, updateFilters]
   );
 
-  // "Needs Action" is on while only statuses that need action are ticked. Turning it on ticks the ones in view.
-  const needsActionActive = isEntityNeedsActionSelection(statusFilters);
+  // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
+  // both, so turning it off (or removing either chip) clears both.
+  const needsActionActive = isEntityNeedsActionSelection(statusFilters, updateFilters);
   const toggleNeedsAction = useCallback(
-    () => applyFilters(needsActionActive ? [] : needsAction.statuses, updateFilters),
-    [applyFilters, needsAction.statuses, needsActionActive, updateFilters]
+    () => (needsActionActive ? applyFilters([], []) : applyFilters(needsAction.statuses, needsAction.updateStatuses)),
+    [applyFilters, needsAction, needsActionActive]
   );
   // While it is on, the count is what's in view; otherwise it's what turning it on would show.
   const needsActionCount = needsActionActive ? siteCount : needsAction.count;
@@ -146,7 +143,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
               label: statusFilters.map(
                 status => getSiteIndexStatusOptions(t).find(option => option.value === status)?.label ?? status
               ),
-              onRemove: () => applyFilters([], updateFilters)
+              onRemove: () => applyFilters([], needsActionActive ? [] : updateFilters)
             }
           ]),
       ...(updateFilters.length === 0
@@ -157,11 +154,11 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
               label: updateFilters.map(
                 update => getSiteIndexUpdateOptions(t).find(option => option.value === update)?.label ?? update
               ),
-              onRemove: () => applyFilters(statusFilters, [])
+              onRemove: () => applyFilters(needsActionActive ? [] : statusFilters, [])
             }
           ])
     ],
-    [applyFilters, statusFilters, t, updateFilters]
+    [applyFilters, needsActionActive, statusFilters, t, updateFilters]
   );
 
   const addSiteButton = {
