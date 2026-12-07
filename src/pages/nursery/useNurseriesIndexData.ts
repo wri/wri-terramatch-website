@@ -1,5 +1,10 @@
 import { useEffect, useMemo } from "react";
 
+import {
+  EntityNeedsActionStatus,
+  isEntityNeedsActionSelection,
+  NeedsActionSummary
+} from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectNurseriesMetaIndexConnection, useNurseryCounts } from "@/connections/Entity";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
 import ApiSlice from "@/store/apiSlice";
@@ -12,7 +17,6 @@ export type NurseriesIndexQuery = {
   search: string;
   statuses: string[];
   updates: string[];
-  needsAction: boolean;
   /** Only this project, for the project's nurseries tab. */
   projectUuid?: string;
   enabled: boolean;
@@ -28,7 +32,6 @@ export const useNurseriesIndexData = ({
   search,
   statuses,
   updates,
-  needsAction,
   projectUuid,
   enabled,
   reloadNonce
@@ -36,13 +39,13 @@ export const useNurseriesIndexData = ({
   const filter = useMemo(
     () => ({
       search: search === "" ? undefined : search,
-      // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
-      status: needsAction || statuses.length === 0 ? undefined : statuses,
+      status: statuses.length > 0 ? statuses : undefined,
       updateRequestStatus: updates.length > 0 ? updates : undefined,
-      needsAction: needsAction ? true : undefined,
+      // While "Needs Action" is on, the statuses are matched against the effective status of the nurseries.
+      needsAction: isEntityNeedsActionSelection(statuses) ? true : undefined,
       projectUuid
     }),
-    [needsAction, projectUuid, search, statuses, updates]
+    [projectUuid, search, statuses, updates]
   );
 
   useEffect(() => {
@@ -54,10 +57,13 @@ export const useNurseriesIndexData = ({
 
   const metaList = useInfinitePages(projectNurseriesMetaIndexConnection, { enabled, filter }, PROJECT_PAGE_SIZE);
   const [countLoaded, { data: counts }] = useNurseryCounts(filter, enabled);
-  // What the "Needs Action" quick filter would show with the current search and filters. While it is on, that's
-  // the total above.
-  const needsActionFilter = useMemo(() => ({ ...filter, needsAction: true }), [filter]);
-  const [, { data: needsActionCounts }] = useNurseryCounts(needsActionFilter, enabled && !needsAction);
+  // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
+  const needsActionFilter = useMemo(() => ({ ...filter, status: undefined, needsAction: true }), [filter]);
+  const [, { data: needsActionCounts }] = useNurseryCounts(needsActionFilter, enabled);
+  const needsAction = useMemo<NeedsActionSummary<EntityNeedsActionStatus>>(
+    () => ({ count: needsActionCounts?.total ?? 0, statuses: needsActionCounts?.needsActionStatuses ?? [] }),
+    [needsActionCounts]
+  );
   const [, projectRows] = useAllPages(indexProjectConnection, { enabled });
 
   const metas = useMemo(
@@ -75,7 +81,7 @@ export const useNurseriesIndexData = ({
     metas,
     projects,
     nurseryTotal: counts?.total ?? 0,
-    needsActionTotal: (needsAction ? counts : needsActionCounts)?.total ?? 0,
+    needsAction,
     hasMore: metaList.hasMore,
     loadingMore: metaList.loadingMore,
     loadMore: metaList.loadMore

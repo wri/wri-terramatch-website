@@ -1329,6 +1329,10 @@ export type ReportCountsDto = {
    * The distinct due month / year of reports matching the requested filters, newest first. The due date filters (dueDateFrom, dueDateTo, dueMonth, dueYear) are not applied to this list.
    */
   reportingPeriods: ReportingPeriodDto[];
+  /**
+   * Only with needsAction: the statuses that at least one report needing action has (by effective status), regardless of the requested statuses. Null without needsAction.
+   */
+  needsActionStatuses: ("due" | "draft" | "information-required")[] | null;
 };
 
 export type EntityCountsDto = {
@@ -1336,6 +1340,10 @@ export type EntityCountsDto = {
    * The total number of entities matching the requested filters
    */
   total: number;
+  /**
+   * Only with needsAction: the statuses that at least one entity needing action has (by effective status), regardless of the requested statuses. Null without needsAction.
+   */
+  needsActionStatuses: ("draft" | "information-required")[] | null;
 };
 
 export type ProjectLightDto = {
