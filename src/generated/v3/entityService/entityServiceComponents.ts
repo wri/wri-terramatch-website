@@ -4587,6 +4587,10 @@ export type EntityFuzzySearchQueryParams = {
    * Matched against the start of each word in the entity name
    */
   search: string;
+  /**
+   * Limits the matches to the records of this project
+   */
+  projectUuid?: string;
 };
 
 export type EntityFuzzySearchError = Fetcher.ErrorWrapper<

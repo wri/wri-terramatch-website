@@ -98,14 +98,14 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
     [onQueryChange, trackSearchQueryChanged]
   );
 
-  // Suggestions are offered only where the search covers every nursery the page lists.
-  const suggestionsEnabled = !embeddedInProject && viewValue === ALL_PROJECTS_VIEW;
+  // Suggestions cover the project shown on the page: every project, or the one selected or embedded.
+  const suggestionProjectUuid = viewValue === ALL_PROJECTS_VIEW ? undefined : viewValue;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   const [, { data: suggestionResults }] = useEntityFuzzySearch({
     entity: "nurseries",
     search: suggestionQuery,
-    enabled: suggestionsEnabled
+    projectUuid: suggestionProjectUuid
   });
   const suggestionOptions = useMemo<ListItemProps[]>(
     () => (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
@@ -122,10 +122,10 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         return;
       }
       ignoreClearAfterPickRef.current = false;
-      if (!suggestionsEnabled || query.trim() === "") handleQueryChange(query);
-      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+      if (query.trim() === "") handleQueryChange(query);
+      debouncedSetSuggestionQuery(query);
     },
-    [handleQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled]
+    [handleQueryChange, debouncedSetSuggestionQuery]
   );
   const handleSuggestionSelect = useCallback(
     (option: ListItemProps) => {
@@ -192,8 +192,8 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       classNameContentSearch="w-[19rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
       search={{
         placeholder: t("Search"),
-        options: suggestionsEnabled ? suggestionOptions : [],
-        displayResults: suggestionsEnabled ? "text" : "none",
+        options: suggestionOptions,
+        displayResults: "text",
         count: nurseryCount,
         label: nurseryCount === 1 ? t("Nursery") : t("Nurseries"),
         onSelect: handleSuggestionSelect,

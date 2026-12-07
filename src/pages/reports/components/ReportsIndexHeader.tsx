@@ -108,16 +108,20 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  // Suggestions cover the progress reports of every project. Additional reports (SRP, disturbance, financial) are
-  // not part of the fuzzy search, so they get none.
+  // Suggestions cover the progress reports of every project, or of the project shown on the project tab. Additional
+  // reports (SRP, disturbance, financial) are not part of the fuzzy search, so they get none.
   const suggestionsEnabled =
-    !entityProfile && source === "project" && viewValue === ALL_PROJECTS_VIEW_VALUE && activeTab === "progress-reports";
+    source === "project" &&
+    (viewValue === ALL_PROJECTS_VIEW_VALUE || viewValue === "project") &&
+    activeTab === "progress-reports";
+  const suggestionProjectUuid = viewValue === ALL_PROJECTS_VIEW_VALUE ? undefined : projectUuid;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   // One request covers project, site and nursery reports: the backend searches them together.
   const [, { data: reportResults }] = useEntityFuzzySearch({
     entity: "reports",
     search: suggestionQuery,
+    projectUuid: suggestionProjectUuid,
     enabled: suggestionsEnabled
   });
   // Several reports can belong to the same site or nursery, and they show the same name. One suggestion per name is
