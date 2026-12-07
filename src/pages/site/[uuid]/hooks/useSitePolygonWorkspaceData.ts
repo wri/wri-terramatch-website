@@ -7,6 +7,7 @@ import {
   useSitePolygonSummary
 } from "@/connections/SitePolygons";
 import type { SitePolygonsIndexQueryParams } from "@/generated/v3/researchService/researchServiceComponents";
+import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
 
 import { toCalcAreaBounds } from "../components/polygonFilter.constants";
 import { getDisturbancePolygonUuids, getMapPolygonUuids } from "../utils/sitePolygonsWorkspace.utils";
@@ -31,16 +32,18 @@ export const useSitePolygonWorkspaceData = ({
 }: UseSitePolygonWorkspaceDataParams) => {
   const scope = { entityName, entityUuid, enabled: entityUuid !== "", filter };
 
-  const [tablePolygonsLoaded, { data: tablePolygonsPageData, indexTotal, loadFailure }] = useSitePolygons({
-    ...scope,
-    pageNumber,
-    pageSize,
-    sortField,
-    sortDirection
-  });
+  const tablePolygonsProps = { ...scope, pageNumber, pageSize, sortField, sortDirection };
+  const [tablePolygonsLoaded, { data: tablePolygonsPageData, indexTotal, loadFailure }] = useRetainedWhileReloading(
+    useSitePolygons(tablePolygonsProps),
+    tablePolygonsProps
+  );
   const [mapIndexLoaded, { data: mapIndex }] = useSitePolygonMapIndex(scope);
-  const [, { data: summaryData }] = useSitePolygonSummary(scope);
-  const [, { data: unfilteredSummaryData }] = useSitePolygonSummary({ entityName, entityUuid, enabled: scope.enabled });
+  const [, { data: summaryData }] = useRetainedWhileReloading(useSitePolygonSummary(scope), scope);
+  const unfilteredSummaryProps = { entityName, entityUuid, enabled: scope.enabled };
+  const [, { data: unfilteredSummaryData }] = useRetainedWhileReloading(
+    useSitePolygonSummary(unfilteredSummaryProps),
+    unfilteredSummaryProps
+  );
 
   const mapPolygons = useMemo(() => mapIndex?.polygons ?? [], [mapIndex?.polygons]);
 
