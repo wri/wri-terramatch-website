@@ -69,13 +69,14 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const analytics = useEntityIndexAnalytics();
   const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking();
-  const suggestionsEnabled = !embeddedInProject && selectedProject === ALL_PROJECTS_VIEW;
+  // Suggestions cover the project shown on the page: every project, or the one selected or embedded.
+  const suggestionProjectUuid = selectedProject === ALL_PROJECTS_VIEW ? undefined : selectedProject;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   const [, { data: suggestionResults }] = useEntityFuzzySearch({
     entity: "sites",
     search: suggestionQuery,
-    enabled: suggestionsEnabled
+    projectUuid: suggestionProjectUuid
   });
 
   const suggestionOptions = useMemo<ListItemProps[]>(
@@ -92,13 +93,13 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
         return;
       }
       ignoreClearAfterPickRef.current = false;
-      if (!suggestionsEnabled || query.trim() === "") {
+      if (query.trim() === "") {
         onQueryChange(query);
         trackSearchQueryChanged(query);
       }
-      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+      debouncedSetSuggestionQuery(query);
     },
-    [onQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled, trackSearchQueryChanged]
+    [onQueryChange, debouncedSetSuggestionQuery, trackSearchQueryChanged]
   );
 
   const handleSuggestionSelect = useCallback(
@@ -206,11 +207,11 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       search={{
         label: siteCount === 1 ? t("Site") : t("Sites"),
         placeholder: t("Search"),
-        options: suggestionsEnabled ? suggestionOptions : [],
-        displayResults: suggestionsEnabled ? "text" : "none",
+        options: suggestionOptions,
+        displayResults: "text",
         onSelect: handleSuggestionSelect,
         onQueryChange: handleSearchQueryChange,
-        isLoading: suggestionsEnabled ? false : filtering,
+        isLoading: filtering,
         count: siteCount
       }}
       quickFilter={
