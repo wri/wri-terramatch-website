@@ -31,8 +31,8 @@ export const useNurseryProjectRows = (
       search: search === "" ? undefined : search,
       status: statuses.length > 0 ? statuses : undefined,
       updateRequestStatus: updates.length > 0 ? updates : undefined,
-      // While "Needs Action" is on, the statuses are matched against the effective status of the nurseries.
-      needsAction: isEntityNeedsActionSelection(statuses) ? true : undefined
+      // While "Needs Action" is on, its update status only applies to the approved nurseries.
+      needsAction: isEntityNeedsActionSelection(statuses, updates) ? true : undefined
     }),
     [meta.uuid, search, statuses, updates]
   );

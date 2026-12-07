@@ -1,10 +1,6 @@
 import { useEffect, useMemo } from "react";
 
-import {
-  EntityNeedsActionStatus,
-  isEntityNeedsActionSelection,
-  NeedsActionSummary
-} from "@/components/extensive/EntityIndex/needsAction";
+import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectSitesMetaIndexConnection, useSiteCounts } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
@@ -44,8 +40,8 @@ export const useSiteIndexData = ({
       search: search === "" ? undefined : search,
       status: statusFilters.length > 0 ? statusFilters : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
-      // While "Needs Action" is on, the statuses are matched against the effective status of the sites.
-      needsAction: isEntityNeedsActionSelection(statusFilters) ? true : undefined,
+      // While "Needs Action" is on, its update status only applies to the approved sites.
+      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined,
       projectUuid
     }),
     [projectUuid, search, statusFilters, updateRequestStatuses]
@@ -63,10 +59,17 @@ export const useSiteIndexData = ({
   // matching count, so that request is skipped.
   const [countLoaded, { data: counts }] = useSiteCounts(filter, enabled && projectUuid == null);
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
-  const needsActionFilter = useMemo(() => ({ ...filter, status: undefined, needsAction: true }), [filter]);
+  const needsActionFilter = useMemo(
+    () => ({ ...filter, status: undefined, updateRequestStatus: undefined, needsAction: true }),
+    [filter]
+  );
   const [, { data: needsActionCounts }] = useSiteCounts(needsActionFilter, enabled);
-  const needsAction = useMemo<NeedsActionSummary<EntityNeedsActionStatus>>(
-    () => ({ count: needsActionCounts?.total ?? 0, statuses: needsActionCounts?.needsActionStatuses ?? [] }),
+  const needsAction = useMemo<EntityNeedsActionSummary>(
+    () => ({
+      count: needsActionCounts?.total ?? 0,
+      statuses: needsActionCounts?.needsActionStatuses ?? [],
+      updateStatuses: needsActionCounts?.needsActionUpdateRequestStatuses ?? []
+    }),
     [needsActionCounts]
   );
   // The project list for the view dropdown and the add-site link. It is always loaded, because a user with a

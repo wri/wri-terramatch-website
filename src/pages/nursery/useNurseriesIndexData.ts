@@ -1,10 +1,6 @@
 import { useEffect, useMemo } from "react";
 
-import {
-  EntityNeedsActionStatus,
-  isEntityNeedsActionSelection,
-  NeedsActionSummary
-} from "@/components/extensive/EntityIndex/needsAction";
+import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectNurseriesMetaIndexConnection, useNurseryCounts } from "@/connections/Entity";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
 import ApiSlice from "@/store/apiSlice";
@@ -41,8 +37,8 @@ export const useNurseriesIndexData = ({
       search: search === "" ? undefined : search,
       status: statuses.length > 0 ? statuses : undefined,
       updateRequestStatus: updates.length > 0 ? updates : undefined,
-      // While "Needs Action" is on, the statuses are matched against the effective status of the nurseries.
-      needsAction: isEntityNeedsActionSelection(statuses) ? true : undefined,
+      // While "Needs Action" is on, its update status only applies to the approved nurseries.
+      needsAction: isEntityNeedsActionSelection(statuses, updates) ? true : undefined,
       projectUuid
     }),
     [projectUuid, search, statuses, updates]
@@ -58,10 +54,17 @@ export const useNurseriesIndexData = ({
   const metaList = useInfinitePages(projectNurseriesMetaIndexConnection, { enabled, filter }, PROJECT_PAGE_SIZE);
   const [countLoaded, { data: counts }] = useNurseryCounts(filter, enabled);
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
-  const needsActionFilter = useMemo(() => ({ ...filter, status: undefined, needsAction: true }), [filter]);
+  const needsActionFilter = useMemo(
+    () => ({ ...filter, status: undefined, updateRequestStatus: undefined, needsAction: true }),
+    [filter]
+  );
   const [, { data: needsActionCounts }] = useNurseryCounts(needsActionFilter, enabled);
-  const needsAction = useMemo<NeedsActionSummary<EntityNeedsActionStatus>>(
-    () => ({ count: needsActionCounts?.total ?? 0, statuses: needsActionCounts?.needsActionStatuses ?? [] }),
+  const needsAction = useMemo<EntityNeedsActionSummary>(
+    () => ({
+      count: needsActionCounts?.total ?? 0,
+      statuses: needsActionCounts?.needsActionStatuses ?? [],
+      updateStatuses: needsActionCounts?.needsActionUpdateRequestStatuses ?? []
+    }),
     [needsActionCounts]
   );
   const [, projectRows] = useAllPages(indexProjectConnection, { enabled });

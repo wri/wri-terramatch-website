@@ -1330,9 +1330,13 @@ export type ReportCountsDto = {
    */
   reportingPeriods: ReportingPeriodDto[];
   /**
-   * Only with needsAction: the statuses that at least one report needing action has (by effective status), regardless of the requested statuses. Null without needsAction.
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one report, regardless of the requested statuses. Approved stands for approved reports with an information required change request. Null without needsAction.
    */
-  needsActionStatuses: ("due" | "draft" | "information-required")[] | null;
+  needsActionStatuses: ("due" | "draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved report has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type EntityCountsDto = {
@@ -1341,9 +1345,13 @@ export type EntityCountsDto = {
    */
   total: number;
   /**
-   * Only with needsAction: the statuses that at least one entity needing action has (by effective status), regardless of the requested statuses. Null without needsAction.
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one entity, regardless of the requested statuses. Approved stands for approved entities with an information required change request. Null without needsAction.
    */
-  needsActionStatuses: ("draft" | "information-required")[] | null;
+  needsActionStatuses: ("draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved entity has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type ProjectLightDto = {

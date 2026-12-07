@@ -203,6 +203,14 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     );
   }, [indexHref, projectFrameworkKey, projectUuid, router]);
 
+  // "Needs Action" is on while the ticked statuses and update statuses only select reports that need action. It sets
+  // both, so turning it off (or removing either chip) clears both.
+  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses, selectedFilters.updateStatuses);
+  const clearNeedsActionFilters = useMemo(
+    () => ({ ...selectedFilters, statuses: [], updateStatuses: [] }),
+    [selectedFilters]
+  );
+
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
 
@@ -224,7 +232,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         }),
         category: t("Status"),
         onRemove: () => {
-          updateActiveFilters({ ...selectedFilters, statuses: [] });
+          updateActiveFilters(needsActionActive ? clearNeedsActionFilters : { ...selectedFilters, statuses: [] });
         }
       });
     }
@@ -236,7 +244,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         ),
         category: t("Updates"),
         onRemove: () => {
-          updateActiveFilters({ ...selectedFilters, updateStatuses: [] });
+          updateActiveFilters(needsActionActive ? clearNeedsActionFilters : { ...selectedFilters, updateStatuses: [] });
         }
       });
     }
@@ -256,8 +264,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     return labels;
   }, [
     activeTab,
+    clearNeedsActionFilters,
     entityProfile,
     format,
+    needsActionActive,
     selectedFilters,
     source,
     statusOptions,
@@ -266,11 +276,14 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateStatusOptions
   ]);
 
-  // "Needs Action" is on while only statuses that need action are ticked. Turning it on ticks the ones in view.
-  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses);
   const toggleNeedsAction = useCallback(
-    () => updateActiveFilters({ ...selectedFilters, statuses: needsActionActive ? [] : needsAction.statuses }),
-    [needsAction.statuses, needsActionActive, selectedFilters, updateActiveFilters]
+    () =>
+      updateActiveFilters(
+        needsActionActive
+          ? clearNeedsActionFilters
+          : { ...selectedFilters, statuses: needsAction.statuses, updateStatuses: needsAction.updateStatuses }
+      ),
+    [clearNeedsActionFilters, needsAction, needsActionActive, selectedFilters, updateActiveFilters]
   );
   // While it is on, the count is what's in view; otherwise it's what turning it on would show.
   const needsActionCount = needsActionActive ? reportCount : needsAction.count;

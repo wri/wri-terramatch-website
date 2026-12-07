@@ -50,8 +50,8 @@ const toReportsQuery = ({
     ? reportTypes.filter(isProgressReportType).map(type => REPORT_INDEX_TYPE_TO_ENTITY[type])
     : PROGRESS_REPORT_TYPES,
   statuses: statuses.length === 0 ? undefined : statuses.filter(isReportStatus),
-  // While "Needs Action" is on, the statuses are matched against the effective status of the reports.
-  needsAction: isReportsNeedsActionSelection(statuses) ? true : undefined,
+  // While "Needs Action" is on, its update status only applies to the approved reports.
+  needsAction: isReportsNeedsActionSelection(statuses, updateStatuses) ? true : undefined,
   updateRequestStatuses: updateStatuses.length === 0 ? undefined : updateStatuses.filter(isUpdateRequestStatus),
   dueDateFrom: dueDateFrom === "" ? undefined : dueDateFrom,
   dueDateTo: dueDateTo === "" ? undefined : dueDateTo,
@@ -88,7 +88,10 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
   } = useInfinitePages(projectReportsMetaIndexConnection, { filter: reportsQuery, enabled }, PROJECTS_PAGE_SIZE);
   const [, { data: loadedReportCounts }] = useReportCounts(reportsQuery, enabled);
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
-  const needsActionQuery = useMemo(() => ({ ...reportsQuery, statuses: undefined, needsAction: true }), [reportsQuery]);
+  const needsActionQuery = useMemo(
+    () => ({ ...reportsQuery, statuses: undefined, updateRequestStatuses: undefined, needsAction: true }),
+    [reportsQuery]
+  );
   const [, { data: loadedNeedsActionCounts }] = useReportCounts(needsActionQuery, enabled);
   // Keep showing the last counts while they're refetched (e.g. after a bulk action).
   const [lastReportCounts, setLastReportCounts] = useState(loadedReportCounts);
@@ -104,7 +107,8 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
   const needsAction = useMemo<NeedsActionSummary>(
     () => ({
       count: needsActionCounts?.totalReports ?? 0,
-      statuses: needsActionCounts?.needsActionStatuses ?? []
+      statuses: needsActionCounts?.needsActionStatuses ?? [],
+      updateStatuses: needsActionCounts?.needsActionUpdateRequestStatuses ?? []
     }),
     [needsActionCounts]
   );
