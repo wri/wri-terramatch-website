@@ -1,7 +1,7 @@
 import { Flex, Grid } from "@chakra-ui/react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { FC, useCallback } from "react";
+import { FC, useCallback, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
 
@@ -12,6 +12,8 @@ import { useRequestComplete } from "@/hooks/useConnectionUpdate";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import TextInput from "@/redesignComponents/Forms/Inputs/TextInput";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+
+import ChangePasswordModal from "./ChangePasswordModal";
 
 const schema = yup.object({
   firstName: yup.string().trim().required(),
@@ -31,12 +33,14 @@ const toFormValues = ({ firstName, lastName, jobRole, phoneNumber }: UserDto): F
 
 export interface AccountSettingsProps {
   user: UserDto;
-  onChangePasswordClick?: () => void;
 }
 
-const AccountSettings: FC<AccountSettingsProps> = ({ user, onChangePasswordClick }) => {
+const AccountSettings: FC<AccountSettingsProps> = ({ user }) => {
   const t = useT();
   const [, { update, isUpdating, updateFailure }] = useUser({ id: user.uuid });
+  // The user connection is shared with the change password modal, so only react to updates sent from here.
+  const isSaving = useRef(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   const {
     control,
@@ -51,6 +55,9 @@ const AccountSettings: FC<AccountSettingsProps> = ({ user, onChangePasswordClick
     updateFailure,
     useCallback(
       failure => {
+        if (!isSaving.current) return;
+        isSaving.current = false;
+
         if (failure == null) {
           reset(getValues());
           showToast({ label: t("Your details have been saved."), type: "success", placement: "bottom" });
@@ -63,7 +70,10 @@ const AccountSettings: FC<AccountSettingsProps> = ({ user, onChangePasswordClick
   );
 
   const onSubmit = useCallback(
-    ({ jobRole, ...values }: FormValues) => update({ ...values, jobRole: jobRole.length === 0 ? null : jobRole }),
+    ({ jobRole, ...values }: FormValues) => {
+      isSaving.current = true;
+      update({ ...values, jobRole: jobRole.length === 0 ? null : jobRole });
+    },
     [update]
   );
 
@@ -114,7 +124,7 @@ const AccountSettings: FC<AccountSettingsProps> = ({ user, onChangePasswordClick
         <TextInput label={t("Email Address")} value={user.emailAddress} disabled readOnly required />
         <TextInput label={t("Password")} placeholder="••••••••••••" disabled readOnly required noMarginBottom />
         <Flex justifyContent="space-between" alignItems="flex-end" gap={4} marginTop={2}>
-          <Button type="button" variant="borderless" size="small" onClick={onChangePasswordClick}>
+          <Button type="button" variant="borderless" size="small" onClick={() => setIsChangePasswordOpen(true)}>
             {t("Change password")}
           </Button>
           <Button type="submit" variant="secondary" size="small" disabled={!isDirty || isUpdating}>
@@ -122,6 +132,11 @@ const AccountSettings: FC<AccountSettingsProps> = ({ user, onChangePasswordClick
           </Button>
         </Flex>
       </Flex>
+      <ChangePasswordModal
+        userUuid={user.uuid}
+        open={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </PageItem>
   );
 };
