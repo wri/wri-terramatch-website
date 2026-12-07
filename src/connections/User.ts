@@ -111,5 +111,7 @@ export const useUserIndex = connectionHook(userIndexConnection);
 export const loadUserIndex = connectionLoader(userIndexConnection);
 
 export const useMyUser = connectionHook(myUserConnection);
+/** Re-requests users/me, keeping the cached user in place until the response arrives. */
+export const reloadMyUser = () => usersFind.fetch(FIND_ME);
 export const loadMyUser = connectionLoader(myUserConnection);
 export const useUserCreation = connectionHook(userCreationConnection);

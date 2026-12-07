@@ -141,6 +141,7 @@ const OrganizationBanner: FC<OrganizationBannerProps> = ({ organization, gotoTea
         initialFile={pendingLogoFile}
         onUploadFile={uploadLogo}
         onRemoveFile={removeLogo}
+        isProjectCover={false}
       />
       {organization != null && (
         <InviteTeamMemberModal organisationUUID={organization.uuid} open={showInviteModal} onClose={closeInviteModal} />

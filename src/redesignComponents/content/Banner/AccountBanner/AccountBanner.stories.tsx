@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { fn } from "@storybook/test";
 
 import { AccountIcon } from "@/redesignComponents/foundations/Icons/NavigationSections/AccountIcon";
 
@@ -43,6 +44,24 @@ export const Minimal: Story = {
       name: "Jay Davies",
       initials: "JD",
       emailAddress: "jay.davies@bondy.org"
+    }
+  }
+};
+
+export const Editable: Story = {
+  args: {
+    ...Default.args,
+    header: { ...Default.args!.header!, onProfileImageClick: fn() }
+  }
+};
+
+export const WithProfileImage: Story = {
+  args: {
+    ...Default.args,
+    header: {
+      ...Default.args!.header!,
+      profileImage: { src: "images/logos/harit-bharat-fund.png", scale: 1.2, position: { x: 0, y: 0.05 } },
+      onProfileImageClick: fn()
     }
   }
 };

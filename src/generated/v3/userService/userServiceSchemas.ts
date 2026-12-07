@@ -357,6 +357,7 @@ export type FinancialIndicatorDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -392,6 +393,7 @@ export type FinancialReportLightDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -455,6 +457,7 @@ export type MediaDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -505,6 +508,7 @@ export type FundingTypeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -541,6 +545,7 @@ export type LeadershipDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -578,6 +583,7 @@ export type OwnershipStakeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -615,6 +621,7 @@ export type TreeSpeciesDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -711,6 +718,7 @@ export type UserDto = {
   frameworks: UserFramework[];
   directFrameworks: UserFramework[];
   monitoringPartnerProjects: UserMonitoringPartnerProjectLightDto[];
+  profileImage: EmbeddedMediaDto;
   canLogIn: boolean;
 };
 
