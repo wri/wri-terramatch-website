@@ -1,6 +1,7 @@
 import { Dictionary } from "lodash";
 
-import { resolveTreeSpeciesFormCollection } from "@/components/extensive/WizardForm/fields/tree-species.field";
+import { isTrackingType } from "@/components/extensive/TrackingCollapseGrid/types";
+import { resolveTreeSpeciesFormCollection } from "@/components/extensive/WizardForm/fields/treeSpeciesCollection";
 import { FieldDefinition } from "@/components/extensive/WizardForm/types";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { isNotNull } from "@/utils/array";
@@ -8,14 +9,20 @@ import { isNotNull } from "@/utils/array";
 export type HiddenConditionalData = {
   // Plant collections (e.g. "tree-planted", "seeds", "anr") answered only under hidden questions.
   collections: Set<string>;
+  // Tracking collections (e.g. workdays "paid-planting") answered only under hidden questions, keyed
+  // with trackingCollectionKey().
+  trackingCollections: Set<string>;
   // Linked field keys of questions that are hidden.
   linkedFieldKeys: Set<string>;
 };
 
 export const NO_HIDDEN_CONDITIONAL_DATA: HiddenConditionalData = {
   collections: new Set(),
+  trackingCollections: new Set(),
   linkedFieldKeys: new Set()
 };
+
+export const trackingCollectionKey = (type: string, collection: string) => `${type}:${collection}`;
 
 const plantCollection = ({ inputType, collection, linkedFieldKey }: FieldDefinition) => {
   if (inputType === "seedings") return "seeds";
@@ -23,6 +30,23 @@ const plantCollection = ({ inputType, collection, linkedFieldKey }: FieldDefinit
 
   const resolved = resolveTreeSpeciesFormCollection(collection, linkedFieldKey);
   return resolved === "" ? undefined : resolved;
+};
+
+const trackingCollection = ({ inputType, collection }: FieldDefinition) =>
+  isTrackingType(inputType) && collection != null ? trackingCollectionKey(inputType, collection) : undefined;
+
+const hiddenValues = <T>(
+  hidden: FieldDefinition[],
+  visible: FieldDefinition[],
+  getValue: (field: FieldDefinition) => T | null | undefined
+) => {
+  const visibleValues = new Set(visible.map(getValue).filter(isNotNull));
+  return new Set(
+    hidden
+      .map(getValue)
+      .filter(isNotNull)
+      .filter(value => !visibleValues.has(value))
+  );
 };
 
 /**
@@ -51,20 +75,9 @@ export const getHiddenConditionalData = (
     }
   }
 
-  const visibleCollections = new Set(visible.map(plantCollection).filter(isNotNull));
-  const visibleKeys = new Set(visible.map(({ linkedFieldKey }) => linkedFieldKey).filter(isNotNull));
   return {
-    collections: new Set(
-      hidden
-        .map(plantCollection)
-        .filter(isNotNull)
-        .filter(collection => !visibleCollections.has(collection))
-    ),
-    linkedFieldKeys: new Set(
-      hidden
-        .map(({ linkedFieldKey }) => linkedFieldKey)
-        .filter(isNotNull)
-        .filter(key => !visibleKeys.has(key))
-    )
+    collections: hiddenValues(hidden, visible, plantCollection),
+    trackingCollections: hiddenValues(hidden, visible, trackingCollection),
+    linkedFieldKeys: hiddenValues(hidden, visible, ({ linkedFieldKey }) => linkedFieldKey)
   };
 };
