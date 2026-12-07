@@ -1,4 +1,4 @@
-import { Grid } from "@chakra-ui/react";
+import { Flex, Grid } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
@@ -15,6 +15,7 @@ import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { formatOptionsList } from "@/utils/options";
 
 import AccountOrganisation from "./components/AccountOrganisation";
+import AccountProjects from "./components/AccountProjects";
 import AccountSettings from "./components/AccountSettings";
 
 type RoleName = keyof typeof Roles.ROLE_NAMES;
@@ -58,10 +59,15 @@ const MyAccountPage: FC = () => {
             breadcrumbs={[{ icon: <AccountIcon />, label: t("My Account"), link: "/account" }]}
             suffix={null}
           />
-          <PageContent>
+          <PageContent heightFull={false} className="flex-1">
             <Grid templateColumns={{ base: "1fr", sm: "1fr 1fr" }} gap={7}>
               <AccountSettings user={user} />
-              {organisation != null && userStatus === "approved" && <AccountOrganisation organisation={organisation} />}
+              <Flex direction="column" gap={7}>
+                {organisation != null && userStatus === "approved" && (
+                  <AccountOrganisation organisation={organisation} />
+                )}
+                <AccountProjects />
+              </Flex>
             </Grid>
           </PageContent>
         </>
