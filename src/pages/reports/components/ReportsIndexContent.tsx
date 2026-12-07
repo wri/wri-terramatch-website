@@ -117,7 +117,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     loading: allProjectsLoading,
     error: allProjectsError,
     reportCount: allProjectsReportCount,
-    needsActionCount: allProjectsNeedsActionCount,
+    needsAction: allProjectsNeedsAction,
     reportingPeriods: allProjectsReportingPeriods,
     hasMore: allProjectsHasMore,
     loadingMore: allProjectsLoadingMore,
@@ -144,8 +144,8 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     filteredAdditionalSections,
     progressReportCount,
     additionalReportCount,
-    progressNeedsActionCount,
-    additionalNeedsActionCount
+    progressNeedsAction,
+    additionalNeedsAction
   } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
@@ -225,12 +225,12 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       : isAllProjectsView
       ? allProjectsReportCount
       : progressReportCount;
-  const needsActionCount =
+  const needsAction =
     activeTab === "additional-reports"
-      ? additionalNeedsActionCount
+      ? additionalNeedsAction
       : isAllProjectsView
-      ? allProjectsNeedsActionCount
-      : progressNeedsActionCount;
+      ? allProjectsNeedsAction
+      : progressNeedsAction;
   const hasActiveSearch = query.trim().length > 0;
   const hasActivePeriodFilter =
     filters.dueDateFrom !== "" || filters.dueDateTo !== "" || filters.dueMonth !== "" || filters.dueYear !== "";
@@ -392,7 +392,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         projectUuid={(selectedAdditionalProject ?? project).uuid}
         projectFrameworkKey={(selectedAdditionalProject ?? project).frameworkKey}
         reportCount={reportCount}
-        needsActionCount={needsActionCount}
+        needsAction={needsAction}
         viewValue={headerViewValue}
         viewItems={viewItems}
         periodOptions={periodOptions}

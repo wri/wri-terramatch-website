@@ -1,5 +1,10 @@
 import { useEffect, useMemo } from "react";
 
+import {
+  EntityNeedsActionStatus,
+  isEntityNeedsActionSelection,
+  NeedsActionSummary
+} from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectSitesMetaIndexConnection, useSiteCounts } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
@@ -14,7 +19,6 @@ export type SiteIndexQuery = {
   search: string;
   statusFilters: SiteIndexStatus[];
   updateFilters: SiteIndexUpdate[];
-  needsAction: boolean;
   /** Only this project, for the project's sites tab. */
   projectUuid?: string;
   enabled: boolean;
@@ -30,7 +34,6 @@ export const useSiteIndexData = ({
   search,
   statusFilters,
   updateFilters,
-  needsAction,
   projectUuid,
   enabled,
   reloadNonce
@@ -39,13 +42,13 @@ export const useSiteIndexData = ({
   const filter = useMemo(
     () => ({
       search: search === "" ? undefined : search,
-      // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
-      status: needsAction || statusFilters.length === 0 ? undefined : statusFilters,
+      status: statusFilters.length > 0 ? statusFilters : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
-      needsAction: needsAction ? true : undefined,
+      // While "Needs Action" is on, the statuses are matched against the effective status of the sites.
+      needsAction: isEntityNeedsActionSelection(statusFilters) ? true : undefined,
       projectUuid
     }),
-    [needsAction, projectUuid, search, statusFilters, updateRequestStatuses]
+    [projectUuid, search, statusFilters, updateRequestStatuses]
   );
 
   useEffect(() => {
@@ -59,12 +62,12 @@ export const useSiteIndexData = ({
   // On the all-projects page the total comes from a count request. On a single project the meta already has the
   // matching count, so that request is skipped.
   const [countLoaded, { data: counts }] = useSiteCounts(filter, enabled && projectUuid == null);
-  // What the "Needs Action" quick filter would show with the current search and filters. On a single project the
-  // meta already counts it; while the filter is on, it's the total above.
-  const needsActionFilter = useMemo(() => ({ ...filter, needsAction: true }), [filter]);
-  const [, { data: needsActionCounts }] = useSiteCounts(
-    needsActionFilter,
-    enabled && projectUuid == null && !needsAction
+  // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
+  const needsActionFilter = useMemo(() => ({ ...filter, status: undefined, needsAction: true }), [filter]);
+  const [, { data: needsActionCounts }] = useSiteCounts(needsActionFilter, enabled);
+  const needsAction = useMemo<NeedsActionSummary<EntityNeedsActionStatus>>(
+    () => ({ count: needsActionCounts?.total ?? 0, statuses: needsActionCounts?.needsActionStatuses ?? [] }),
+    [needsActionCounts]
   );
   // The project list for the view dropdown and the add-site link. It is always loaded, because a user with a
   // single project is sent straight to that project's view and needs to know the count up front.
@@ -87,12 +90,7 @@ export const useSiteIndexData = ({
     metas,
     projects,
     siteTotal: projectUuid == null ? counts?.total ?? 0 : metaList.data[0]?.sitesMatching ?? 0,
-    needsActionTotal:
-      projectUuid != null
-        ? metaList.data[0]?.sitesRequiringAttention ?? 0
-        : needsAction
-        ? counts?.total ?? 0
-        : needsActionCounts?.total ?? 0,
+    needsAction,
     hasMore: metaList.hasMore,
     loadingMore: metaList.loadingMore,
     loadMore: metaList.loadMore

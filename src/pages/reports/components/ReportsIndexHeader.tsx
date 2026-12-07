@@ -5,6 +5,7 @@ import { uniqBy } from "lodash";
 import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useReportsContext } from "@/context/reports.provider";
@@ -23,7 +24,12 @@ import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
 
-import { ALL_PROJECTS_VIEW_VALUE, getReportsIndexUrl, withReportsIndexReturn } from "../reportIndex.utils";
+import {
+  ALL_PROJECTS_VIEW_VALUE,
+  getReportsIndexUrl,
+  isReportsNeedsActionSelection,
+  withReportsIndexReturn
+} from "../reportIndex.utils";
 import { ReportPeriodOptions } from "../reportPeriodFilter";
 import {
   clearReportPeriodFilters,
@@ -35,9 +41,7 @@ import {
   getReportTypeLabels,
   hasReportTypeFilter,
   ReportFilterState,
-  ReportTypeOption,
-  setNeedsActionFilter,
-  withEditedStatuses
+  ReportTypeOption
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
 
@@ -48,8 +52,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
-  /** How many of the reports in view need action, with the current search and filters. */
-  needsActionCount: number;
+  /** The reports in view that need action, with the current search and filters other than the statuses. */
+  needsAction: NeedsActionSummary;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   periodOptions: ReportPeriodOptions;
@@ -84,7 +88,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
-  needsActionCount,
+  needsAction,
   viewValue,
   viewItems,
   periodOptions,
@@ -220,7 +224,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         }),
         category: t("Status"),
         onRemove: () => {
-          updateActiveFilters(setNeedsActionFilter(selectedFilters, false));
+          updateActiveFilters({ ...selectedFilters, statuses: [] });
         }
       });
     }
@@ -262,15 +266,14 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateStatusOptions
   ]);
 
-  const applyDrawerFilters = useCallback(
-    (next: ReportFilterState) => updateActiveFilters(withEditedStatuses(selectedFilters, next)),
-    [selectedFilters, updateActiveFilters]
-  );
-
+  // "Needs Action" is on while only statuses that need action are ticked. Turning it on ticks the ones in view.
+  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses);
   const toggleNeedsAction = useCallback(
-    () => updateActiveFilters(setNeedsActionFilter(selectedFilters, !selectedFilters.needsAction)),
-    [selectedFilters, updateActiveFilters]
+    () => updateActiveFilters({ ...selectedFilters, statuses: needsActionActive ? [] : needsAction.statuses }),
+    [needsAction.statuses, needsActionActive, selectedFilters, updateActiveFilters]
   );
+  // While it is on, the count is what's in view; otherwise it's what turning it on would show.
+  const needsActionCount = needsActionActive ? reportCount : needsAction.count;
 
   const clearFilters = useCallback(() => {
     updateActiveFilters(EMPTY_REPORT_FILTERS, true);
@@ -387,7 +390,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
             needsActionCount > 0
               ? {
                   label: t("Needs Action ({count})", { count: needsActionCount }),
-                  active: selectedFilters.needsAction,
+                  active: needsActionActive,
                   onClick: toggleNeedsAction
                 }
               : undefined
@@ -419,7 +422,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         activeTab={activeTab}
         filters={selectedFilters}
         periodOptions={periodOptions}
-        onApplyFilters={applyDrawerFilters}
+        onApplyFilters={updateActiveFilters}
         onOpenChange={setIsFilterDrawerOpen}
         source={source}
         entityProfile={entityProfile}

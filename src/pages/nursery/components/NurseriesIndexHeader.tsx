@@ -8,7 +8,7 @@ import {
   useEntityIndexAnalytics,
   useEntityIndexSearchTracking
 } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
-import { ENTITY_NEEDS_ACTION_STATUSES, keepsNeedsAction } from "@/components/extensive/EntityIndex/needsAction";
+import { isEntityNeedsActionSelection, NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -30,11 +30,10 @@ type NurseriesIndexHeaderProps = {
   viewItems: HighLevelSelectorItem[];
   statuses: string[];
   updates: string[];
-  needsAction: boolean;
-  /** How many nurseries in view need action, with the current search and filters. */
-  needsActionCount: number;
+  /** The nurseries in view that need action, with the current search and filters other than the statuses. */
+  needsAction: NeedsActionSummary;
   addNurseryHref?: string;
-  onApplyFilters: (statuses: string[], updates: string[], needsAction: boolean) => void;
+  onApplyFilters: (statuses: string[], updates: string[]) => void;
   onViewChange: (value: string) => void;
   onQueryChange: (query: string) => void;
   embeddedInProject?: boolean;
@@ -50,7 +49,6 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   statuses,
   updates,
   needsAction,
-  needsActionCount,
   addNurseryHref,
   onApplyFilters,
   onViewChange,
@@ -68,27 +66,25 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const { trackSearchQueryChanged } = useEntityIndexSearchTracking();
 
   const applyFilters = useCallback(
-    (
-      nextStatuses: string[],
-      nextUpdates: string[],
-      nextNeedsAction = keepsNeedsAction(needsAction, statuses, nextStatuses),
-      clearedAll = false
-    ) => {
+    (nextStatuses: string[], nextUpdates: string[], clearedAll = false) => {
       analytics?.trackFiltersChanged({
         previous: { status: statuses, change_request_status: updates },
         next: { status: nextStatuses, change_request_status: nextUpdates },
         clearedAll
       });
-      onApplyFilters(nextStatuses, nextUpdates, nextNeedsAction);
+      onApplyFilters(nextStatuses, nextUpdates);
     },
-    [analytics, needsAction, onApplyFilters, statuses, updates]
+    [analytics, onApplyFilters, statuses, updates]
   );
 
+  // "Needs Action" is on while only statuses that need action are ticked. Turning it on ticks the ones in view.
+  const needsActionActive = isEntityNeedsActionSelection(statuses);
   const toggleNeedsAction = useCallback(
-    () =>
-      needsAction ? applyFilters([], updates, false) : applyFilters([...ENTITY_NEEDS_ACTION_STATUSES], updates, true),
-    [applyFilters, needsAction, updates]
+    () => applyFilters(needsActionActive ? [] : needsAction.statuses, updates),
+    [applyFilters, needsAction.statuses, needsActionActive, updates]
   );
+  // While it is on, the count is what's in view; otherwise it's what turning it on would show.
+  const needsActionCount = needsActionActive ? nurseryCount : needsAction.count;
 
   const handleQueryChange = useCallback(
     (query: string) => {
@@ -203,7 +199,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         needsActionCount > 0
           ? {
               label: t("Needs Action ({count})", { count: needsActionCount }),
-              active: needsAction,
+              active: needsActionActive,
               onClick: toggleNeedsAction
             }
           : undefined
@@ -211,7 +207,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       selectedFilters={activeFilterLabels}
       showClearFilters={activeFilterLabels.length > 0}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [], false, true)}
+      onClearFilters={() => applyFilters([], [], true)}
       button={embeddedInProject ? addNurseryButton : undefined}
     />
   );
