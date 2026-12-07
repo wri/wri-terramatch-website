@@ -1,4 +1,5 @@
 import { useT } from "@transifex/react";
+import { uniqBy } from "lodash";
 import { useRouter } from "next/router";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
@@ -58,7 +59,12 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   const [, { data: suggestionResults }] = useEntityFuzzySearch({ entity: "projects", search: suggestionQuery });
   const suggestionOptions = useMemo<ListItemProps[]>(
-    () => (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+    () =>
+      // A project and its organisation can share a name, so each name is suggested once.
+      uniqBy(
+        (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+        "label"
+      ),
     [suggestionResults]
   );
 

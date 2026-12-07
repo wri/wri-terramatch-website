@@ -4454,7 +4454,7 @@ export type EntityProjectsMetaIndexQueryParams = {
    */
   ["page[number]"]?: number;
   /**
-   * Matches project names
+   * Matches project or organisation names
    */
   search?: string;
   status?: ("draft" | "pending-approval" | "approved" | "information-required")[];
