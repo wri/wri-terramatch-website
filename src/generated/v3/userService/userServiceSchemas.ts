@@ -103,6 +103,29 @@ export type ResendVerificationBody = {
   data: ResendVerificationData;
 };
 
+export type EmbeddedMediaDto = {
+  uuid: string;
+  collectionName: string;
+  url: string | null;
+  thumbUrl: string | null;
+  name: string;
+  fileName: string;
+  mimeType: string | null;
+  size: number;
+  lat: number | null;
+  lng: number | null;
+  isPublic: boolean;
+  isCover: boolean;
+  /**
+   * @format date-time
+   */
+  createdAt: string;
+  description: string | null;
+  photographer: string | null;
+  profileImageScale: number | null;
+  profileImagePosition: Record<string, any> | null;
+};
+
 export type OrganisationLightDto = {
   /**
    * Indicates if this resource has the full resource definition.
@@ -112,6 +135,8 @@ export type OrganisationLightDto = {
   status: "draft" | "pending-approval" | "approved" | "rejected";
   name: string | null;
   type: string | null;
+  hqCountry: string | null;
+  logo: EmbeddedMediaDto;
   /**
    * @format date-time
    */
@@ -127,6 +152,8 @@ export type OrganisationFullDto = {
   status: "draft" | "pending-approval" | "approved" | "rejected";
   name: string | null;
   type: string | null;
+  hqCountry: string | null;
+  logo: EmbeddedMediaDto;
   /**
    * @format date-time
    */
@@ -143,7 +170,6 @@ export type OrganisationFullDto = {
   hqCity: string | null;
   hqState: string | null;
   hqZipcode: string | null;
-  hqCountry: string | null;
   leadershipTeamTxt: string | null;
   /**
    * @format date-time
@@ -307,29 +333,6 @@ export type DelayedJobDto = {
    * The type of the related entity (e.g., projects, sites, etc).
    */
   entityType?: string | null;
-};
-
-export type EmbeddedMediaDto = {
-  uuid: string;
-  collectionName: string;
-  url: string | null;
-  thumbUrl: string | null;
-  name: string;
-  fileName: string;
-  mimeType: string | null;
-  size: number;
-  lat: number | null;
-  lng: number | null;
-  isPublic: boolean;
-  isCover: boolean;
-  /**
-   * @format date-time
-   */
-  createdAt: string;
-  description: string | null;
-  photographer: string | null;
-  profileImageScale: number | null;
-  profileImagePosition: Record<string, any> | null;
 };
 
 export type FinancialIndicatorDto = {

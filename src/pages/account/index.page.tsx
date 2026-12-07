@@ -4,6 +4,7 @@ import { FC, useMemo } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useGadmOptions } from "@/connections/Gadm";
+import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
 import { Roles } from "@/generated/v3/userService/userServiceConstants";
 import { UserDto } from "@/generated/v3/userService/userServiceSchemas";
@@ -13,6 +14,7 @@ import { AccountIcon } from "@/redesignComponents/foundations/Icons/NavigationSe
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { formatOptionsList } from "@/utils/options";
 
+import AccountOrganisation from "./components/AccountOrganisation";
 import AccountSettings from "./components/AccountSettings";
 
 type RoleName = keyof typeof Roles.ROLE_NAMES;
@@ -27,6 +29,7 @@ const getInitials = ({ firstName, lastName, emailAddress }: UserDto) => {
 const MyAccountPage: FC = () => {
   const t = useT();
   const [, { user }] = useMyUser();
+  const [, { organisation, userStatus }] = useMyOrg();
   const countryOptions = useGadmOptions({ level: 0 });
 
   const header = useMemo((): AccountHeaderProps | undefined => {
@@ -58,6 +61,7 @@ const MyAccountPage: FC = () => {
           <PageContent>
             <Grid templateColumns={{ base: "1fr", sm: "1fr 1fr" }} gap={7}>
               <AccountSettings user={user} />
+              {organisation != null && userStatus === "approved" && <AccountOrganisation organisation={organisation} />}
             </Grid>
           </PageContent>
         </>
