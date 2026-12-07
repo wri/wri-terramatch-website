@@ -17,6 +17,7 @@ import { PolygonEditDrawerProvider } from "@/context/polygonEditDrawer.provider"
 import { openPolygonEditDrawerForSitePolygon } from "@/context/polygonEditDrawer.utils";
 import { setPolygonTableHoveredUuid, useSyncPolygonTableSelectionStore } from "@/context/polygonTableInteraction.store";
 import type { ProjectMapEntryDto, SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import Table from "@/redesignComponents/dataDisplay/Table/Table";
 import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
@@ -113,8 +114,8 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const { pageNumber, pageSize, sortField, sortDirection, setPageNumber, handlePageSizeChange, handleSortChange } =
     usePolygonTablePaging({ filter: sitePolygonFilter });
-  const [polygonsLoaded, { data: polygons, indexTotal }] = useSitePolygons({
-    entityName: "projects",
+  const sitePolygonsProps = {
+    entityName: "projects" as const,
     entityUuid: selectedProjectUuid ?? undefined,
     siteUuids,
     filter: sitePolygonFilter,
@@ -123,7 +124,11 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     pageSize,
     sortField,
     sortDirection
-  });
+  };
+  const [polygonsLoaded, { data: polygons, indexTotal }] = useRetainedWhileReloading(
+    useSitePolygons(sitePolygonsProps),
+    sitePolygonsProps
+  );
   const hasNoMatchingPolygons = polygonsLoaded && hasLevel2Filters && indexTotal === 0;
   const pagePolygons = polygons ?? NO_POLYGONS;
   const polygonRows = useMemo(
