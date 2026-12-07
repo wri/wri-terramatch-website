@@ -40,7 +40,7 @@ export const useReportsIndexAnalytics = () => {
   const trackSortApplied = useCallback(({ key, order }: SortColumn) => {
     // An empty order means the sort was removed, which is not a sort choice.
     if (order === "") return;
-    trackIndexSortApplied({ columnKey: key });
+    trackIndexSortApplied({ columnKey: key, direction: order === "desc" ? "desc" : "asc" });
   }, []);
 
   const searchTimeoutRef = useRef<number | undefined>(undefined);
