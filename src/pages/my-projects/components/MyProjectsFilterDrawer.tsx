@@ -89,6 +89,11 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
     () => (projects == null ? options : narrowFilterOptions(options, projects, draft)),
     [draft, options, projects]
   );
+  // Programme and Country only show when the user's projects span two or more of them.
+  const availableOptions = useMemo(
+    () => (projects == null ? undefined : narrowFilterOptions(options, projects, EMPTY_MY_PROJECTS_FILTERS)),
+    [options, projects]
+  );
 
   useEffect(() => {
     if (open) setDraft(filters);
@@ -144,7 +149,7 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
         values={draft.plantingStatuses}
         onChange={setDraftValues("plantingStatuses")}
       />
-      {options.programmes.length > 1 && (
+      {(availableOptions?.programmes.length ?? 0) > 1 && (
         <FilterSelect
           label={labels.programmes}
           placeholder={t("Select Programme")}
@@ -153,7 +158,7 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
           onChange={setDraftValues("programmes")}
         />
       )}
-      {options.countries.length > 1 && (
+      {(availableOptions?.countries.length ?? 0) > 1 && (
         <FilterSelect
           label={labels.countries}
           placeholder={t("Select Country")}
