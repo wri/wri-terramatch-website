@@ -1,6 +1,8 @@
+import { Grid } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
+import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useGadmOptions } from "@/connections/Gadm";
 import { useMyUser } from "@/connections/User";
 import { Roles } from "@/generated/v3/userService/userServiceConstants";
@@ -10,6 +12,8 @@ import { AccountHeaderProps } from "@/redesignComponents/content/headers/PageHea
 import { AccountIcon } from "@/redesignComponents/foundations/Icons/NavigationSections/AccountIcon";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { formatOptionsList } from "@/utils/options";
+
+import AccountSettings from "./components/AccountSettings";
 
 type RoleName = keyof typeof Roles.ROLE_NAMES;
 
@@ -44,12 +48,19 @@ const MyAccountPage: FC = () => {
     <>
       <ResponsiveTypography />
       <title>{t("My Account")}</title>
-      {header != null && (
-        <AccountBanner
-          header={header}
-          breadcrumbs={[{ icon: <AccountIcon />, label: t("My Account"), link: "/account" }]}
-          suffix={null}
-        />
+      {user != null && header != null && (
+        <>
+          <AccountBanner
+            header={header}
+            breadcrumbs={[{ icon: <AccountIcon />, label: t("My Account"), link: "/account" }]}
+            suffix={null}
+          />
+          <PageContent>
+            <Grid templateColumns={{ base: "1fr", sm: "1fr 1fr" }} gap={7}>
+              <AccountSettings user={user} />
+            </Grid>
+          </PageContent>
+        </>
       )}
     </>
   );
