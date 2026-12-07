@@ -84,7 +84,7 @@ const OrganizationDetailsTabContent: FC<OrganizationDetailsTabContentProps> = ({
   if (!isReady) return null;
 
   return (
-    <PageContent className="gap-2 bg-theme-neutral-100 sm:px-32">
+    <PageContent className="gap-2 bg-theme-neutral-100">
       <WizardFormProvider fieldsProvider={fieldsProvider}>
         {sections.map((section, index) => (
           <OrganisationDetailsSection
