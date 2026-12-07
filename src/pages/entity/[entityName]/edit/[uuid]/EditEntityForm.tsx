@@ -40,7 +40,6 @@ import {
 import {
   getAnalyticsUserRole,
   isReportReopened,
-  PAGE_CONTEXT_REPORT_OVERVIEW,
   resolveReportEntityTypeFromEntityName,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
@@ -202,7 +201,7 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
       entityType: reportEntityType,
       entityId: entityUUID,
       userRole: getAnalyticsUserRole(),
-      page_context: PAGE_CONTEXT_REPORT_OVERVIEW
+      page_context: PAGE_CONTEXT_REPORT_EDIT
     };
 
     trackReportAnalyticsEvent("report_opened", analyticsContext);
