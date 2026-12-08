@@ -55,7 +55,7 @@ export const useNavbarData = (): NavbarData => {
   const t = useT();
   const router = useRouter();
   const [, { data: login }] = useLogin({});
-  const [loaded, { isAdmin, setLocale, user }] = useMyUser();
+  const [loaded, { isAdmin, isFunderOrGovernment, setLocale, user }] = useMyUser();
   const [, myOrg] = useMyOrg();
   const { linksDisabled } = useNavbarContext();
   const openWhatsNewModal = useOpenWhatsNewModal();
@@ -91,7 +91,8 @@ export const useNavbarData = (): NavbarData => {
 
   const accountActions = isLoggedIn
     ? [
-        ...(isOnDashboard
+        // Funders and government users only have access to the dashboard, so there is no other view to switch to.
+        ...(isOnDashboard && !isFunderOrGovernment
           ? [{ label: isAdmin ? t("Admin view") : t("Project Developer view"), onSelect: handleSwitchView }]
           : []),
         { label: t("Logout"), onSelect: handleLogout }
