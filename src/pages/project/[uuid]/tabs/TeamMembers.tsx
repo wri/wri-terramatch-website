@@ -290,12 +290,14 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
             {
               key: "fullName",
               label: t("Name"),
-              sortable: true
+              sortable: true,
+              fluid: true
             },
             {
               key: "organisationName",
               label: t("Organization"),
-              sortable: true
+              sortable: true,
+              fluid: true
             },
             ...(isMobile
               ? []
@@ -303,7 +305,8 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
                   {
                     key: "emailAddress",
                     label: t("Email"),
-                    sortable: true
+                    sortable: true,
+                    fluid: true
                   }
                 ]),
             {
