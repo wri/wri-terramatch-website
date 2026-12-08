@@ -2,7 +2,7 @@ import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { FC, useMemo, useState } from "react";
 import ReactDOM from "react-dom";
-import { Navigation } from "swiper";
+import { Navigation } from "swiper/modules";
 import { twMerge as tw } from "tailwind-merge";
 
 import Button from "@/components/elements/Button/Button";
