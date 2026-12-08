@@ -55,7 +55,7 @@ export const applyFieldDefault = (
   fieldsProvider: FormFieldsProvider
 ): Dictionary<any> => FormFieldFactories[field.inputType].defaultValue?.(field, values, fieldsProvider) ?? values;
 
-const isAnswered = (value: unknown): boolean => {
+export const isAnswered = (value: unknown): boolean => {
   if (value == null || value === false) return false;
   if (value === true || typeof value === "number" || value instanceof Date) return true;
   if (isPlainObject(value)) return Object.values(value as Dictionary<unknown>).some(isAnswered);
