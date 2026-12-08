@@ -1,5 +1,5 @@
 import { useT } from "@transifex/react";
-import { sortBy } from "lodash";
+import { castArray, sortBy } from "lodash";
 
 import { EntityProjectsMetaIndexQueryParams } from "@/generated/v3/entityService/entityServiceComponents";
 import { ProjectMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -94,7 +94,7 @@ type ProjectFacets = Pick<ProjectMetaDto, "frameworkKey" | "level0Project">;
 
 const getProjectProgrammes = ({ frameworkKey }: ProjectFacets) => (frameworkKey == null ? [] : [frameworkKey]);
 
-const getProjectCountries = ({ level0Project }: ProjectFacets) => level0Project ?? [];
+const getProjectCountries = ({ level0Project }: ProjectFacets): string[] => castArray(level0Project ?? []);
 
 const matchesSelection = (selected: string[], values: string[]) =>
   selected.length === 0 || values.some(value => selected.includes(value));
