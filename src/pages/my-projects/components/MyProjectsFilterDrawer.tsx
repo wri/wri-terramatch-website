@@ -84,7 +84,8 @@ const MyProjectsFilterDrawer: FC<MyProjectsFilterDrawerProps> = ({
   const t = useT();
   const labels = useMemo(() => getFilterCategoryLabels(t), [t]);
   const [draft, setDraft] = useState(filters);
-  const [, { data: projects }] = useProjectMetaIndex({ enabled: open, pageSize: FILTER_FACETS_PAGE_SIZE });
+  // Loaded with the page instead of when the drawer opens, so the Programme and Country filters are ready.
+  const [, { data: projects }] = useProjectMetaIndex({ pageSize: FILTER_FACETS_PAGE_SIZE });
   const narrowedOptions = useMemo(
     () => (projects == null ? options : narrowFilterOptions(options, projects, draft)),
     [draft, options, projects]

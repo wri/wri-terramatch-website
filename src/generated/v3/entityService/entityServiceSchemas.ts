@@ -1811,11 +1811,11 @@ export type ProjectMetaDto = {
    */
   level0Project: string[] | null;
   /**
-   * Number of approved sites
+   * Number of sites in any status
    */
   totalSites: number;
   /**
-   * Number of approved nurseries
+   * Number of nurseries in any status
    */
   totalNurseries: number;
   /**
