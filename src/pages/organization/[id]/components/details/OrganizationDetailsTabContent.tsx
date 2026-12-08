@@ -111,7 +111,7 @@ const OrganizationDetailsTabContent: FC<OrganizationDetailsTabContentProps> = ({
       : sections.find(({ id }) => fieldsProvider.fieldNames(id).includes(focusFieldName))?.id;
 
   return (
-    <PageContent className="bg-theme-neutral-100 gap-2">
+    <PageContent className="gap-2 bg-theme-neutral-100">
       <WizardFormProvider fieldsProvider={fieldsProvider}>
         {sections.map(section => (
           <OrganisationDetailsSection

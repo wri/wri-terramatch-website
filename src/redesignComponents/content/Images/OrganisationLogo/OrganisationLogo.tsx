@@ -65,7 +65,7 @@ const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position
     >
       {loadError ? (
         <Flex width="full" height="full" alignItems="center" justifyContent="center" background="neutral.300">
-          <RejectedIcon className="text-theme-neutral-500 h-5 w-5" />
+          <RejectedIcon className="h-5 w-5 text-theme-neutral-500" />
         </Flex>
       ) : (
         <img
