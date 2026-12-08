@@ -112,18 +112,20 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  // Suggestions cover the progress reports of every project, or of the project shown on the project tab. Additional
-  // reports (SRP, disturbance, financial) are not part of the fuzzy search, so they get none.
+  // Progress reports get suggestions on every project and on the project tab. Additional reports (SRP, disturbance,
+  // financial) get them on the All projects view only.
+  const isAdditionalTab = activeTab === "additional-reports";
   const suggestionsEnabled =
     source === "project" &&
-    (viewValue === ALL_PROJECTS_VIEW_VALUE || viewValue === "project") &&
-    activeTab === "progress-reports";
+    (isAdditionalTab
+      ? viewValue === ALL_PROJECTS_VIEW_VALUE
+      : (viewValue === ALL_PROJECTS_VIEW_VALUE || viewValue === "project") && activeTab === "progress-reports");
   const suggestionProjectUuid = viewValue === ALL_PROJECTS_VIEW_VALUE ? undefined : projectUuid;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
-  // One request covers project, site and nursery reports: the backend searches them together.
+  // One request covers each tab's reports: progress reports (project, site and nursery) or additional reports.
   const [, { data: reportResults }] = useEntityFuzzySearch({
-    entity: "reports",
+    entity: isAdditionalTab ? "additionalReports" : "reports",
     search: suggestionQuery,
     projectUuid: suggestionProjectUuid,
     enabled: suggestionsEnabled
