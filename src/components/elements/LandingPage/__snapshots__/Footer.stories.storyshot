@@ -51,7 +51,7 @@ exports[`Storyshots Components/Elements/LandingPage/Footer Default 1`] = `
     </a>
     <a
       className="block"
-      href="https://terramatchsupport.zendesk.com/hc/en-us/articles/20742615289627"
+      href="https://www.wri.org/about/privacy-policy"
       onClick={[Function]}
       onMouseEnter={[Function]}
       onTouchStart={[Function]}
@@ -65,7 +65,7 @@ exports[`Storyshots Components/Elements/LandingPage/Footer Default 1`] = `
     </a>
     <a
       className="block"
-      href="https://wriorg.s3.amazonaws.com/s3fs-public/terra-match-terms-and-conditions.pdf"
+      href="/documents/terramatch-terms-of-service.pdf"
       onClick={[Function]}
       onMouseEnter={[Function]}
       onTouchStart={[Function]}
