@@ -1,4 +1,5 @@
 import { useT } from "@transifex/react";
+import { uniq } from "lodash";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { downloadMultiplePolygonsCsv, downloadMultiplePolygonsGeoJson } from "@/components/elements/Map-mapbox/utils";
@@ -32,6 +33,7 @@ import { getPolygonAnalyticsContext, trackPolygonEvent } from "@/utils/ga4";
 import Log from "@/utils/log";
 import {
   type BulkActionType,
+  type PolygonAnalyticsEntityName,
   formatPolygonTargetId,
   trackBulkActionCompleted,
   trackPolygonDeleted,
@@ -94,6 +96,18 @@ export type PolygonDownloadFormat = "csv" | "geojson";
 export type SubmittedPolygonComment = PolygonStatusChangeComment;
 
 type FetchValidations = (clearCache?: boolean) => Promise<ValidationDto[] | undefined>;
+
+/** A project download belongs to the site when every polygon in it is from one site, otherwise to the project. */
+const getDownloadAnalyticsEntity = (
+  entityName: PolygonAnalyticsEntityName,
+  entityUuid: string,
+  sitePolygons: SitePolygonLightDto[]
+): { entityUuid: string; entityType: PolygonAnalyticsEntityName } => {
+  const siteUuids = uniq(sitePolygons.map(({ siteId }) => siteId));
+  return entityName === "projects" && siteUuids.length === 1 && siteUuids[0] != null
+    ? { entityUuid: siteUuids[0], entityType: "sites" }
+    : { entityUuid, entityType: entityName };
+};
 
 type BulkEditPayload = {
   polygons: PolygonTableRow[];
@@ -1025,17 +1039,16 @@ export const useSitePolygonBulkActions = ({
       } else {
         await downloadMultiplePolygonsGeoJson(geometryPolygonUuids, downloadSitePolygons[0]?.name ?? "polygon");
       }
+      const analyticsEntity = getDownloadAnalyticsEntity(entityName, entityUuid, downloadSitePolygons);
       trackPolygonDownloaded({
-        entityUuid,
-        entityType: entityName,
+        ...analyticsEntity,
         polygonType: "standard",
         fileFormat: format,
         polygonId: formatPolygonTargetId(geometryPolygonUuids),
         polygonCount: geometryPolygonUuids.length
       });
       trackBulkActionCompleted({
-        entityUuid,
-        entityType: entityName,
+        ...analyticsEntity,
         actionType: "download",
         polygonCount: geometryPolygonUuids.length
       });
