@@ -1,8 +1,7 @@
 import { useT } from "@transifex/react";
-import { castArray, sortBy } from "lodash";
+import { sortBy } from "lodash";
 
 import { EntityProjectsMetaIndexQueryParams } from "@/generated/v3/entityService/entityServiceComponents";
-import { ProjectMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { UserFramework } from "@/generated/v3/userService/userServiceSchemas";
 import { Filter } from "@/types/connection";
 
@@ -89,39 +88,3 @@ export const toProjectMetaFilter = (
   frameworkKey: valuesOrUndefined(programmes),
   country: valuesOrUndefined(countries)
 });
-
-type ProjectFacets = Pick<ProjectMetaDto, "frameworkKey" | "level0Project">;
-
-const getProjectProgrammes = ({ frameworkKey }: ProjectFacets) => (frameworkKey == null ? [] : [frameworkKey]);
-
-const getProjectCountries = ({ level0Project }: ProjectFacets): string[] => castArray(level0Project ?? []);
-
-const matchesSelection = (selected: string[], values: string[]) =>
-  selected.length === 0 || values.some(value => selected.includes(value));
-
-const keepAvailable = (options: MyProjectsFilterOption[], available: string[], selected: string[]) =>
-  options.filter(({ value }) => available.includes(value) || selected.includes(value));
-
-/**
- * Narrows the Programme options to those used by projects in the selected countries, and the Country
- * options to those used by projects in the selected programmes, so the filter panel never offers a
- * combination that can only return an empty state. Selected values are always kept.
- */
-export const narrowFilterOptions = (
-  options: MyProjectsFilterOptions,
-  projects: ProjectFacets[],
-  { programmes, countries }: MyProjectsFilters
-): MyProjectsFilterOptions => {
-  const availableProgrammes = projects
-    .filter(project => matchesSelection(countries, getProjectCountries(project)))
-    .flatMap(getProjectProgrammes);
-  const availableCountries = projects
-    .filter(project => matchesSelection(programmes, getProjectProgrammes(project)))
-    .flatMap(getProjectCountries);
-
-  return {
-    ...options,
-    programmes: keepAvailable(options.programmes, availableProgrammes, programmes),
-    countries: keepAvailable(options.countries, availableCountries, countries)
-  };
-};
