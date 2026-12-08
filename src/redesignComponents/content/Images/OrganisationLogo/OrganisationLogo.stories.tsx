@@ -25,6 +25,7 @@ export default meta;
 type Story = StoryObj<OrganisationLogoProps>;
 
 const LOGO_SRC = "images/logos/harit-bharat-fund.png";
+const BROKEN_LOGO_SRC = "images/logos/missing-logo.png";
 
 export const Default: Story = {
   args: { src: LOGO_SRC }
@@ -36,11 +37,16 @@ export const ZoomedAndOffset: Story = {
 
 export const NotAvailable: Story = {};
 
+export const BrokenImage: Story = {
+  args: { src: BROKEN_LOGO_SRC }
+};
+
 export const AllStates: Story = {
   render: args => (
     <Flex gap={6} alignItems="center">
       <OrganisationLogo {...args} src={LOGO_SRC} />
       <OrganisationLogo {...args} src={undefined} />
+      <OrganisationLogo {...args} src={BROKEN_LOGO_SRC} />
     </Flex>
   )
 };
