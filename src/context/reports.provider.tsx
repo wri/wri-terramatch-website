@@ -1,4 +1,4 @@
-import React, { createContext, ReactNode, useContext } from "react";
+import React, { createContext, ReactNode, useCallback, useContext } from "react";
 
 import { IndexAccordionStates } from "@/hooks/useIndexAccordionOpen";
 import { EMPTY_REPORT_FILTERS, ReportFilterState } from "@/pages/reports/components/reportFilter.constants";
@@ -14,9 +14,10 @@ export type ReportsFilterValues = {
 };
 
 type ReportsType = {
-  // One filter state for every tab, so a filter applied in one tab still applies after switching tabs.
-  filters: ReportFilterState;
-  setFilters: React.Dispatch<React.SetStateAction<ReportFilterState>>;
+  // Each tab keeps its own filters, so a filter applied in one tab doesn't affect the other, and is still there after
+  // switching back.
+  filtersByTab: Record<string, ReportFilterState>;
+  setFiltersByTab: React.Dispatch<React.SetStateAction<Record<string, ReportFilterState>>>;
   searchTerm: string;
   setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
   queryByTab: Record<string, string>;
@@ -27,7 +28,7 @@ type ReportsType = {
 const ReportsContext = createContext<ReportsType | undefined>(undefined);
 
 export const ReportsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [filters, setFilters] = React.useState<ReportFilterState>(EMPTY_REPORT_FILTERS);
+  const [filtersByTab, setFiltersByTab] = React.useState<Record<string, ReportFilterState>>({});
   const [searchTerm, setSearchTerm] = React.useState("");
   const [queryByTab, setQueryByTab] = React.useState<Record<string, string>>({});
   const [accordionStates] = React.useState<IndexAccordionStates>(() => new Map());
@@ -35,8 +36,8 @@ export const ReportsProvider: React.FC<{ children: ReactNode }> = ({ children })
   return (
     <ReportsContext.Provider
       value={{
-        filters,
-        setFilters,
+        filtersByTab,
+        setFiltersByTab,
         searchTerm,
         setSearchTerm,
         queryByTab,
@@ -57,5 +58,12 @@ export const useReportsContext = () => {
   return context;
 };
 
-/** The report filters shared by every tab of the page. */
-export const useReportsFilters = (): ReportFilterState => useReportsContext().filters;
+/** The report filters of the given tab, and a setter that only changes that tab's filters. */
+export const useReportsTabFilters = (tab: string) => {
+  const { filtersByTab, setFiltersByTab } = useReportsContext();
+  const setFilters = useCallback(
+    (filters: ReportFilterState) => setFiltersByTab(current => ({ ...current, [tab]: filters })),
+    [setFiltersByTab, tab]
+  );
+  return { filters: filtersByTab[tab] ?? EMPTY_REPORT_FILTERS, setFilters };
+};

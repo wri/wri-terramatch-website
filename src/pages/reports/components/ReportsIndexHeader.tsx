@@ -8,7 +8,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
-import { useReportsContext } from "@/context/reports.provider";
+import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
@@ -28,6 +28,7 @@ import {
   ALL_PROJECTS_VIEW_VALUE,
   getReportsIndexUrl,
   isReportsNeedsActionSelection,
+  REPORTS_INDEX_TABS,
   withReportsIndexReturn
 } from "../reportIndex.utils";
 import { ReportPeriodOptions } from "../reportPeriodFilter";
@@ -105,7 +106,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const t = useT();
   const router = useRouter();
   const { format } = useDate();
-  const { filters, setFilters } = useReportsContext();
+  const { setFiltersByTab } = useReportsContext();
+  const { filters, setFilters } = useReportsTabFilters(activeTab);
   const { trackFiltersChanged, trackSearchQueryChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
@@ -195,8 +197,9 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   );
 
   useEffect(() => {
-    setFilters(getInitialReportFilters(source, reportTypeFromQuery));
-  }, [reportTypeFromQuery, setFilters, source, sourceUuid]);
+    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
+    setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
+  }, [reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
