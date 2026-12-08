@@ -1,3 +1,5 @@
+import { uniq } from "lodash";
+
 import type { ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { getExcludedCriteriaIds, isValidCriteriaData } from "@/helpers/polygonValidation";
 
@@ -6,6 +8,23 @@ import { getPolygonAnalyticsContext, trackPolygonEvent, trackPolygonIssueEvent }
 export type PolygonType = "monitoring_plot" | "standard";
 
 export type PolygonAnalyticsEntityName = "sites" | "projects";
+
+export type PolygonsAnalyticsEntity = { entityUuid: string; entityType: PolygonAnalyticsEntityName };
+
+/**
+ * The entity of an event about some polygons. On a project page it is their site when they all belong to one site,
+ * otherwise the project. On a site page it is always the site.
+ */
+export const getPolygonsAnalyticsEntity = (
+  entityName: PolygonAnalyticsEntityName,
+  entityUuid: string,
+  siteUuids: (string | null | undefined)[]
+): PolygonsAnalyticsEntity => {
+  const uniqueSiteUuids = uniq(siteUuids);
+  return entityName === "projects" && uniqueSiteUuids.length === 1 && uniqueSiteUuids[0] != null
+    ? { entityUuid: uniqueSiteUuids[0], entityType: "sites" }
+    : { entityUuid, entityType: entityName };
+};
 
 export type BulkActionType =
   | "fix_overlap"

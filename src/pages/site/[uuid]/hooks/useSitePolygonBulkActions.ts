@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { uniq } from "lodash";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { downloadMultiplePolygonsCsv, downloadMultiplePolygonsGeoJson } from "@/components/elements/Map-mapbox/utils";
@@ -33,8 +32,8 @@ import { getPolygonAnalyticsContext, trackPolygonEvent } from "@/utils/ga4";
 import Log from "@/utils/log";
 import {
   type BulkActionType,
-  type PolygonAnalyticsEntityName,
   formatPolygonTargetId,
+  getPolygonsAnalyticsEntity,
   trackBulkActionCompleted,
   trackPolygonDeleted,
   trackPolygonDownloaded,
@@ -88,6 +87,7 @@ import {
   resolveClippedGeometryUuids
 } from "./overlapFix.utils";
 import { isPolygonBackgroundJob, usePolygonBackgroundJob } from "./usePolygonBackgroundJob";
+import { usePolygonsAnalyticsEntity } from "./usePolygonsAnalyticsEntity";
 
 const formatAuthorName = formatCommentAuthorName;
 
@@ -96,18 +96,6 @@ export type PolygonDownloadFormat = "csv" | "geojson";
 export type SubmittedPolygonComment = PolygonStatusChangeComment;
 
 type FetchValidations = (clearCache?: boolean) => Promise<ValidationDto[] | undefined>;
-
-/** A project download belongs to the site when every polygon in it is from one site, otherwise to the project. */
-const getDownloadAnalyticsEntity = (
-  entityName: PolygonAnalyticsEntityName,
-  entityUuid: string,
-  sitePolygons: SitePolygonLightDto[]
-): { entityUuid: string; entityType: PolygonAnalyticsEntityName } => {
-  const siteUuids = uniq(sitePolygons.map(({ siteId }) => siteId));
-  return entityName === "projects" && siteUuids.length === 1 && siteUuids[0] != null
-    ? { entityUuid: siteUuids[0], entityType: "sites" }
-    : { entityUuid, entityType: entityName };
-};
 
 type BulkEditPayload = {
   polygons: PolygonTableRow[];
@@ -180,6 +168,7 @@ export const useSitePolygonBulkActions = ({
   } = useMapAreaContext();
   const [, { user }] = useMyUser();
   const runPolygonBackgroundJob = usePolygonBackgroundJob();
+  const getAnalyticsEntity = usePolygonsAnalyticsEntity(entityName, entityUuid, polygonsData);
 
   const pendingPolygonSubmittedModalRef = useRef(false);
   const proceedingToBulkSubmitConfirmationRef = useRef(false);
@@ -387,8 +376,7 @@ export const useSitePolygonBulkActions = ({
         polygonCount: sitePolygonUuids.length
       });
       trackBulkActionCompleted({
-        entityUuid,
-        entityType: entityName,
+        ...getPolygonsAnalyticsEntity(entityName, entityUuid, Array.from(parentSiteUuids)),
         actionType: "delete",
         polygonCount: sitePolygonUuids.length
       });
@@ -507,8 +495,7 @@ export const useSitePolygonBulkActions = ({
 
       const geometryPolygonUuids = validatablePolygons.map(polygon => polygon.polygonUuid);
       trackPolygonRunValidationClicked({
-        entityUuid,
-        entityType: entityName,
+        ...getAnalyticsEntity(geometryPolygonUuids),
         polygonIds: geometryPolygonUuids
       });
 
@@ -535,7 +522,7 @@ export const useSitePolygonBulkActions = ({
         cancelPendingValidationResultsModal();
       }
     },
-    [cancelPendingValidationResultsModal, handleRunValidation, onValidationPendingClear, entityName, entityUuid, t]
+    [cancelPendingValidationResultsModal, getAnalyticsEntity, handleRunValidation, onValidationPendingClear, t]
   );
 
   const handleBulkRunValidation = useCallback(() => {
@@ -655,8 +642,7 @@ export const useSitePolygonBulkActions = ({
       const refreshedOverlapValidations = await clearValidationUiAfterOverlapFix(geometryUuidsToClearAfterFix);
 
       trackBulkActionCompleted({
-        entityUuid,
-        entityType: entityName,
+        ...getAnalyticsEntity(fixableCandidates.map(candidate => candidate.id)),
         actionType: "fix_overlap",
         polygonCount: fixableCandidates.length
       });
@@ -674,6 +660,7 @@ export const useSitePolygonBulkActions = ({
     [
       clearValidationUiAfterOverlapFix,
       closeMapPopups,
+      getAnalyticsEntity,
       invalidatePolygonMapTiles,
       refreshPolygonData,
       entityName,
@@ -726,9 +713,11 @@ export const useSitePolygonBulkActions = ({
   const handleOpenSubmitPolygonsModal = useCallback(() => {
     if (hasSelectedOverlapFailure) {
       const overlapSummary = selectedOverlapFixSummary;
+      const fixableIds = overlapSummary.fixableCandidates.map(candidate => candidate.id);
+      const analyticsEntity = getAnalyticsEntity(fixableIds);
       trackPolygonEvent("polygon_overlap_fix_clicked", {
-        ...getPolygonAnalyticsContext({ entityType: entityName, entityId: entityUuid }),
-        polygon_id: formatPolygonTargetId(overlapSummary.fixableCandidates.map(candidate => candidate.id))
+        ...getPolygonAnalyticsContext({ entityType: analyticsEntity.entityType, entityId: analyticsEntity.entityUuid }),
+        polygon_id: formatPolygonTargetId(fixableIds)
       });
       clearBulkTableSelection();
       void handleOverlapFix(overlapSummary);
@@ -761,6 +750,7 @@ export const useSitePolygonBulkActions = ({
     setSubmitPolygonConfirmationModal(true);
   }, [
     clearBulkTableSelection,
+    getAnalyticsEntity,
     handleOverlapFix,
     hasSelectedOverlapFailure,
     selectedOverlapFixSummary,
@@ -768,8 +758,6 @@ export const useSitePolygonBulkActions = ({
     selectedSitePolygons.length,
     selectedSubmittablePolygonUuids,
     selectedSubmittablePolygons,
-    entityName,
-    entityUuid,
     t
   ]);
 
@@ -791,8 +779,7 @@ export const useSitePolygonBulkActions = ({
         }
 
         trackPolygonStatusChanged({
-          entityUuid,
-          entityType: entityName,
+          ...getAnalyticsEntity([sitePolygonUuid]),
           polygonId: geometryPolygonUuid,
           fromStatus: sitePolygon?.status ?? defaultFromStatus,
           toStatus: status
@@ -800,8 +787,7 @@ export const useSitePolygonBulkActions = ({
       }
 
       trackBulkActionCompleted({
-        entityUuid,
-        entityType: entityName,
+        ...getAnalyticsEntity(sitePolygonUuids),
         actionType,
         polygonCount: sitePolygonUuids.length
       });
@@ -810,12 +796,11 @@ export const useSitePolygonBulkActions = ({
     },
     [
       closeMapPopups,
+      getAnalyticsEntity,
       invalidatePolygonMapTiles,
       polygonsData,
       refreshPolygonData,
-      setShouldRefetchPolygonData,
-      entityName,
-      entityUuid
+      setShouldRefetchPolygonData
     ]
   );
 
@@ -1039,7 +1024,11 @@ export const useSitePolygonBulkActions = ({
       } else {
         await downloadMultiplePolygonsGeoJson(geometryPolygonUuids, downloadSitePolygons[0]?.name ?? "polygon");
       }
-      const analyticsEntity = getDownloadAnalyticsEntity(entityName, entityUuid, downloadSitePolygons);
+      const analyticsEntity = getPolygonsAnalyticsEntity(
+        entityName,
+        entityUuid,
+        downloadSitePolygons.map(({ siteId }) => siteId)
+      );
       trackPolygonDownloaded({
         ...analyticsEntity,
         polygonType: "standard",
@@ -1152,8 +1141,12 @@ export const useSitePolygonBulkActions = ({
     async ({ polygons, sitePolygonUuids }: BulkEditPayload, attributeChanges: BulkSitePolygonAttributeChanges) => {
       await bulkUpdateSitePolygonAttributes(sitePolygonUuids, attributeChanges);
       for (const row of polygons) {
+        const analyticsEntity = getPolygonsAnalyticsEntity(entityName, entityUuid, [row.entity?.siteUuid]);
         trackPolygonEvent("polygon_attributes_edited", {
-          ...getPolygonAnalyticsContext({ entityType: entityName, entityId: entityUuid }),
+          ...getPolygonAnalyticsContext({
+            entityType: analyticsEntity.entityType,
+            entityId: analyticsEntity.entityUuid
+          }),
           polygon_id: row.id,
           entry_point: "bulk_actions"
         });
