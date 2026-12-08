@@ -196,7 +196,11 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [activeTab, entityProfile, format, selectedFilters, setFilters, trackFiltersChanged]
   );
 
+  const initialFiltersSourceRef = useRef<string | undefined>(undefined);
   useEffect(() => {
+    const filtersSource = `${source}:${sourceUuid}`;
+    if (reportTypeFromQuery == null && initialFiltersSourceRef.current === filtersSource) return;
+    initialFiltersSourceRef.current = filtersSource;
     const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
   }, [reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
