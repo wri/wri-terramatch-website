@@ -135,6 +135,7 @@ const KeyIndicatorsInsights: FC<KeyIndicatorsInsightsProps> = ({ projects }) => 
             showEmptyAsZero
             icon={icon}
             color={color}
+            classNameTitle="whitespace-normal"
             className={showProgress ? CARD_CLASS_NAME : `${CARD_CLASS_NAME} !h-auto`}
             tooltipContent={
               <Box>

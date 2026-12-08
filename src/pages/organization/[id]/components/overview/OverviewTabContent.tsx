@@ -13,7 +13,7 @@ import {
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 
-import { getOrganisationEditUrl, ORGANISATION_PROJECTS_URL } from "../organisationUrls";
+import { FOCUS_FIELD_QUERY_PARAM, getOrganisationEditUrl, ORGANISATION_PROJECTS_URL } from "../organisationUrls";
 import { useOrganisationFormSections } from "../useOrganisationFormSections";
 import About from "./About";
 import FinancialCharts from "./FinancialCharts";
@@ -26,8 +26,10 @@ const NO_FUNDING_TYPES: FundingTypeDto[] = [];
 
 type OverviewTabContentProps = {
   organization?: OrganisationFullDto;
-  navigateToTab: (tab: string) => void;
+  navigateToTab: (tab: string, params?: Record<string, string>) => void;
 };
+
+const DESCRIPTION_LINKED_FIELD_KEY = "org-description";
 
 const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigateToTab }) => {
   const t = useT();
@@ -45,7 +47,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
     fundingTypes,
     latestReportUuid
   } = useOrganisationOverview(organization);
-  const { isReady: sectionsReady, sections } = useOrganisationFormSections(organisationUuid);
+  const { isReady: sectionsReady, fieldsProvider, sections } = useOrganisationFormSections(organisationUuid);
   const hasDescription = description != null && description.trim() !== "";
   const firstUnstartedSection = sections.find(({ started }) => !started);
 
@@ -58,7 +60,16 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
   const continueSetUp = useCallback(() => editSection(firstUnstartedSection?.id), [editSection, firstUnstartedSection]);
   const addInformation = useCallback(() => editSection(sections[0]?.id), [editSection, sections]);
 
-  const goToDetails = useCallback(() => navigateToTab("organization_details"), [navigateToTab]);
+  // Read More opens the Details tab at the form field the About text comes from.
+  const descriptionFieldName = fieldsProvider.fieldByKey(DESCRIPTION_LINKED_FIELD_KEY)?.name;
+  const goToDescription = useCallback(
+    () =>
+      navigateToTab(
+        "organization_details",
+        descriptionFieldName == null ? undefined : { [FOCUS_FIELD_QUERY_PARAM]: descriptionFieldName }
+      ),
+    [descriptionFieldName, navigateToTab]
+  );
   const goToProjects = useCallback(() => router.push(ORGANISATION_PROJECTS_URL), [router]);
   const goToLatestReport = useCallback(() => {
     if (latestReportUuid != null) router.push(`/reports/financial-report/${latestReportUuid}`);
@@ -77,7 +88,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                     size: "small",
                     children: t("Read More"),
                     rightIcon: <ChevronRightIcon />,
-                    onClick: goToDetails
+                    onClick: goToDescription
                   }
                 : undefined
             }

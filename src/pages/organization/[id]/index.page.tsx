@@ -10,7 +10,11 @@ import { OrganizationIcon } from "@/redesignComponents/foundations/Icons";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 
 import OrganizationDetailsTabContent from "./components/details/OrganizationDetailsTabContent";
-import { getOrganisationFinancialReportsUrl, ORGANISATION_PROJECTS_URL } from "./components/organisationUrls";
+import {
+  FOCUS_FIELD_QUERY_PARAM,
+  getOrganisationFinancialReportsUrl,
+  ORGANISATION_PROJECTS_URL
+} from "./components/organisationUrls";
 import OrganizationBanner from "./components/OrganizationBanner";
 import OverviewTabContent from "./components/overview/OverviewTabContent";
 import TeamTabContent from "./components/team/TeamTabContent";
@@ -40,16 +44,19 @@ const OrganizationPage = () => {
   });
 
   const currentTab = (router.query.tab as string) ?? "overview";
+  const focusFieldName = router.query[FOCUS_FIELD_QUERY_PARAM] as string | undefined;
   const pageTitle = organisation?.name?.trim() ?? t("My Organization");
 
   const navigateToTab = useCallback(
-    (tab: string) => {
-      router.push(`/organization/${organizationId}?tab=${tab}`, undefined, { shallow: true });
+    (tab: string, params?: Record<string, string>) => {
+      const query = new URLSearchParams({ ...params, tab }).toString();
+      router.push(`/organization/${organizationId}?${query}`, undefined, { shallow: true });
     },
     [organizationId, router]
   );
 
   const gotoTeamMembers = useCallback(() => navigateToTab("team"), [navigateToTab]);
+  const selectTab = useCallback((tab: string) => navigateToTab(tab), [navigateToTab]);
 
   const goToFinancialReports = useCallback(
     () => router.push(getOrganisationFinancialReportsUrl(organizationId)),
@@ -68,7 +75,7 @@ const OrganizationPage = () => {
       {
         key: "organization_details",
         title: t("Organization Details"),
-        body: <OrganizationDetailsTabContent organization={organisation ?? undefined} />
+        body: <OrganizationDetailsTabContent organization={organisation ?? undefined} focusFieldName={focusFieldName} />
       },
       {
         key: "team",
@@ -76,7 +83,7 @@ const OrganizationPage = () => {
         body: <TeamTabContent />
       }
     ],
-    [navigateToTab, organisation, t]
+    [focusFieldName, navigateToTab, organisation, t]
   );
 
   const activeTab = tabItems.some(tab => tab.key === currentTab) ? currentTab : "overview";
@@ -119,7 +126,7 @@ const OrganizationPage = () => {
             tabBar: {
               tabs: tabItems.map(tab => ({ value: tab.key, label: tab.title })),
               defaultValue: activeTab,
-              onTabClick: navigateToTab
+              onTabClick: selectTab
             }
           }}
         />
