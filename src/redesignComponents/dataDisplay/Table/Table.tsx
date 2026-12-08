@@ -22,6 +22,7 @@ export type TableColumn = {
   cell?: (rowData: any) => React.ReactNode;
   sticky?: boolean;
   sortValue?: (row: BaseRow) => string | number;
+  fluid?: boolean;
 };
 
 export type TableRenderRowContext = {
@@ -264,9 +265,18 @@ const Table = <T extends BaseRow>({
           column.cell == null && customRenderDataCell != null
             ? { ...column, cell: (rowData: T) => customRenderDataCell(rowData, column.key) }
             : column;
-        return Object.fromEntries(Object.entries(withCell).filter(([key]) => key !== "sortValue")) as TableColumn;
+        return Object.fromEntries(
+          Object.entries(withCell).filter(
+            ([key]) => key !== "sortValue" && key !== "fluid" && !(key === "width" && column.fluid === true)
+          )
+        ) as TableColumn;
       }),
     [columns, customRenderDataCell]
+  );
+
+  const fluidColumnIndexes = useMemo(
+    () => columns.flatMap((column, index) => (column.fluid === true ? [index + 1 + (selectable ? 1 : 0)] : [])),
+    [columns, selectable]
   );
 
   const handleAllItemsSelected = useCallback(
@@ -311,7 +321,7 @@ const Table = <T extends BaseRow>({
   return (
     <Box
       ref={setWrapperRef}
-      css={getTableWrapperStyles(selectable, dataByPage, actualTotalItems, css)}
+      css={getTableWrapperStyles(selectable, dataByPage, actualTotalItems, css, fluidColumnIndexes)}
       className={className}
       {...(height != null ? { height } : {})}
     >
