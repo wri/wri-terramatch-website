@@ -40,7 +40,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
 
   const columns = useMemo<TableColumn[]>(
     () => [
-      { key: "name", label: t("Name"), sortable: true, width: "24rem" },
+      { key: "name", label: t("Name"), sortable: true, fluid: true },
       { key: "status", label: t("Status"), sortable: true, width: "12.5rem" },
       { key: "updateRequestStatus", label: t("Updates"), sortable: true, width: "15.625rem" },
       { key: "updatedAt", label: t("Latest Update"), sortable: true, width: "10.625rem" },

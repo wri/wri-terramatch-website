@@ -290,11 +290,12 @@ const TeamTabContent: FC = () => {
         key: "fullName",
         label: t("Name"),
         sortable: true,
+        fluid: true,
         cell: (member: TeamMemberRow) => (
           <CustomTableCell avatars={[{ name: member.fullName, ariaLabel: member.fullName }]} />
         )
       },
-      ...(!isMobile ? [{ key: "emailAddress", label: t("Email"), sortable: true }] : []),
+      ...(!isMobile ? [{ key: "emailAddress", label: t("Email"), sortable: true, fluid: true }] : []),
       {
         key: "roleName",
         label: t("Role"),
