@@ -56,7 +56,7 @@ const EditOrganisationPage = () => {
     [onChange]
   );
 
-  const cancel = useCallback(() => router.push(organisationHref), [organisationHref, router]);
+  const backToOrganisation = useCallback(() => router.push(organisationHref), [organisationHref, router]);
   const downloadProfile = useDownloadOrganisationProfile(uuid);
 
   return (
@@ -72,8 +72,7 @@ const EditOrganisationPage = () => {
           onChange={onChange}
           onSubmit={saveAndExit}
           onSaveAndExit={saveAndExit}
-          onBackFirstStep={cancel}
-          onCancel={cancel}
+          onBackFirstStep={backToOrganisation}
           submitButtonText={t("Save")}
           submitButtonDisable={exitRequested}
           title={organisation?.name ?? undefined}
