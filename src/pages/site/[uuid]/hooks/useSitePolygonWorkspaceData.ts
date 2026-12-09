@@ -9,16 +9,10 @@ import {
 } from "@/connections/SitePolygons";
 import type { SitePolygonsIndexQueryParams } from "@/generated/v3/researchService/researchServiceComponents";
 import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
+import { PolygonMetricTotals, toTotals } from "@/pages/polygon-review/hooks/useProjectPolygonMetrics";
 
 import { toCalcAreaBounds } from "../components/polygonFilter.constants";
 import { getDisturbancePolygonUuids, getMapPolygonUuids } from "../utils/sitePolygonsWorkspace.utils";
-
-export type SitePolygonMetricTotals = {
-  treesPlanted: number;
-  restorationAreaHa: number;
-};
-
-const roundHectares = (area: number) => Math.round(area * 100) / 100;
 
 type UseSitePolygonWorkspaceDataParams = Required<Pick<PolygonEntityScopeProps, "entityName" | "entityUuid">> & {
   filter: Partial<SitePolygonsIndexQueryParams>;
@@ -61,14 +55,9 @@ export const useSitePolygonWorkspaceData = ({
 
   const calcAreaBounds = useMemo(() => toCalcAreaBounds(unfilteredSummaryData), [unfilteredSummaryData]);
 
-  const filteredTotals = useMemo<SitePolygonMetricTotals | undefined>(
-    () =>
-      isEmpty(filter)
-        ? undefined
-        : {
-            treesPlanted: summaryData?.sumNumTrees ?? 0,
-            restorationAreaHa: roundHectares(summaryData?.sumCalcArea ?? 0)
-          },
+  const totals = useMemo(() => toTotals(unfilteredSummaryData), [unfilteredSummaryData]);
+  const filteredTotals = useMemo<PolygonMetricTotals | null | undefined>(
+    () => (isEmpty(filter) ? undefined : toTotals(summaryData)),
     [filter, summaryData]
   );
 
@@ -82,8 +71,8 @@ export const useSitePolygonWorkspaceData = ({
     mapPolygonTotal: mapIndex?.total ?? 0,
     mapPolygonUuids,
     disturbancePolygonUuids,
-    totalTreesPlanted: unfilteredSummaryData?.sumNumTrees ?? 0,
-    totalRestorationAreaHa: roundHectares(unfilteredSummaryData?.sumCalcArea ?? 0),
+    totalTreesPlanted: totals?.treesPlanted ?? 0,
+    totalRestorationAreaHa: totals?.restorationAreaHa ?? 0,
     filteredTotals,
     // Filtered count, so "Download All" for the whole entity reports the same polygons the download exports.
     wholeEntityTotal: summaryData?.totalPolygons ?? 0,

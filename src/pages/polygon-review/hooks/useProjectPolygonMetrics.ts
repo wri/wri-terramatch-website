@@ -18,7 +18,7 @@ export type PolygonMetricTotals = {
   restorationAreaHa: number;
 };
 
-const toTotals = (summary: SitePolygonSummaryDto | null | undefined): PolygonMetricTotals | null =>
+export const toTotals = (summary: SitePolygonSummaryDto | null | undefined): PolygonMetricTotals | null =>
   summary == null
     ? null
     : {
