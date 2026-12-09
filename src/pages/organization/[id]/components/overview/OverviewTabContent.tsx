@@ -112,7 +112,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                 {t("Across Projects")}
               </Text>
             )}
-            {totalProjects > 0 && (
+            {projectsLoaded && projects.length < totalProjects && (
               <InlineMessage
                 variant="info-white"
                 size="small-full-width"

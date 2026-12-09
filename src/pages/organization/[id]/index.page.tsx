@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { ReactElement, useCallback, useMemo } from "react";
 
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
-import { useOrganisation } from "@/connections/Organisation";
+import { useOrganisation, useOrganisationFinancialReports } from "@/connections/Organisation";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { OrganizationIcon } from "@/redesignComponents/foundations/Icons";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
@@ -42,6 +42,9 @@ const OrganizationPage = () => {
       "treeSpeciesHistorical"
     ]
   });
+
+  const [, { financialReports }] = useOrganisationFinancialReports({ organisationUuid: organizationId });
+  const hasFinancialReports = financialReports.length > 0;
 
   const currentTab = (router.query.tab as string) ?? "overview";
   const focusFieldName = router.query[FOCUS_FIELD_QUERY_PARAM] as string | undefined;
@@ -105,22 +108,29 @@ const OrganizationPage = () => {
             }
           ]}
           suffix={
-            <Flex alignItems="center" gap={1.5}>
-              <Button
-                variant="borderless"
-                size="small"
-                className="underline underline-offset-2"
-                onClick={goToFinancialReports}
-              >
-                {t("Financial Reports")}
-              </Button>
-              <Text as="span" textStyle="300" color="neutral.300">
-                |
-              </Text>
-              <Button variant="borderless" size="small" className="underline underline-offset-2" onClick={goToProjects}>
-                {t("Projects")}
-              </Button>
-            </Flex>
+            hasFinancialReports && (
+              <Flex alignItems="center" gap={1.5}>
+                <Button
+                  variant="borderless"
+                  size="small"
+                  className="underline underline-offset-2"
+                  onClick={goToFinancialReports}
+                >
+                  {t("Financial Reports")}
+                </Button>
+                <Text as="span" textStyle="300" color="neutral.300">
+                  |
+                </Text>
+                <Button
+                  variant="borderless"
+                  size="small"
+                  className="underline underline-offset-2"
+                  onClick={goToProjects}
+                >
+                  {t("Projects")}
+                </Button>
+              </Flex>
+            )
           }
           toolbar={{
             tabBar: {
