@@ -117,16 +117,19 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                 variant="info-white"
                 size="small-full-width"
                 icon={<InfoIcon />}
-                label={t(
-                  "Find project level metrics within the individual profile(s) on the My Projects page. If you need access to a project, contact TerraMatch Support at {email}.",
-                  {
-                    email: (
-                      <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
-                        {SUPPORT_EMAIL}
-                      </a>
-                    )
-                  }
-                )}
+                label={
+                  <>
+                    {t("Find project level metrics within the individual profile(s) on the Projects page.")}
+                    <br />
+                    {t("If you need access to a project, contact TerraMatch Support at {email}.", {
+                      email: (
+                        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+                          {SUPPORT_EMAIL}
+                        </a>
+                      )
+                    })}
+                  </>
+                }
               />
             )}
             {projectsLoaded && <KeyIndicatorsInsights projects={projects} />}
