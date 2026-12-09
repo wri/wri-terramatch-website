@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { uniqBy } from "lodash";
@@ -6,12 +6,14 @@ import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
+import { useReportingFramework } from "@/connections/ReportingFramework";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useReportsContext } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
+import Tooltip from "@/redesignComponents/actions/Tooltip/Tooltip";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
 import type { HighLevelSelectorItem } from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector.types";
@@ -61,8 +63,52 @@ type ReportsIndexHeaderProps = {
   entityProfile?: boolean;
   availableReportTypes?: ReportTypeOption[];
   showSearchInput?: boolean;
-  addDisturbanceReportDisabled?: boolean;
+  isAllProjectsView?: boolean;
   showViewSelector?: boolean;
+};
+
+type DisturbanceReportActionProps = {
+  frameworkKey: string | null;
+  isAllProjectsView: boolean;
+  onClick: () => void;
+};
+
+const DisturbanceReportAction: FC<DisturbanceReportActionProps> = ({ frameworkKey, isAllProjectsView, onClick }) => {
+  const t = useT();
+  const [, { data: reportingFramework }] = useReportingFramework({ frameworkKey: frameworkKey ?? undefined });
+  const hasForm = reportingFramework?.disturbanceReportFormUuid != null;
+  const disabled = isAllProjectsView || !hasForm;
+
+  let disabledMessage: string | undefined;
+  if (isAllProjectsView) {
+    disabledMessage = t(
+      "You're viewing more than one project. Please select one project in “View” to add a disturbance report"
+    );
+  } else if (reportingFramework != null && !hasForm) {
+    disabledMessage = t("This project's reporting framework doesn't have a disturbance report form yet.");
+  }
+
+  const button = (
+    <Button
+      className={classNames({ "pointer-events-none": disabledMessage != null })}
+      size="small"
+      leftIcon={<PlusIcon boxSize="0.625rem" />}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {t("Add Disturbance Report")}
+    </Button>
+  );
+
+  if (disabledMessage == null) return button;
+
+  return (
+    <Tooltip content={disabledMessage} position="top">
+      <Flex as="span" className="cursor-not-allowed">
+        {button}
+      </Flex>
+    </Tooltip>
+  );
 };
 
 const joinSorted = (values: string[]) => [...values].sort().join(",");
@@ -95,7 +141,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   entityProfile = false,
   availableReportTypes,
   showSearchInput = false,
-  addDisturbanceReportDisabled = false,
+  isAllProjectsView = false,
   showViewSelector = true
 }) => {
   const t = useT();
@@ -191,13 +237,14 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
     if (projectFrameworkKey == null) return;
+    trackDisturbanceReportClicked();
     void router.push(
       withReportsIndexReturn(
         `/entity/disturbance-reports/create/${projectFrameworkKey}?parent_uuid=${projectUuid}`,
         indexHref
       )
     );
-  }, [indexHref, projectFrameworkKey, projectUuid, router]);
+  }, [indexHref, projectFrameworkKey, projectUuid, router, trackDisturbanceReportClicked]);
 
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
@@ -310,30 +357,11 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         />
       )}
 
-      {/* Disturbance reports belong to the project, so they aren't offered from a site / nursery profile. */}
-      {!entityProfile && (
-        <PageHeader
-          className="!bg-theme-neutral-100 !px-6"
-          title={!entityProfile ? t("Reports") : null}
-          actions={
-            <Button
-              size="small"
-              leftIcon={<PlusIcon boxSize="0.625rem" />}
-              disabled={addDisturbanceReportDisabled || projectFrameworkKey == null}
-              onClick={() => {
-                trackDisturbanceReportClicked();
-                openDisturbanceReportIntro();
-              }}
-            >
-              {t("Add Disturbance Report")}
-            </Button>
-          }
-        />
-      )}
+      {!entityProfile && <PageHeader className="!bg-theme-neutral-100 !px-6" title={t("Reports")} />}
       <Box className={classNames("sticky z-10", entityProfile ? "top-[5.5625rem] mobile:top-[7.8125rem]" : "top-11")}>
         {!entityProfile && (
           <Toolbar
-            className="items-end border-b border-theme-neutral-200 bg-theme-neutral-100 !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
+            className="border-theme-neutral-200 bg-theme-neutral-100 items-end border-b !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
             classNameContentLeft="min-w-0 mobile:flex-shrink"
             classNameContentRight="mt-[-1.25rem] mobile:mt-0 mobile:w-full mobile:flex-shrink"
             contentLeft={
@@ -398,19 +426,15 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           showClearFilters={activeFilterLabels.length > 0}
           onClickFilterButton={() => setIsFilterDrawerOpen(true)}
           onClearFilters={clearFilters}
-          button={
-            !entityProfile || source !== "project"
-              ? undefined
-              : {
-                  size: "small",
-                  leftIcon: <PlusIcon boxSize="0.625rem" />,
-                  disabled: addDisturbanceReportDisabled || projectFrameworkKey == null,
-                  onClick: () => {
-                    trackDisturbanceReportClicked();
-                    openDisturbanceReportIntro();
-                  },
-                  children: t("Add Disturbance Report")
-                }
+          actions={
+            // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
+            source === "project" ? (
+              <DisturbanceReportAction
+                frameworkKey={projectFrameworkKey}
+                isAllProjectsView={isAllProjectsView}
+                onClick={openDisturbanceReportIntro}
+              />
+            ) : undefined
           }
         />
       </Box>

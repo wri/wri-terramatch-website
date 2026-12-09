@@ -400,7 +400,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         onViewChange={handleViewChange}
         onQueryChange={setQuery}
         indexHref={indexHref}
-        addDisturbanceReportDisabled={isAllProjectsView}
+        isAllProjectsView={isAllProjectsView}
         showViewSelector={!isSingleProject}
       />
       <IndexAccordionStorageContext.Provider value={accordionStorage}>
