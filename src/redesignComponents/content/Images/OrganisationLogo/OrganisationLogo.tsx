@@ -45,7 +45,12 @@ const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position
         background="neutral.200"
         className={className}
       >
-        <Button variant="borderless" size="small" onClick={onEditClick}>
+        <Button
+          variant="borderless"
+          size="small"
+          onClick={onEditClick}
+          className="!h-auto max-w-[5rem] !whitespace-normal text-center"
+        >
           {t("Add logo")}
         </Button>
       </Flex>
