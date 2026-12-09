@@ -1,3 +1,4 @@
+import { isEmpty } from "lodash";
 import { useMemo } from "react";
 
 import {
@@ -8,6 +9,7 @@ import {
 } from "@/connections/SitePolygons";
 import type { SitePolygonsIndexQueryParams } from "@/generated/v3/researchService/researchServiceComponents";
 import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
+import { PolygonMetricTotals, toTotals } from "@/pages/polygon-review/hooks/useProjectPolygonMetrics";
 
 import { toCalcAreaBounds } from "../components/polygonFilter.constants";
 import { getDisturbancePolygonUuids, getMapPolygonUuids } from "../utils/sitePolygonsWorkspace.utils";
@@ -53,6 +55,12 @@ export const useSitePolygonWorkspaceData = ({
 
   const calcAreaBounds = useMemo(() => toCalcAreaBounds(unfilteredSummaryData), [unfilteredSummaryData]);
 
+  const totals = useMemo(() => toTotals(unfilteredSummaryData), [unfilteredSummaryData]);
+  const filteredTotals = useMemo<PolygonMetricTotals | null | undefined>(
+    () => (isEmpty(filter) ? undefined : toTotals(summaryData)),
+    [filter, summaryData]
+  );
+
   return {
     tablePolygonsLoaded,
     tablePolygonsPageData,
@@ -63,8 +71,9 @@ export const useSitePolygonWorkspaceData = ({
     mapPolygonTotal: mapIndex?.total ?? 0,
     mapPolygonUuids,
     disturbancePolygonUuids,
-    totalTreesPlanted: summaryData?.sumNumTrees ?? 0,
-    totalRestorationAreaHa: Math.round((summaryData?.sumCalcArea ?? 0) * 100) / 100,
+    totalTreesPlanted: totals?.treesPlanted ?? 0,
+    totalRestorationAreaHa: totals?.restorationAreaHa ?? 0,
+    filteredTotals,
     // Filtered count, so "Download All" for the whole entity reports the same polygons the download exports.
     wholeEntityTotal: summaryData?.totalPolygons ?? 0,
     calcAreaBounds

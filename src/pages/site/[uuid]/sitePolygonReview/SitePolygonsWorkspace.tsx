@@ -151,6 +151,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     disturbancePolygonUuids,
     totalTreesPlanted,
     totalRestorationAreaHa,
+    filteredTotals,
     wholeEntityTotal,
     calcAreaBounds
   } = useSitePolygonWorkspaceData({
@@ -814,6 +815,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
                 totalTreesPlanted={totalTreesPlanted}
                 totalRestorationAreaHa={totalRestorationAreaHa}
                 restorationAreaGoal={site.hectaresToRestoreGoal}
+                filteredTotals={filteredTotals}
                 hasPolygonSelection={hasPolygonSelection}
                 selectedTreesPlanted={selectedTreesPlanted}
                 selectedRestorationAreaRounded={selectedRestorationAreaRounded}
