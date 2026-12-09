@@ -4575,6 +4575,73 @@ export const entityProjectsMetaIndex = new V3ApiEndpoint<
   {}
 >("/entities/v3/{entity}/projectsMeta", "GET");
 
+export type EntityProjectsMetaFilterOptionsPathParams = {
+  /**
+   * Entity type to retrieve projects meta for
+   */
+  entity: "projects";
+};
+
+export type EntityProjectsMetaFilterOptionsError = Fetcher.ErrorWrapper<
+  | {
+      status: 400;
+      payload: {
+        /**
+         * @example 400
+         */
+        statusCode: number;
+        /**
+         * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+>;
+
+export type EntityProjectsMetaFilterOptionsResponse = {
+  meta?: {
+    /**
+     * @example projectMetaFilterOptions
+     */
+    resourceType?: string;
+  };
+  data?: {
+    /**
+     * @example projectMetaFilterOptions
+     */
+    type?: string;
+    /**
+     * @format uuid
+     */
+    id?: string;
+    attributes?: Schemas.ProjectMetaFilterOptionsDto;
+  };
+};
+
+export type EntityProjectsMetaFilterOptionsVariables = {
+  pathParams: EntityProjectsMetaFilterOptionsPathParams;
+};
+
+export const entityProjectsMetaFilterOptions = new V3ApiEndpoint<
+  EntityProjectsMetaFilterOptionsResponse,
+  EntityProjectsMetaFilterOptionsError,
+  EntityProjectsMetaFilterOptionsVariables,
+  {}
+>("/entities/v3/{entity}/projectsMetaFilterOptions", "GET");
+
 export type EntityFuzzySearchPathParams = {
   /**
    * Entity type to search
@@ -8543,6 +8610,7 @@ export const operationsByTag = {
     entityNurseriesMetaIndex,
     entitySitesMetaIndex,
     entityProjectsMetaIndex,
+    entityProjectsMetaFilterOptions,
     entityFuzzySearch,
     entityExportAll,
     entityPushTranslations,

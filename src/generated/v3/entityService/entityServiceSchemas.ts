@@ -1851,6 +1851,17 @@ export type ProjectMetaDto = {
   jobsCreatedGoal: number | null;
 };
 
+export type ProjectMetaFilterOptionsDto = {
+  /**
+   * Framework keys of the projects, sorted
+   */
+  frameworkKeys: string[];
+  /**
+   * Level 0 country codes of the projects, sorted
+   */
+  countries: string[];
+};
+
 export type EntitySearchResultDto = {
   uuid: string;
   name: string | null;
