@@ -19,6 +19,7 @@ import About from "./About";
 import FinancialCharts from "./FinancialCharts";
 import KeyIndicatorsInsights from "./KeyIndicatorsInsights";
 import OrganizationSetUpSection from "./OrganizationSetUpSection";
+import ProjectsScopePopover from "./ProjectsScopePopover";
 import { useOrganisationOverview } from "./useOrganisationOverview";
 
 const NO_FINANCIAL_INDICATORS: FinancialIndicatorDto[] = [];
@@ -104,6 +105,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                 <Button type="button" variant="borderless" size="small" onClick={goToProjects}>
                   {totalProjects === 1 ? t("1 Project") : t("{count} Projects", { count: totalProjects })}
                 </Button>
+                <ProjectsScopePopover totalProjects={totalProjects} />
               </Flex>
             ) : (
               <Text textStyle="200" color="neutral.700">
