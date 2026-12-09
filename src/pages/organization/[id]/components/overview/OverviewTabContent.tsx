@@ -11,7 +11,8 @@ import {
   OrganisationFullDto
 } from "@/generated/v3/userService/userServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
-import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
+import { ChevronRightIcon, InfoIcon } from "@/redesignComponents/foundations/Icons";
+import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
 
 import { FOCUS_FIELD_QUERY_PARAM, getOrganisationEditUrl, ORGANISATION_PROJECTS_URL } from "../organisationUrls";
 import { useOrganisationFormSections } from "../useOrganisationFormSections";
@@ -19,9 +20,9 @@ import About from "./About";
 import FinancialCharts from "./FinancialCharts";
 import KeyIndicatorsInsights from "./KeyIndicatorsInsights";
 import OrganizationSetUpSection from "./OrganizationSetUpSection";
-import ProjectsScopePopover from "./ProjectsScopePopover";
 import { useOrganisationOverview } from "./useOrganisationOverview";
 
+const SUPPORT_EMAIL = "info@terramatch.org";
 const NO_FINANCIAL_INDICATORS: FinancialIndicatorDto[] = [];
 const NO_FUNDING_TYPES: FundingTypeDto[] = [];
 
@@ -105,12 +106,28 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                 <Button type="button" variant="borderless" size="small" onClick={goToProjects}>
                   {totalProjects === 1 ? t("1 Project") : t("{count} Projects", { count: totalProjects })}
                 </Button>
-                <ProjectsScopePopover totalProjects={totalProjects} />
               </Flex>
             ) : (
               <Text textStyle="200" color="neutral.700">
                 {t("Across Projects")}
               </Text>
+            )}
+            {totalProjects > 0 && (
+              <InlineMessage
+                variant="info-white"
+                size="small-full-width"
+                icon={<InfoIcon />}
+                label={t(
+                  "Find project level metrics within the individual profile(s) on the My Projects page. If you need access to a project, contact TerraMatch Support at {email}.",
+                  {
+                    email: (
+                      <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+                        {SUPPORT_EMAIL}
+                      </a>
+                    )
+                  }
+                )}
+              />
             )}
             {projectsLoaded && <KeyIndicatorsInsights projects={projects} />}
           </PageItem>
