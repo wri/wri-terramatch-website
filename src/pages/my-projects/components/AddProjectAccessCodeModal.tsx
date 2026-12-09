@@ -14,6 +14,8 @@ const OPPORTUNITIES_HREF = "/opportunities";
 
 const SUPPORT_MAILTO = `mailto:info@terramatch.org?subject=${encodeURIComponent("TerraMatch Access Code Support")}`;
 
+const LINK_CLASS_NAME = "underline underline-offset-[0.165rem]";
+
 type FormValues = {
   accessCode: string;
 };
@@ -98,7 +100,7 @@ const AddProjectAccessCodeModal: FC<AddProjectAccessCodeModalProps> = ({ open, o
                 <Text textStyle="300" color="neutral.900">
                   {t("Don't have a code?")}
                 </Text>
-                <Button as="a" href={OPPORTUNITIES_HREF} variant="borderless" size="small">
+                <Button as="a" href={OPPORTUNITIES_HREF} variant="borderless" size="small" className={LINK_CLASS_NAME}>
                   {t("View funding opportunities")}
                 </Button>
               </Flex>
@@ -106,7 +108,7 @@ const AddProjectAccessCodeModal: FC<AddProjectAccessCodeModalProps> = ({ open, o
                 <Text textStyle="300" color="neutral.900">
                   {t("Need help?")}
                 </Text>
-                <Button as="a" href={SUPPORT_MAILTO} variant="borderless" size="small">
+                <Button as="a" href={SUPPORT_MAILTO} variant="borderless" size="small" className={LINK_CLASS_NAME}>
                   {t("Contact TerraMatch support")}
                 </Button>
               </Flex>

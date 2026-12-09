@@ -1,3 +1,4 @@
+import { Box } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo } from "react";
 
@@ -53,7 +54,11 @@ const FundingTypesEntryValue: FC<FundingTypesEntryValueProps> = ({ fundingTypes 
       }));
   }, [fundingTypes, t]);
 
-  return <SectionTable columns={columns} rows={rows} />;
+  return (
+    <Box width="full" marginY={2}>
+      <SectionTable columns={columns} rows={rows} />
+    </Box>
+  );
 };
 
 export default FundingTypesEntryValue;
