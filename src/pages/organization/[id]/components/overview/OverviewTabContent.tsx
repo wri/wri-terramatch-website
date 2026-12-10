@@ -45,6 +45,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
     totalProjects,
     projectsLoaded,
     projects,
+    isMissingProjectAccess,
     financialIndicators,
     fundingTypes,
     latestReportUuid
@@ -112,7 +113,7 @@ const OverviewTabContent: FC<OverviewTabContentProps> = ({ organization, navigat
                 {t("Across Projects")}
               </Text>
             )}
-            {projectsLoaded && projects.length < totalProjects && (
+            {isMissingProjectAccess && (
               <InlineMessage
                 variant="info-white"
                 size="small-full-width"

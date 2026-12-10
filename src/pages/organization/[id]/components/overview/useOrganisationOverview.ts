@@ -1,7 +1,7 @@
 import { last, sortBy } from "lodash";
 import { useMemo } from "react";
 
-import { projectMetaIndexConnection } from "@/connections/Entity";
+import { projectMetaIndexConnection, useProjectIndex } from "@/connections/Entity";
 import {
   useOrganisationFinancialIndicators,
   useOrganisationFinancialReports,
@@ -29,10 +29,19 @@ export const useOrganisationOverview = (organization?: OrganisationFullDto) => {
   const [, { financialReports }] = useOrganisationFinancialReports({ organisationUuid });
 
   // Key indicators sum over every project, so load all pages rather than only the first.
+  // Like the project profile, the indicators only count approved entities.
   const [projectsLoaded, projects] = useAllPages(projectMetaIndexConnection, {
     enabled: organisationUuid !== "",
-    filter: { organisationUuid }
+    filter: { organisationUuid, status: [APPROVED] }
   });
+
+  const [accessibleProjectsLoaded, { indexTotal: accessibleProjects }] = useProjectIndex({
+    enabled: organisationUuid !== "",
+    filter: { organisationUuid },
+    pageNumber: 1,
+    pageSize: 1
+  });
+  const totalProjects = organization?.totalProjects ?? 0;
 
   const latestReportUuid = useMemo(() => getLatestApprovedReportUuid(financialReports), [financialReports]);
 
@@ -40,7 +49,8 @@ export const useOrganisationOverview = (organization?: OrganisationFullDto) => {
     description: organization?.description ?? null,
     type: organization?.type ?? null,
     currency: organization?.currency ?? null,
-    totalProjects: organization?.totalProjects ?? 0,
+    totalProjects,
+    isMissingProjectAccess: accessibleProjectsLoaded && (accessibleProjects ?? 0) < totalProjects,
     projectsLoaded,
     projects,
     financialIndicators,
