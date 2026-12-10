@@ -1234,17 +1234,19 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                       variant="secondary"
                       disabled={isAnrPlotsOperating}
                     />
-                    <Button
-                      leftIcon={<RefreshIcon />}
-                      onClick={() => onRequestAnrUploadModal?.("replace")}
-                      size="small"
-                      variant="secondary"
-                      disabled={isAnrPlotsOperating}
-                    >
-                      {t("Update")}
-                    </Button>
+                    {isAdmin && (
+                      <Button
+                        leftIcon={<RefreshIcon />}
+                        onClick={() => onRequestAnrUploadModal?.("replace")}
+                        size="small"
+                        variant="secondary"
+                        disabled={isAnrPlotsOperating}
+                      >
+                        {t("Update")}
+                      </Button>
+                    )}
                   </>
-                ) : (
+                ) : isAdmin ? (
                   <Button
                     leftIcon={<UploadIcon />}
                     onClick={() => onRequestAnrUploadModal?.("upload")}
@@ -1254,7 +1256,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                   >
                     {t("Upload")}
                   </Button>
-                )}
+                ) : null}
               </Flex>
             }
           >
@@ -1277,14 +1279,29 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                       "These monitoring plots mark the specific areas where tree counts are conducted to track natural regeneration over time."
                     )}
                   </Text>
-                  <Button variant="negative" disabled={isAnrPlotsOperating} onClick={() => onRequestAnrDeleteModal?.()}>
-                    {t("Delete Plots")}
-                  </Button>
+                  {isAdmin && (
+                    <Button
+                      variant="negative"
+                      disabled={isAnrPlotsOperating}
+                      onClick={() => onRequestAnrDeleteModal?.()}
+                    >
+                      {t("Delete Plots")}
+                    </Button>
+                  )}
                 </>
               ) : (
-                <Text textStyle="400-bold" color="neutral.900">
-                  {t("No monitoring plots yet.")}
-                </Text>
+                <Flex className="flex-col gap-2">
+                  <Text textStyle="400-bold" color="neutral.900">
+                    {t("No monitoring plots yet.")}
+                  </Text>
+                  {!isAdmin && (
+                    <Text textStyle="300" color="neutral.900">
+                      {t(
+                        "The monitoring plots are not available yet. They will appear here once they are updated by the project team and ready for download"
+                      )}
+                    </Text>
+                  )}
+                </Flex>
               )}
             </Flex>
           </Accordion>
