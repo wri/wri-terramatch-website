@@ -27,6 +27,7 @@ import {
   PolygonStatus,
   pruneSitePolygonsCache
 } from "@/connections/SitePolygons";
+import { useMyUser } from "@/connections/User";
 import { POLYGON_APPROVED, POLYGON_PENDING_APPROVAL } from "@/constants/polygonStatuses";
 import { useAnrMapOverlayOptional } from "@/context/anrMapOverlay.provider";
 import { Framework, useFrameworkContext } from "@/context/framework.provider";
@@ -234,6 +235,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 }) => {
   const t = useT();
   const isAdmin = useIsAdmin();
+  const [, { hasAdminRole }] = useMyUser();
   const isActionLocked = usePolygonActionLocked();
   const { framework } = useFrameworkContext();
   const [, { data: customAttributeDefinitionsData }] = usePolygonAttributeDefinitions({
@@ -1208,55 +1210,43 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
             onOpenChange={handleAccordionOpenChange("monitoring-plots")}
             actions={
               <Flex gap={2}>
-                {hasAnrPlotGeometry ? (
-                  <>
-                    <MultiActionButton
-                      mainActionLabel={t("Download")}
-                      mainActionOnClick={noop}
-                      otherActions={[
-                        {
-                          label: t("Download as GeoJSON"),
-                          value: "geojson",
-                          onClick: () => void downloadMonitoringPlots("geojson")
-                        },
-                        {
-                          label: t("Download as KML"),
-                          value: "kml",
-                          onClick: () => void downloadMonitoringPlots("kml")
-                        },
-                        {
-                          label: t("Download as KMZ"),
-                          value: "kmz",
-                          onClick: () => void downloadMonitoringPlots("kmz")
-                        }
-                      ]}
-                      size="small"
-                      variant="secondary"
-                      disabled={isAnrPlotsOperating}
-                    />
-                    {isAdmin && (
-                      <Button
-                        leftIcon={<RefreshIcon />}
-                        onClick={() => onRequestAnrUploadModal?.("replace")}
-                        size="small"
-                        variant="secondary"
-                        disabled={isAnrPlotsOperating}
-                      >
-                        {t("Update")}
-                      </Button>
-                    )}
-                  </>
-                ) : isAdmin ? (
+                {hasAnrPlotGeometry && (
+                  <MultiActionButton
+                    mainActionLabel={t("Download")}
+                    mainActionOnClick={noop}
+                    otherActions={[
+                      {
+                        label: t("Download as GeoJSON"),
+                        value: "geojson",
+                        onClick: () => void downloadMonitoringPlots("geojson")
+                      },
+                      {
+                        label: t("Download as KML"),
+                        value: "kml",
+                        onClick: () => void downloadMonitoringPlots("kml")
+                      },
+                      {
+                        label: t("Download as KMZ"),
+                        value: "kmz",
+                        onClick: () => void downloadMonitoringPlots("kmz")
+                      }
+                    ]}
+                    size="small"
+                    variant="secondary"
+                    disabled={isAnrPlotsOperating}
+                  />
+                )}
+                {hasAdminRole && (
                   <Button
-                    leftIcon={<UploadIcon />}
-                    onClick={() => onRequestAnrUploadModal?.("upload")}
+                    leftIcon={hasAnrPlotGeometry ? <RefreshIcon /> : <UploadIcon />}
+                    onClick={() => onRequestAnrUploadModal?.(hasAnrPlotGeometry ? "replace" : "upload")}
                     size="small"
                     variant="secondary"
                     disabled={isAnrPlotsOperating}
                   >
-                    {t("Upload")}
+                    {hasAnrPlotGeometry ? t("Update") : t("Upload")}
                   </Button>
-                ) : null}
+                )}
               </Flex>
             }
           >
@@ -1279,7 +1269,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                       "These monitoring plots mark the specific areas where tree counts are conducted to track natural regeneration over time."
                     )}
                   </Text>
-                  {isAdmin && (
+                  {hasAdminRole && (
                     <Button
                       variant="negative"
                       disabled={isAnrPlotsOperating}
@@ -1290,18 +1280,9 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                   )}
                 </>
               ) : (
-                <Flex className="flex-col gap-2">
-                  <Text textStyle="400-bold" color="neutral.900">
-                    {t("No monitoring plots yet.")}
-                  </Text>
-                  {!isAdmin && (
-                    <Text textStyle="300" color="neutral.900">
-                      {t(
-                        "The monitoring plots are not available yet. They will appear here once they are updated by the project team and ready for download"
-                      )}
-                    </Text>
-                  )}
-                </Flex>
+                <Text textStyle="400-bold" color="neutral.900">
+                  {t("No monitoring plots yet.")}
+                </Text>
               )}
             </Flex>
           </Accordion>
