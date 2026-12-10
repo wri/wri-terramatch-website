@@ -45,6 +45,7 @@ const OrganizationPage = () => {
 
   const [, { financialReports }] = useOrganisationFinancialReports({ organisationUuid: organizationId });
   const hasFinancialReports = financialReports.length > 0;
+  const hasProjects = (organisation?.totalProjects ?? 0) > 0;
 
   const currentTab = (router.query.tab as string) ?? "overview";
   const focusFieldName = router.query[FOCUS_FIELD_QUERY_PARAM] as string | undefined;
@@ -108,27 +109,33 @@ const OrganizationPage = () => {
             }
           ]}
           suffix={
-            hasFinancialReports && (
+            (hasFinancialReports || hasProjects) && (
               <Flex alignItems="center" gap={1.5}>
-                <Button
-                  variant="borderless"
-                  size="small"
-                  className="underline underline-offset-2"
-                  onClick={goToFinancialReports}
-                >
-                  {t("Financial Reports")}
-                </Button>
-                <Text as="span" textStyle="300" color="neutral.300">
-                  |
-                </Text>
-                <Button
-                  variant="borderless"
-                  size="small"
-                  className="underline underline-offset-2"
-                  onClick={goToProjects}
-                >
-                  {t("Projects")}
-                </Button>
+                {hasFinancialReports && (
+                  <Button
+                    variant="borderless"
+                    size="small"
+                    className="underline underline-offset-2"
+                    onClick={goToFinancialReports}
+                  >
+                    {t("Financial Reports")}
+                  </Button>
+                )}
+                {hasFinancialReports && hasProjects && (
+                  <Text as="span" textStyle="300" color="neutral.300">
+                    |
+                  </Text>
+                )}
+                {hasProjects && (
+                  <Button
+                    variant="borderless"
+                    size="small"
+                    className="underline underline-offset-2"
+                    onClick={goToProjects}
+                  >
+                    {t("Projects")}
+                  </Button>
+                )}
               </Flex>
             )
           }
