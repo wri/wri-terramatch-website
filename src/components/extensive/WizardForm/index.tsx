@@ -96,6 +96,8 @@ export interface WizardFormProps {
   subtitle?: string;
   summaryOptions?: FormSummaryOptions & {
     downloadButtonText?: string;
+    /** Replaces the default answers CSV download of the footer and review step Download buttons. */
+    onDownload?: () => void;
     /** Replaces the review step's Submit button with Save and Exit. */
     hideSubmitButton?: boolean;
   };
@@ -347,10 +349,11 @@ function WizardForm(props: WizardFormProps) {
     onClickSaveAndClose();
   }, [onClickSaveAndClose, isAdmin, formHook, onSubmitStep, reportAnalytics]);
 
-  const handleDownloadAnswers = useDownloadFormAnswers({
+  const downloadFormAnswers = useDownloadFormAnswers({
     fieldsProvider: props.fieldsProvider,
     formHook
   });
+  const handleDownloadAnswers = props.summaryOptions?.onDownload ?? downloadFormAnswers;
 
   useOnMount(() => {
     // We linked directly to a step; stay on that step.
@@ -480,6 +483,7 @@ function WizardForm(props: WizardFormProps) {
             subtitle={props.summaryOptions?.subtitle}
             formHook={formHook}
             downloadButtonText={props.summaryOptions?.downloadButtonText}
+            onDownload={props.summaryOptions?.onDownload}
             setSelectedStepIndex={setSelectedStepIndex}
             onSubmitStep={onSubmitStep}
             submitButtonDisable={submitButtonDisable}
@@ -510,6 +514,7 @@ function WizardForm(props: WizardFormProps) {
       props.summaryOptions?.title,
       props.summaryOptions?.subtitle,
       props.summaryOptions?.downloadButtonText,
+      props.summaryOptions?.onDownload,
       props.summaryOptions?.hideSubmitButton,
       props.submitButtonDisable,
       props.submitButtonText,

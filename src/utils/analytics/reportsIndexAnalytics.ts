@@ -15,6 +15,7 @@ import {
 import { Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
 
 type IndexSortField =
+  | "change_request_status"
   | "date_of_disturbance"
   | "due_date"
   | "financial_year_start"
@@ -22,8 +23,7 @@ type IndexSortField =
   | "latest_update"
   | "report_type"
   | "sites_affected"
-  | "status"
-  | "updates";
+  | "status";
 
 /** Maps the sortable report table column keys to their GA4 `sort_field` value. */
 const INDEX_SORT_FIELD_BY_COLUMN: Partial<Record<string, IndexSortField>> = {
@@ -34,7 +34,7 @@ const INDEX_SORT_FIELD_BY_COLUMN: Partial<Record<string, IndexSortField>> = {
   sitesAffected: "sites_affected",
   status: "status",
   type: "report_type",
-  updateRequestStatus: "updates",
+  updateRequestStatus: "change_request_status",
   updatedAt: "latest_update"
 };
 
@@ -138,12 +138,19 @@ export const trackIndexFiltersChanged = ({
   }
 };
 
-export const trackIndexSortApplied = ({ columnKey }: { columnKey: string }): void => {
+export const trackIndexSortApplied = ({
+  columnKey,
+  direction
+}: {
+  columnKey: string;
+  direction: "asc" | "desc";
+}): void => {
   const sortField = INDEX_SORT_FIELD_BY_COLUMN[columnKey];
   if (sortField == null) return;
 
   trackReportsIndexAnalyticsEvent("index_sort_applied", {
-    sort_field: sortField
+    sort_field: sortField,
+    sort_direction: direction
   });
 };
 

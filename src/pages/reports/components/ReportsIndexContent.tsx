@@ -5,7 +5,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
-import { useReportsContext } from "@/context/reports.provider";
+import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
 import { IndexAccordionStorageContext } from "@/hooks/useIndexAccordionOpen";
@@ -52,8 +52,9 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const tabFromQuery = typeof router.query.tab === "string" ? router.query.tab : undefined;
   const activeTab: ReportsIndexTab = isReportsIndexTab(tabFromQuery) ? tabFromQuery : "progress-reports";
   // Read for the tab being rendered, so a tab switch never shows the other tab's filters.
-  const { filters: sharedFilters, queryByTab, setQueryByTab, accordionStates } = useReportsContext();
-  const filters = useMemo(() => getFiltersForReportsTab(sharedFilters, activeTab), [activeTab, sharedFilters]);
+  const { queryByTab, setQueryByTab, accordionStates } = useReportsContext();
+  const { filters: tabFilters } = useReportsTabFilters(activeTab);
+  const filters = useMemo(() => getFiltersForReportsTab(tabFilters, activeTab), [activeTab, tabFilters]);
   const query = queryByTab[activeTab] ?? "";
   const setQuery = useCallback(
     (nextQuery: string) => setQueryByTab(current => ({ ...current, [activeTab]: nextQuery })),
@@ -117,7 +118,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     loading: allProjectsLoading,
     error: allProjectsError,
     reportCount: allProjectsReportCount,
-    needsActionCount: allProjectsNeedsActionCount,
+    needsAction: allProjectsNeedsAction,
     reportingPeriods: allProjectsReportingPeriods,
     hasMore: allProjectsHasMore,
     loadingMore: allProjectsLoadingMore,
@@ -144,8 +145,8 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     filteredAdditionalSections,
     progressReportCount,
     additionalReportCount,
-    progressNeedsActionCount,
-    additionalNeedsActionCount
+    progressNeedsAction,
+    additionalNeedsAction
   } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
@@ -225,12 +226,12 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       : isAllProjectsView
       ? allProjectsReportCount
       : progressReportCount;
-  const needsActionCount =
+  const needsAction =
     activeTab === "additional-reports"
-      ? additionalNeedsActionCount
+      ? additionalNeedsAction
       : isAllProjectsView
-      ? allProjectsNeedsActionCount
-      : progressNeedsActionCount;
+      ? allProjectsNeedsAction
+      : progressNeedsAction;
   const hasActiveSearch = query.trim().length > 0;
   const hasActivePeriodFilter =
     filters.dueDateFrom !== "" || filters.dueDateTo !== "" || filters.dueMonth !== "" || filters.dueYear !== "";
@@ -392,7 +393,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         projectUuid={(selectedAdditionalProject ?? project).uuid}
         projectFrameworkKey={(selectedAdditionalProject ?? project).frameworkKey}
         reportCount={reportCount}
-        needsActionCount={needsActionCount}
+        needsAction={needsAction}
         viewValue={headerViewValue}
         viewItems={viewItems}
         periodOptions={periodOptions}

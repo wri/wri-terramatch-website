@@ -37,12 +37,11 @@ import NurseryInformationAside from "./components/NurseryInformationAside";
 import ProjectInformationAside from "./components/ProjectInformationAside";
 import ReportInformationAside from "./components/ReportInformationAside";
 import SiteInformationAside from "./components/SiteInformationAside";
-import { getHiddenConditionalData, HiddenConditionalData } from "./hiddenConditionalData";
 
 interface IProps extends Omit<TabProps, "label" | "children"> {
   type: Exclude<EntityName, "project-pitches">;
 }
-const InformationAside: FC<{ type: EntityName; hiddenData: HiddenConditionalData }> = ({ type, hiddenData }) => {
+const InformationAside: FC<{ type: EntityName }> = ({ type }) => {
   switch (type) {
     case "projects":
       return <ProjectInformationAside />;
@@ -51,19 +50,11 @@ const InformationAside: FC<{ type: EntityName; hiddenData: HiddenConditionalData
     case "nurseries":
       return <NurseryInformationAside />;
     case "project-reports":
-      return <ReportInformationAside type={type} hiddenData={hiddenData} />;
+      return <ReportInformationAside type={type} />;
     case "site-reports":
-      return (
-        <ReportInformationAside type={type} parent={{ label: "Site", source: "siteName" }} hiddenData={hiddenData} />
-      );
+      return <ReportInformationAside type={type} parent={{ label: "Site", source: "siteName" }} />;
     case "nursery-reports":
-      return (
-        <ReportInformationAside
-          type={type}
-          parent={{ label: "Nursery", source: "nurseryName" }}
-          hiddenData={hiddenData}
-        />
-      );
+      return <ReportInformationAside type={type} parent={{ label: "Nursery", source: "nurseryName" }} />;
     case "financial-reports":
       return <ReportInformationAside type={type} parent={{ label: "Financial Report", source: "organisationName" }} />;
     case "disturbance-reports":
@@ -118,9 +109,6 @@ const InformationTab: FC<IProps> = props => {
     () => fieldsProvider.stepIds().flatMap(fieldsProvider.fieldNames).map(fieldsProvider.fieldByName).filter(isNotNull),
     [fieldsProvider]
   );
-
-  const hiddenData = useMemo(() => getHiddenConditionalData(fieldsProvider, values), [fieldsProvider, values]);
-  const isCollectionShown = (collection: string) => !hiddenData.collections.has(collection);
 
   const [orgDetailsLoaded, orgDetails] = useOrgFormDetails(record?.organisationUuid ?? undefined);
 
@@ -219,7 +207,7 @@ const InformationTab: FC<IProps> = props => {
                   props.type
                 ) ? (
                   <div className="flex flex-col gap-10">
-                    {props.type !== "nursery-reports" && props.type !== "nurseries" && isCollectionShown("non-tree") ? (
+                    {props.type !== "nursery-reports" && props.type !== "nurseries" ? (
                       <ContextCondition frameworksHide={[Framework.PPC]}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1 py-1">
@@ -235,8 +223,7 @@ const InformationTab: FC<IProps> = props => {
                       </ContextCondition>
                     ) : null}
                     {["projects", "project-reports", "nurseries"].includes(props.type) &&
-                    (framework === Framework.PPC || ALL_TF.includes(framework)) &&
-                    isCollectionShown("nursery-seedling") ? (
+                    (framework === Framework.PPC || ALL_TF.includes(framework)) ? (
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1 py-1">
                           <Text variant="text-16-bold" className="capitalize">
@@ -253,7 +240,7 @@ const InformationTab: FC<IProps> = props => {
                         />
                       </div>
                     ) : null}
-                    {props.type !== "nursery-reports" && props.type !== "nurseries" && isCollectionShown("seeds") ? (
+                    {props.type !== "nursery-reports" && props.type !== "nurseries" ? (
                       <>
                         <ContextCondition frameworksShow={[Framework.PPC]}>
                           <div className="flex flex-col gap-1">
@@ -270,9 +257,7 @@ const InformationTab: FC<IProps> = props => {
                         </ContextCondition>
                       </>
                     ) : null}
-                    {props.type !== "nursery-reports" &&
-                    props.type !== "nurseries" &&
-                    isCollectionShown("tree-planted") ? (
+                    {props.type !== "nursery-reports" && props.type !== "nurseries" ? (
                       <div className="flex flex-col gap-1">
                         <div className="flex items-center gap-1 py-1">
                           <Text variant="text-16-bold" className="capitalize">
@@ -289,7 +274,7 @@ const InformationTab: FC<IProps> = props => {
                         />
                       </div>
                     ) : null}
-                    {props.type === "project-reports" && isCollectionShown("replanting") ? (
+                    {props.type === "project-reports" ? (
                       <ContextCondition frameworksShow={ALL_TF}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1 py-1">
@@ -310,43 +295,39 @@ const InformationTab: FC<IProps> = props => {
                     ) : null}
                     {props.type === "site-reports" ? (
                       <>
-                        {isCollectionShown("anr") ? (
-                          <ContextCondition frameworksHide={SUMMARY_ANR_ROLLUP_HIDE}>
-                            <div className="flex flex-col gap-1">
-                              <div className="flex items-center gap-1 py-1">
-                                <Text variant="text-16-bold" className="capitalize">
-                                  Trees Regenerating:
-                                </Text>
-                                <Text variant="text-18-semibold" className="capitalize text-primary" as="span">
-                                  {(totalCountAnr ?? 0).toLocaleString()}
-                                </Text>
-                              </div>
-                              <TreeSpeciesTable {...{ entity, entityUuid }} collection="anr" secondColumnWidth="45%" />
+                        <ContextCondition frameworksHide={SUMMARY_ANR_ROLLUP_HIDE}>
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-1 py-1">
+                              <Text variant="text-16-bold" className="capitalize">
+                                Trees Regenerating:
+                              </Text>
+                              <Text variant="text-18-semibold" className="capitalize text-primary" as="span">
+                                {(totalCountAnr ?? 0).toLocaleString()}
+                              </Text>
                             </div>
-                          </ContextCondition>
-                        ) : null}
-                        {isCollectionShown("replanting") ? (
-                          <ContextCondition frameworksHide={SUMMARY_REPLANTING_ROLLUP_HIDE}>
-                            <div className="flex flex-col gap-1">
-                              <div className="flex items-center gap-1 py-1">
-                                <Text variant="text-16-bold" className="capitalize">
-                                  Trees Replanted:
-                                </Text>
-                                <Text variant="text-18-semibold" className="capitalize text-primary" as="span">
-                                  {(totalCountReplanting ?? 0).toLocaleString()}
-                                </Text>
-                              </div>
-                              <TreeSpeciesTable
-                                {...{ entity, entityUuid }}
-                                collection="replanting"
-                                secondColumnWidth="45%"
-                              />
+                            <TreeSpeciesTable {...{ entity, entityUuid }} collection="anr" secondColumnWidth="45%" />
+                          </div>
+                        </ContextCondition>
+                        <ContextCondition frameworksHide={SUMMARY_REPLANTING_ROLLUP_HIDE}>
+                          <div className="flex flex-col gap-1">
+                            <div className="flex items-center gap-1 py-1">
+                              <Text variant="text-16-bold" className="capitalize">
+                                Trees Replanted:
+                              </Text>
+                              <Text variant="text-18-semibold" className="capitalize text-primary" as="span">
+                                {(totalCountReplanting ?? 0).toLocaleString()}
+                              </Text>
                             </div>
-                          </ContextCondition>
-                        ) : null}
+                            <TreeSpeciesTable
+                              {...{ entity, entityUuid }}
+                              collection="replanting"
+                              secondColumnWidth="45%"
+                            />
+                          </div>
+                        </ContextCondition>
                       </>
                     ) : null}
-                    {["projects", "sites"].includes(props.type) && isCollectionShown("anr") ? (
+                    {["projects", "sites"].includes(props.type) ? (
                       <ContextCondition frameworksHide={SUMMARY_ANR_ROLLUP_HIDE}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1 py-1">
@@ -361,7 +342,7 @@ const InformationTab: FC<IProps> = props => {
                         </div>
                       </ContextCondition>
                     ) : null}
-                    {["projects", "sites"].includes(props.type) && isCollectionShown("replanting") ? (
+                    {["projects", "sites"].includes(props.type) ? (
                       <ContextCondition frameworksHide={SUMMARY_REPLANTING_ROLLUP_HIDE}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1 py-1">
@@ -380,7 +361,7 @@ const InformationTab: FC<IProps> = props => {
                         </div>
                       </ContextCondition>
                     ) : null}
-                    {["projects", "sites", "site-reports"].includes(props.type) && isCollectionShown("invasive") ? (
+                    {["projects", "sites", "site-reports"].includes(props.type) ? (
                       <ContextCondition frameworksHide={SUMMARY_INVASIVE_ROLLUP_HIDE}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1 py-1">
@@ -408,7 +389,7 @@ const InformationTab: FC<IProps> = props => {
           )}
         </Grid>
         <Grid xs={4} item>
-          <InformationAside type={props.type} hiddenData={hiddenData} />
+          <InformationAside type={props.type} />
         </Grid>
       </Grid>
     </TabbedShowLayout.Tab>

@@ -6,6 +6,7 @@ import { FinancialIndicator } from "@/components/elements/Inputs/FinancialTableI
 import AttachFileItem from "@/pages/project/[uuid]/components/AttachFileItem";
 import FinancialTable, {
   FinancialTableColumn,
+  SINGLE_VALUE_COLUMN_WIDTH,
   YEAR_COLUMN_WIDTH
 } from "@/redesignComponents/dataDisplay/Table/FinancialTable";
 import SectionTable, {
@@ -105,7 +106,7 @@ const DocumentationTable: FC<DocumentationTableProps> = ({ entries }) => {
   const columns = useMemo<SectionTableColumn[]>(
     () => [
       { key: "year", label: t("Year"), width: YEAR_COLUMN_WIDTH },
-      { key: "documentation", label: t("Document"), width: "minmax(25rem, max-content)" }
+      { key: "documentation", label: t("Document"), width: SINGLE_VALUE_COLUMN_WIDTH }
     ],
     [t]
   );

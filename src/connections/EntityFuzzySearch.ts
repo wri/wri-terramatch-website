@@ -6,18 +6,24 @@ import { useConnection } from "@/hooks/useConnection";
 export type EntityFuzzySearchProps = {
   entity: EntityFuzzySearchPathParams["entity"];
   search?: string;
+  projectUuid?: string;
   enabled?: boolean;
 };
 
 const entityFuzzySearchConnection = v3Resource("entitySearchResults", entityFuzzySearch)
-  .index<EntitySearchResultDto, EntityFuzzySearchProps>(({ entity, search }) => ({
+  .index<EntitySearchResultDto, EntityFuzzySearchProps>(({ entity, search, projectUuid }) => ({
     pathParams: { entity },
-    queryParams: { search: (search ?? "").trim() }
+    queryParams: { search: (search ?? "").trim(), projectUuid }
   }))
   .enabledProp()
   .buildConnection();
 
-export const useEntityFuzzySearch = ({ entity, search, enabled }: EntityFuzzySearchProps) => {
+export const useEntityFuzzySearch = ({ entity, search, projectUuid, enabled }: EntityFuzzySearchProps) => {
   const hasSearch = search != null && search.trim() !== "";
-  return useConnection(entityFuzzySearchConnection, { entity, search, enabled: enabled !== false && hasSearch });
+  return useConnection(entityFuzzySearchConnection, {
+    entity,
+    search,
+    projectUuid,
+    enabled: enabled !== false && hasSearch
+  });
 };
