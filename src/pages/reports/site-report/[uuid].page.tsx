@@ -15,6 +15,7 @@ import { DemographicCollections } from "@/generated/v3/entityService/entityServi
 import { SiteFullDto, SiteReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { SuffixButtonConfig } from "@/pages/project/[uuid]/index.page";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
@@ -55,6 +56,7 @@ const SiteReportContent: FC<SiteReportContentProps> = ({
   workdaysTotal
 }) => {
   const t = useT();
+  useReportOverviewOpened("site-report", siteReport.uuid);
   const router = useRouter();
   const { framework } = useFrameworkContext();
   const siteReportUUID = siteReport.uuid;

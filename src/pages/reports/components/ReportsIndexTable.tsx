@@ -60,7 +60,8 @@ const ReportsIndexTable: FC<{
     () => [
       {
         key: "name",
-        label: t("Report Name")
+        label: t("Report Name"),
+        fluid: true
       },
       {
         key: "type",
@@ -163,7 +164,12 @@ const ReportsIndexTable: FC<{
             {isMobile ? (
               <DownloadActionCell
                 onDownload={() => {
-                  trackRowActionClicked({ actionType: "download", entityType: report.type, status: report.status });
+                  trackRowActionClicked({
+                    actionType: "download",
+                    entityType: report.type,
+                    entityId: report.id,
+                    status: report.status
+                  });
                   return downloadReports([report], t);
                 }}
               />

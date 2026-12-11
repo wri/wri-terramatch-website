@@ -17,9 +17,9 @@ const ReportsIndexEditButton: FC<{ report: ReportIndexItem; indexHref?: string }
   const { trackRowActionClicked } = useReportsIndexAnalytics();
 
   const handleEdit = useCallback(() => {
-    trackRowActionClicked({ actionType: "edit", entityType: report.type, status: report.status });
+    trackRowActionClicked({ actionType: "edit", entityType: report.type, entityId: report.id, status: report.status });
     editReport();
-  }, [editReport, report.status, report.type, trackRowActionClicked]);
+  }, [editReport, report.id, report.status, report.type, trackRowActionClicked]);
 
   if (!isReportEditable(report)) return null;
 

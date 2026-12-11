@@ -1,4 +1,4 @@
-import { Dictionary, isBoolean } from "lodash";
+import { isBoolean } from "lodash";
 import * as yup from "yup";
 
 import ConditionalAdditionalOptions from "@/admin/modules/form/components/FormBuilder/AdditionalOptions/ConditionalAdditionalOptions";
@@ -11,7 +11,7 @@ import {
   childIdsWithCondition,
   getFormattedAnswer
 } from "@/components/extensive/WizardForm/utils";
-import { applyFieldDefault, normalizedFormFieldData } from "@/helpers/customForms";
+import { applyFieldDefault, isAnswered, normalizedFormFieldData } from "@/helpers/customForms";
 import { isNotNull } from "@/utils/array";
 import { booleanValidator } from "@/utils/yup";
 
@@ -47,23 +47,13 @@ export const ConditionalField: FormFieldFactory = {
 
   defaultValue: ({ name }, formValues, fieldsProvider) => {
     const children = fieldsProvider.childNames(name).map(fieldsProvider.fieldByName).filter(isNotNull);
-    const childValues: Dictionary<any> = children.reduce(
-      (values, child) => applyFieldDefault(child, values, fieldsProvider),
-      {}
-    );
+    const values = children.reduce((values, child) => applyFieldDefault(child, values, fieldsProvider), formValues);
 
     // if we have an explicit value set, leave it be.
-    if (isBoolean(formValues[name])) return { ...childValues, ...formValues };
+    if (isBoolean(values[name])) return values;
 
-    // otherwise, default to false unless we have a child with a value set.
-    for (const child of children) {
-      const childHasValue =
-        (Array.isArray(childValues[child.name]) && childValues[child.name].length > 0) ||
-        childValues[child.name] != null;
-      if (childHasValue) return { ...childValues, ...formValues, [name]: true };
-    }
-
-    return { ...childValues, ...formValues, [name]: false };
+    // otherwise, default to false unless one of the children has been answered.
+    return { ...values, [name]: children.some(child => isAnswered(values[child.name])) };
   },
 
   normalizeValue: ({ name }, formValues, fieldsProvider) =>

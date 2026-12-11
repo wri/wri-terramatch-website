@@ -26,9 +26,10 @@ export const usePolygonGeoJsonExport = (projectUuid: string | undefined) => {
       const exportPolygons = async () => {
         await exportPolygonsGeoJson(attributes);
         if (projectUuid != null) {
+          const singleSiteUuid = attributes.siteUuids?.length === 1 ? attributes.siteUuids[0] : undefined;
           trackPolygonDownloaded({
-            entityUuid: projectUuid,
-            entityType: "projects",
+            entityUuid: singleSiteUuid ?? projectUuid,
+            entityType: singleSiteUuid != null ? "sites" : "projects",
             polygonType: "standard",
             fileFormat: "geojson",
             polygonCount

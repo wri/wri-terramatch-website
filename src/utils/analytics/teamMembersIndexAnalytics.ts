@@ -21,19 +21,40 @@ export const createTeamMembersIndexAnalytics = (pageContext: PageContext) => {
   };
 
   return {
-    /** Sends `index_filter_applied` when the filter value changed. A null value means the filter was removed. */
+    /**
+     * Sends `index_filter_applied` when the filter value changed. A null value means the filter was removed, and
+     * `clearedAll` sends a single `cleared_all` event instead. Each team members table has a single filter.
+     */
     trackFilterChanged: ({
       filterField,
       previous,
-      next
+      next,
+      clearedAll
     }: {
       filterField: TeamMembersIndexFilterField;
       previous: string | null;
       next: string | null;
+      clearedAll: boolean;
     }) => {
       if (next === previous) return;
 
-      track("index_filter_applied", { filter_field: filterField, filter_value: next, is_default_filter: false });
+      if (clearedAll) {
+        track("index_filter_applied", {
+          filter_field: "all",
+          filter_action: "cleared_all",
+          is_default_filter: false,
+          active_filter_count: 0
+        });
+        return;
+      }
+
+      track("index_filter_applied", {
+        filter_field: filterField,
+        filter_value: next,
+        is_default_filter: false,
+        filter_action: next == null ? "removed" : "applied",
+        active_filter_count: next == null ? 0 : 1
+      });
     },
 
     trackSortApplied: ({ key, order }: SortColumn) => {
@@ -41,15 +62,29 @@ export const createTeamMembersIndexAnalytics = (pageContext: PageContext) => {
       // An empty order means the sort was removed, which is not a sort choice.
       if (sortField == null || order === "") return;
 
-      track("index_sort_applied", { sort_field: sortField });
+      track("index_sort_applied", { sort_field: sortField, sort_direction: order === "desc" ? "desc" : "asc" });
     },
 
     trackSearchUsed: () => {
       track("index_search_used", { search_scope: "profile_name" });
     },
 
-    trackRowActionClicked: ({ actionType, status }: { actionType: TeamMembersIndexRowActionType; status: string }) => {
-      track("index_row_action_clicked", { action_type: actionType, entity_type: "team_member", status });
+    trackRowActionClicked: ({
+      actionType,
+      entityId,
+      status
+    }: {
+      actionType: TeamMembersIndexRowActionType;
+      /** The team member's user uuid. */
+      entityId: string | null;
+      status: string;
+    }) => {
+      track("index_row_action_clicked", {
+        action_type: actionType,
+        entity_type: "team_member",
+        entity_id: entityId,
+        status
+      });
     }
   };
 };

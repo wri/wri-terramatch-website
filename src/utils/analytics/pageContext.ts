@@ -8,6 +8,7 @@ export const PAGE_CONTEXT_SIDE_NAVIGATION = "side_navigation";
 export const PAGE_CONTEXT_SITES_INDEX = "sites_index";
 export const PAGE_CONTEXT_NURSERIES_INDEX = "nurseries_index";
 export const PAGE_CONTEXT_PROJECT_SITES_TAB = "project_sites_tab";
+export const PAGE_CONTEXT_PROJECT_NURSERIES_TAB = "project_nurseries_tab";
 export const PAGE_CONTEXT_PROJECT_OVERVIEW = "project_overview";
 export const PAGE_CONTEXT_SITE_OVERVIEW = "site_overview";
 export const PAGE_CONTEXT_NURSERY_OVERVIEW = "nursery_overview";

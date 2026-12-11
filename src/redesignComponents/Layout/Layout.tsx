@@ -4,13 +4,15 @@ import classNames from "classnames";
 import { useRouter } from "next/router";
 import { FC, Fragment, PropsWithChildren, useEffect } from "react";
 
+import { useFinancialReportIndex } from "@/connections/Entity";
 import { useMyOrg } from "@/connections/Organisation";
+import { useReportingFrameworks } from "@/connections/ReportingFramework";
 import { useMyUser } from "@/connections/User";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import LayoutChromeScale from "@/styles/LayoutChromeScale";
 import { toSideNavState, trackSideNavDisplayedOnce } from "@/utils/analytics/sideNavigationAnalytics";
 import { getSidebarCollapsed, setSidebarCollapsed } from "@/utils/sidebarCollapsedState";
-import { isOrgPendingApproval, userHasNurseries } from "@/utils/userAccessUtils";
+import { getFrameworkNavSections, isOrgPendingApproval } from "@/utils/userAccessUtils";
 
 import { NurseryIcon } from "../foundations/Icons/NavigationSections/NurseryIcon";
 import { OpportunitiesIcon } from "../foundations/Icons/NavigationSections/OpportunitiesIcon";
@@ -57,7 +59,20 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
   const data = useNavbarData();
   const isAdmin = useIsAdmin();
   const userRole = useSideNavUserRole();
-  const showNurseries = userHasNurseries(myUser);
+  const [reportingFrameworksLoaded, { data: reportingFrameworks }] = useReportingFrameworks({
+    enabled: data.isLoggedIn && !isAdmin
+  });
+  const frameworkSections = getFrameworkNavSections(myUser?.frameworks, reportingFrameworks);
+  const showSites = isAdmin || frameworkSections.hasSites;
+  const showNurseries = isAdmin || frameworkSections.hasNurseries;
+  // Organisation members who are not on any project still get Reports once their organisation has a financial report.
+  const [, { indexTotal: organisationFinancialReportCount }] = useFinancialReportIndex({
+    filter: { organisationUuid: myOrg?.organisationId },
+    pageNumber: 1,
+    pageSize: 1,
+    enabled: !isAdmin && !frameworkSections.hasReports && myOrg?.organisationId != null
+  });
+  const showReports = isAdmin || frameworkSections.hasReports || (organisationFinancialReportCount ?? 0) > 0;
   const showLoggedInFooter = router.pathname === "/home";
   const showSideNavigation = !ROUTES_WITHOUT_SIDE_NAVIGATION.includes(router.pathname);
 
@@ -84,13 +99,17 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
       icon: <ProjectIcon boxSize={4} />,
       label: "Projects"
     },
-    {
-      navItem: "sites",
-      href: isAdmin ? "/admin#/site" : "/site",
-      activePaths: profileOpenedFromProject ? [] : undefined,
-      icon: <SiteIcon boxSize={4} />,
-      label: "Sites"
-    },
+    ...(showSites
+      ? [
+          {
+            navItem: "sites" as const,
+            href: isAdmin ? "/admin#/site" : "/site",
+            activePaths: profileOpenedFromProject ? [] : undefined,
+            icon: <SiteIcon boxSize={4} />,
+            label: "Sites"
+          }
+        ]
+      : []),
     ...(isAdmin
       ? [
           {
@@ -112,13 +131,17 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
           }
         ]
       : []),
-    {
-      navItem: "reports",
-      href: isAdmin ? "/admin#/projectReport" : "/reports?view=all",
-      activePaths: isAdmin ? undefined : ["/reports"],
-      icon: <ReportsIcon boxSize={4} />,
-      label: "Reports"
-    },
+    ...(showReports
+      ? [
+          {
+            navItem: "reports" as const,
+            href: isAdmin ? "/admin#/projectReport" : "/reports?view=all",
+            activePaths: isAdmin ? undefined : ["/reports"],
+            icon: <ReportsIcon boxSize={4} />,
+            label: "Reports"
+          }
+        ]
+      : []),
     {
       navItem: "opportunities",
       href: "/opportunities",
@@ -135,7 +158,8 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
     }
   ];
 
-  const isSideNavigationReady = data.isLoggedIn && showSideNavigation && myUser != null;
+  const isSideNavigationReady =
+    data.isLoggedIn && showSideNavigation && myUser != null && (isAdmin || reportingFrameworksLoaded);
 
   useEffect(() => {
     // The side navigation is hidden below the Chakra `md` breakpoint (48em); only count it when it is rendered.

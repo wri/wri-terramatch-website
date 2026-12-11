@@ -1,7 +1,7 @@
 import { Box, TableCell as ChakraTableCell, TableRow, Text } from "@chakra-ui/react";
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
-import { FC, useCallback, useMemo, useState } from "react";
+import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { bulkDeleteUserAssociations, useUserAssociations } from "@/connections/UserAssociation";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -13,11 +13,13 @@ import CustomTableCell from "@/redesignComponents/dataDisplay/Table/components/T
 import Table, { type TableRenderRowContext } from "@/redesignComponents/dataDisplay/Table/Table";
 import { RowData } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 import { DeleteIcon, UserAddIcon } from "@/redesignComponents/foundations/Icons";
+import type { ListItemProps } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import { isPendingErrorState } from "@/store/apiSlice";
 import { PAGE_CONTEXT_TEAM_MEMBERS_INDEX } from "@/utils/analytics/pageContext";
 import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
+import { getTeamMemberSuggestions } from "@/utils/teamMemberSuggestions";
 
 import InviteMonitoringPartnerModal from "../components/InviteMonitoringPartnerModal";
 
@@ -61,7 +63,10 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   const isMobile = useMediaQuery("(max-width: 1200px)");
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
+  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared.
   const [searchQuery, setSearchQuery] = useState("");
+  // suggestionQuery is what is typed, and drives the suggestions.
+  const [suggestionQuery, setSuggestionQuery] = useState("");
   const [deletePartnerData, setDeletePartnerData] = useState<RowData | null>(null);
 
   const [, { data: associatedUsers }] = useUserAssociations({
@@ -70,23 +75,46 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   });
 
   const { trackSearchQueryChanged } = useSearchTracking(analytics.trackSearchUsed);
+  const ignoreClearAfterPickRef = useRef(false);
 
   const handleInvite = () => setShowInviteModal(true);
 
   const changeRole = useCallback(
-    (role: string | null) => {
-      analytics.trackFilterChanged({ filterField: "role", previous: selectedRole, next: role });
+    (role: string | null, clearedAll = false) => {
+      analytics.trackFilterChanged({ filterField: "role", previous: selectedRole, next: role, clearedAll });
       setSelectedRole(role);
     },
     [selectedRole]
   );
 
-  const handleQueryChange = useCallback(
+  const applySearchQuery = useCallback(
     (query: string) => {
       setSearchQuery(query);
       trackSearchQueryChanged(query);
     },
     [trackSearchQueryChanged]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      // The search clears its input right after a pick, which reports an empty query: that is only an echo of the pick.
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      setSuggestionQuery(query);
+      if (query.trim() === "") applySearchQuery(query);
+    },
+    [applySearchQuery]
+  );
+
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      applySearchQuery(option.label);
+    },
+    [applySearchQuery]
   );
 
   const handleCloseDeleteModal = useCallback(() => {
@@ -144,13 +172,19 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
     });
   }, [associatedUsers, selectedRole, searchQuery]);
 
+  const suggestionOptions = useMemo<ListItemProps[]>(
+    () => getTeamMemberSuggestions(associatedUsers, suggestionQuery),
+    [associatedUsers, suggestionQuery]
+  );
+
   return (
     <Box paddingTop={2} paddingBottom={6} minHeight="525px" width="100%">
       <ToolbarTable
         className="sticky top-[5.5625rem] z-10 mb-3 !px-8 !py-4 mobile:top-[7.8125rem]"
         onClearFilters={() => {
-          changeRole(null);
-          handleQueryChange("");
+          changeRole(null, true);
+          applySearchQuery("");
+          setSuggestionQuery("");
         }}
         filters={[
           {
@@ -181,13 +215,9 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
         search={{
           label: teamMembers.length === 1 ? t("Member") : t("Members"),
           placeholder: t("Search"),
-          options: [
-            { label: t("Name"), value: "name" },
-            { label: t("Organization"), value: "organization" },
-            { label: t("Email"), value: "email" },
-            { label: t("Role"), value: "role" }
-          ],
-          displayResults: "none",
+          options: suggestionOptions,
+          displayResults: "text",
+          onSelect: handleSuggestionSelect,
           onQueryChange: handleQueryChange,
           count: teamMembers?.length ?? 0
         }}
@@ -258,7 +288,11 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
                             variant: "secondary",
                             onClick: () => {
                               // Every listed user is an accepted project member.
-                              analytics.trackRowActionClicked({ actionType: "remove", status: "approved" });
+                              analytics.trackRowActionClicked({
+                                actionType: "remove",
+                                entityId: rowData.uuid ?? null,
+                                status: "approved"
+                              });
                               setDeletePartnerData(rowData);
                             },
                             leftIcon: (
@@ -286,12 +320,14 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
             {
               key: "fullName",
               label: t("Name"),
-              sortable: true
+              sortable: true,
+              fluid: true
             },
             {
               key: "organisationName",
               label: t("Organization"),
-              sortable: true
+              sortable: true,
+              fluid: true
             },
             ...(isMobile
               ? []
@@ -299,7 +335,8 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
                   {
                     key: "emailAddress",
                     label: t("Email"),
-                    sortable: true
+                    sortable: true,
+                    fluid: true
                   }
                 ]),
             {

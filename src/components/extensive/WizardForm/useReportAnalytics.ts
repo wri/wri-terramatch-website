@@ -4,10 +4,10 @@ import { hasFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUti
 import { FormStepWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
 import { FormFieldsProvider, FormModelsDefinition } from "@/context/wizardForm.provider";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
 import {
   ACCORDION_CONTEXT_REPORT_DETAILS,
   getAnalyticsUserRole,
-  PAGE_CONTEXT_REPORT_OVERVIEW,
   ReportEntityType,
   resolveReportEntityType,
   resolveReportSectionName,
@@ -52,6 +52,13 @@ export const useReportAnalytics = ({
     [fieldsProvider, steps, summaryStepIndex]
   );
 
+  // The review step is not a form step, so it has no step id.
+  const getStepIdForIndex = useCallback(
+    (stepIndex: number): string | undefined =>
+      stepIndex >= 0 && stepIndex < steps.length ? steps[stepIndex].id : undefined,
+    [steps]
+  );
+
   const getReportContext = useCallback(
     () =>
       isTrackingEnabled
@@ -76,10 +83,12 @@ export const useReportAnalytics = ({
       trackReportAnalyticsEvent("form_nav_clicked", {
         ...context,
         target_section: targetSection,
-        current_section: currentSection
+        current_section: currentSection,
+        target_form_step_id: getStepIdForIndex(targetIndex),
+        current_form_step_id: getStepIdForIndex(currentIndex)
       });
     },
-    [getReportContext, getSectionNameForIndex]
+    [getReportContext, getSectionNameForIndex, getStepIdForIndex]
   );
 
   const trackReportSaveExited = useCallback(() => {
@@ -91,9 +100,10 @@ export const useReportAnalytics = ({
 
     trackReportAnalyticsEvent("report_save_exited", {
       ...context,
-      current_section: currentSection
+      current_section: currentSection,
+      form_step_id: getStepIdForIndex(selectedStepIndex)
     });
-  }, [getReportContext, getSectionNameForIndex, selectedStepIndex]);
+  }, [getReportContext, getSectionNameForIndex, getStepIdForIndex, selectedStepIndex]);
 
   const trackReportSubmitted = useCallback(() => {
     const context = getReportContext();
@@ -103,13 +113,14 @@ export const useReportAnalytics = ({
   }, [getReportContext]);
 
   const trackFeedbackBannerDisplayed = useCallback(
-    (sectionName: string) => {
+    (sectionName: string, formStepId?: string) => {
       const context = getReportContext();
       if (context == null || sectionName === "") return;
 
       trackReportAnalyticsEvent("feedback_banner_displayed", {
         ...context,
-        section_name: sectionName
+        section_name: sectionName,
+        form_step_id: formStepId
       });
     },
     [getReportContext]
@@ -123,7 +134,7 @@ export const useReportAnalytics = ({
       trackReportAnalyticsEvent("accordion_expanded", {
         entityType: context.entityType,
         entityId: context.entityId,
-        page_context: PAGE_CONTEXT_REPORT_OVERVIEW,
+        page_context: PAGE_CONTEXT_REPORT_EDIT,
         accordion_context: ACCORDION_CONTEXT_REPORT_DETAILS,
         accordion_label: accordionLabel
       });

@@ -34,10 +34,12 @@ import {
   RejectedIcon,
   UserAddIcon
 } from "@/redesignComponents/foundations/Icons";
+import type { ListItemProps } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import { PAGE_CONTEXT_MEET_THE_TEAM_INDEX } from "@/utils/analytics/pageContext";
 import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
+import { getTeamMemberSuggestions } from "@/utils/teamMemberSuggestions";
 
 import InviteTeamMemberModal from "../InviteTeamMemberModal";
 import InviteReminderCell from "./InviteReminderCell";
@@ -106,7 +108,11 @@ const TeamTabContent: FC = () => {
   const organisationUuid = String(query.id ?? "");
   const isMobile = useMediaQuery("(max-width: 1200px)");
 
+  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared.
   const [searchQuery, setSearchQuery] = useState("");
+  // suggestionQuery is what is typed, and drives the suggestions.
+  const [suggestionQuery, setSuggestionQuery] = useState("");
+  const ignoreClearAfterPickRef = useRef(false);
   const [searchResetKey, setSearchResetKey] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState<AssociationStatus | null>(null);
   const [rowAction, setRowAction] = useState<RowActionState | null>(null);
@@ -117,23 +123,46 @@ const TeamTabContent: FC = () => {
   const handleInvite = () => setShowInviteModal(true);
 
   const changeStatus = useCallback(
-    (status: AssociationStatus | null) => {
+    (status: AssociationStatus | null, clearedAll = false) => {
       analytics.trackFilterChanged({
         filterField: "status",
         previous: selectedStatus == null ? null : STATUS_ANALYTICS_VALUES[selectedStatus],
-        next: status == null ? null : STATUS_ANALYTICS_VALUES[status]
+        next: status == null ? null : STATUS_ANALYTICS_VALUES[status],
+        clearedAll
       });
       setSelectedStatus(status);
     },
     [selectedStatus]
   );
 
-  const handleQueryChange = useCallback(
+  const applySearchQuery = useCallback(
     (query: string) => {
       setSearchQuery(query);
       trackSearchQueryChanged(query);
     },
     [trackSearchQueryChanged]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      // The search clears its input right after a pick, which reports an empty query: that is only an echo of the pick.
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      setSuggestionQuery(query);
+      if (query.trim() === "") applySearchQuery(query);
+    },
+    [applySearchQuery]
+  );
+
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      applySearchQuery(option.label);
+    },
+    [applySearchQuery]
   );
 
   const [approvedLoaded, { data: approvedUsers }] = useOrganisationUserAssociations({
@@ -191,13 +220,22 @@ const TeamTabContent: FC = () => {
     });
   }, [allMembers, searchQuery, selectedStatus]);
 
+  const suggestionOptions = useMemo<ListItemProps[]>(
+    () => getTeamMemberSuggestions(allMembers, suggestionQuery),
+    [allMembers, suggestionQuery]
+  );
+
   const { selectedRows, selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } = useTableSelection(
     true,
     teamMembers
   );
 
   const openRowAction = useCallback((action: TeamMemberAction, member: TeamMemberRow) => {
-    analytics.trackRowActionClicked({ actionType: action, status: STATUS_ANALYTICS_VALUES[member.associationStatus] });
+    analytics.trackRowActionClicked({
+      actionType: action,
+      entityId: member.id,
+      status: STATUS_ANALYTICS_VALUES[member.associationStatus]
+    });
     setRowAction({ action, member });
   }, []);
 
@@ -252,11 +290,12 @@ const TeamTabContent: FC = () => {
         key: "fullName",
         label: t("Name"),
         sortable: true,
+        fluid: true,
         cell: (member: TeamMemberRow) => (
           <CustomTableCell avatars={[{ name: member.fullName, ariaLabel: member.fullName }]} />
         )
       },
-      ...(!isMobile ? [{ key: "emailAddress", label: t("Email"), sortable: true }] : []),
+      ...(!isMobile ? [{ key: "emailAddress", label: t("Email"), sortable: true, fluid: true }] : []),
       {
         key: "roleName",
         label: t("Role"),
@@ -395,8 +434,9 @@ const TeamTabContent: FC = () => {
         className="sticky top-[5.3125rem] z-10 mb-3 !px-6 !py-4 mobile:top-[6.8125rem]"
         classNameContentLeft="min-w-0"
         onClearFilters={() => {
-          changeStatus(null);
-          handleQueryChange("");
+          changeStatus(null, true);
+          applySearchQuery("");
+          setSuggestionQuery("");
           setSearchResetKey(key => key + 1);
         }}
         filters={[
@@ -410,8 +450,9 @@ const TeamTabContent: FC = () => {
         search={{
           label: t("Results"),
           placeholder: t("Search"),
-          options: [],
-          displayResults: "none",
+          options: suggestionOptions,
+          displayResults: "text",
+          onSelect: handleSuggestionSelect,
           onQueryChange: handleQueryChange,
           count: teamMembers.length,
           resetKey: searchResetKey

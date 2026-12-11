@@ -30,6 +30,9 @@ const SORT_FIELD_BY_COLUMN: Partial<Record<string, string>> = {
 
 const toFilterValue = (values: readonly string[]): string => [...values].sort().join(",");
 
+const countActiveFilters = (values: EntityIndexFilterValues): number =>
+  ENTITY_INDEX_FILTER_FIELDS.filter(filterField => values[filterField].length > 0).length;
+
 /**
  * GA4 tracking for the sites and nurseries index tables, bound to the page_context of the page that shows them.
  * Metric cards are reported as viewed once per project for the lifetime of the returned object.
@@ -42,16 +45,44 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
   };
 
   return {
-    /** Sends one `index_filter_applied` per filter field whose values changed, including removed filters. */
-    trackFiltersChanged: ({ previous, next }: { previous: EntityIndexFilterValues; next: EntityIndexFilterValues }) => {
+    /**
+     * Sends one `index_filter_applied` per filter field whose values changed, or a single `cleared_all` event when
+     * the user cleared every filter at once.
+     */
+    trackFiltersChanged: ({
+      previous,
+      next,
+      clearedAll
+    }: {
+      previous: EntityIndexFilterValues;
+      next: EntityIndexFilterValues;
+      clearedAll: boolean;
+    }) => {
+      const activeFilterCount = countActiveFilters(next);
+
+      if (clearedAll) {
+        if (countActiveFilters(previous) === 0) return;
+
+        track("index_filter_applied", {
+          filter_field: "all",
+          filter_action: "cleared_all",
+          is_default_filter: false,
+          active_filter_count: activeFilterCount
+        });
+        return;
+      }
+
       for (const filterField of ENTITY_INDEX_FILTER_FIELDS) {
         const filterValue = toFilterValue(next[filterField]);
         if (filterValue === toFilterValue(previous[filterField])) continue;
 
+        const isActive = filterValue !== "";
         track("index_filter_applied", {
           filter_field: filterField,
-          filter_value: filterValue,
-          is_default_filter: false
+          filter_value: isActive ? filterValue : undefined,
+          is_default_filter: false,
+          filter_action: isActive ? "applied" : "removed",
+          active_filter_count: activeFilterCount
         });
       }
     },
@@ -61,7 +92,7 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
       // An empty order means the sort was removed, which is not a sort choice.
       if (sortField == null || order === "") return;
 
-      track("index_sort_applied", { sort_field: sortField });
+      track("index_sort_applied", { sort_field: sortField, sort_direction: order === "desc" ? "desc" : "asc" });
     },
 
     trackSearchUsed: () => {
@@ -71,13 +102,20 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
     trackRowActionClicked: ({
       actionType,
       entityType,
+      entityId,
       status
     }: {
       actionType: EntityIndexRowActionType;
       entityType: EntityIndexEntityType;
+      entityId: string;
       status: string | null;
     }) => {
-      track("index_row_action_clicked", { action_type: actionType, entity_type: entityType, status });
+      track("index_row_action_clicked", {
+        action_type: actionType,
+        entity_type: entityType,
+        entity_id: entityId,
+        status
+      });
     },
 
     trackSelectionChanged: ({

@@ -33,7 +33,12 @@ const NurseryIndexEditButton: FC<{ nursery: NurseryIndexRow }> = ({ nursery }) =
           button={{
             children: t("Edit"),
             onClick: () => {
-              analytics?.trackRowActionClicked({ actionType: "edit", entityType: "nursery", status: nursery.status });
+              analytics?.trackRowActionClicked({
+                actionType: "edit",
+                entityType: "nursery",
+                entityId: nursery.id,
+                status: nursery.status
+              });
               handleEdit();
             },
             leftIcon: (

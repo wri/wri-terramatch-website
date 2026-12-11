@@ -4,11 +4,37 @@ import { getThemedColor } from "@/lib/theme";
 
 import { MIN_PAGE_SIZE_OPTION } from "./tableUtils";
 
+const FLUID_COLUMN_MIN_WIDTH = "8rem";
+
+const getFluidColumnStyles = (columnIndexes: number[]): SystemStyleObject => {
+  const styles: Record<`&${string}`, SystemStyleObject> = {};
+  if (columnIndexes.length === 0) return styles;
+
+  const rows = ["thead", "tbody"];
+  const notFluid = columnIndexes.map(index => `:not(:nth-child(${index}))`).join("");
+  const fluidCells = rows.flatMap(row => columnIndexes.map(index => `table ${row} tr > :nth-child(${index})`));
+  const fixedCells = rows.map(row => `table ${row} tr > ${notFluid}`);
+
+  styles[`& ${fixedCells.join(", & ")}`] = {
+    whiteSpace: "nowrap"
+  };
+  styles[`& ${fluidCells.join(", & ")}`] = {
+    width: `${100 / columnIndexes.length}%`,
+    minWidth: FLUID_COLUMN_MIN_WIDTH,
+    maxWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap"
+  };
+  return styles;
+};
+
 export const getTableWrapperStyles = (
   selectable?: boolean,
   dataByPage?: unknown[],
   actualTotalItems?: number,
-  css?: SystemStyleObject
+  css?: SystemStyleObject,
+  fluidColumnIndexes: number[] = []
 ): SystemStyleObject => {
   const shouldHidePagination =
     actualTotalItems != null ? actualTotalItems <= MIN_PAGE_SIZE_OPTION : dataByPage?.length === 0;
@@ -101,6 +127,8 @@ export const getTableWrapperStyles = (
     "& [data-scope='select'][data-part='trigger']": {
       border: `1px solid ${getThemedColor("neutral", 400)} !important`
     },
+
+    ...getFluidColumnStyles(fluidColumnIndexes),
 
     ...restCss
   };

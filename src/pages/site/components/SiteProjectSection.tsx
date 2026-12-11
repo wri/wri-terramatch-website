@@ -222,7 +222,7 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
   });
 
   const trackRowAction = (actionType: EntityIndexRowActionType) =>
-    analytics?.trackRowActionClicked({ actionType, entityType: "site", status: site.status });
+    analytics?.trackRowActionClicked({ actionType, entityType: "site", entityId: site.id, status: site.status });
 
   return (
     <TableRow
@@ -243,6 +243,7 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
       <TableCell {...context?.getCellProps("name")}>
         <Link
           href={getSiteDetailUrl(site.id, !embeddedInProject)}
+          title={site.name}
           className="inline-block max-w-full truncate align-top"
           onClick={event => {
             stopRowClick(event);
@@ -343,7 +344,7 @@ const SiteProjectTable: FC<{
 
   const columns = useMemo<TableColumn[]>(
     () => [
-      { key: "name", label: t("Site Name"), sortable: true },
+      { key: "name", label: t("Site Name"), sortable: true, fluid: true },
       { key: "status", label: t("Status"), sortable: true },
       { key: "update", label: t("Updates"), sortable: true },
       { key: "updatedAt", label: t("Latest Update"), sortable: true },

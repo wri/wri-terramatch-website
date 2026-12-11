@@ -40,7 +40,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
 
   const columns = useMemo<TableColumn[]>(
     () => [
-      { key: "name", label: t("Name"), sortable: true, width: "24rem" },
+      { key: "name", label: t("Name"), sortable: true, fluid: true },
       { key: "status", label: t("Status"), sortable: true, width: "12.5rem" },
       { key: "updateRequestStatus", label: t("Updates"), sortable: true, width: "15.625rem" },
       { key: "updatedAt", label: t("Latest Update"), sortable: true, width: "10.625rem" },
@@ -79,7 +79,12 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
               showChevron={false}
               onClick={event => {
                 stopRowClick(event);
-                analytics?.trackRowActionClicked({ actionType: "open", entityType: "nursery", status: nursery.status });
+                analytics?.trackRowActionClicked({
+                  actionType: "open",
+                  entityType: "nursery",
+                  entityId: nursery.id,
+                  status: nursery.status
+                });
               }}
             />
           </ChakraTableCell>
@@ -122,6 +127,7 @@ const NurseryIndexTable: FC<{ nurseries: NurseryIndexRow[]; embeddedInProject: b
                   analytics?.trackRowActionClicked({
                     actionType: "download",
                     entityType: "nursery",
+                    entityId: nursery.id,
                     status: nursery.status
                   });
                   return downloadNurseries([nursery], t);

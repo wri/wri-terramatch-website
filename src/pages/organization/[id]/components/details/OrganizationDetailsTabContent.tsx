@@ -2,7 +2,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
 import { useRouter } from "next/router";
-import { FC, useCallback } from "react";
+import { FC, useCallback, useEffect, useRef } from "react";
 
 import EntryDefaultValueRenderer from "@/components/extensive/PageElements/PageContent/components/EntryDefaultValueRenderer";
 import SpecialEntryRenderer, {
@@ -24,13 +24,28 @@ type OrganisationDetailsSectionProps = {
   section: OrganisationFormSection;
   values: Dictionary<unknown>;
   defaultOpen: boolean;
+  /** The field to scroll to once this section's entries have rendered. */
+  focusFieldName?: string;
   onEdit: (sectionId: string) => void;
 };
 
-const OrganisationDetailsSection: FC<OrganisationDetailsSectionProps> = ({ section, values, defaultOpen, onEdit }) => {
+const OrganisationDetailsSection: FC<OrganisationDetailsSectionProps> = ({
+  section,
+  values,
+  defaultOpen,
+  focusFieldName,
+  onEdit
+}) => {
   const t = useT();
   const { id, title, started } = section;
+  // Entries load asynchronously, so the scroll waits for the focused entry to be rendered.
   const entries = useGetFormEntries({ stepId: id, values, nullText: t("Answer Not Provided") });
+  const hasFocusEntry = entries.some(({ name }) => name === focusFieldName);
+  const focusEntryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (hasFocusEntry) focusEntryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [hasFocusEntry]);
 
   return (
     <Accordion
@@ -52,7 +67,12 @@ const OrganisationDetailsSection: FC<OrganisationDetailsSectionProps> = ({ secti
           SPECIAL_ENTRY_TITLES.has(entry.title ?? "") || entry.inputType === "file" ? (
             <SpecialEntryRenderer key={entry.name ?? entry.title} entry={entry} stepId={id} />
           ) : (
-            <Flex key={entry.name ?? entry.title} direction="column" gap={1}>
+            <Flex
+              key={entry.name ?? entry.title}
+              ref={entry.name === focusFieldName ? focusEntryRef : undefined}
+              direction="column"
+              gap={1}
+            >
               <Text textStyle="300-bold" color="primary.900">
                 {t("{label}:", { label: entry.title })}
               </Text>
@@ -67,9 +87,10 @@ const OrganisationDetailsSection: FC<OrganisationDetailsSectionProps> = ({ secti
 
 type OrganizationDetailsTabContentProps = {
   organization?: OrganisationFullDto;
+  focusFieldName?: string;
 };
 
-const OrganizationDetailsTabContent: FC<OrganizationDetailsTabContentProps> = ({ organization }) => {
+const OrganizationDetailsTabContent: FC<OrganizationDetailsTabContentProps> = ({ organization, focusFieldName }) => {
   const router = useRouter();
   const organisationUuid = organization?.uuid;
   const { isReady, fieldsProvider, values, sections } = useOrganisationFormSections(organisationUuid);
@@ -83,15 +104,22 @@ const OrganizationDetailsTabContent: FC<OrganizationDetailsTabContentProps> = ({
 
   if (!isReady) return null;
 
+  // Every section starts collapsed, except the one holding the field Read More links to.
+  const focusSectionId =
+    focusFieldName == null
+      ? undefined
+      : sections.find(({ id }) => fieldsProvider.fieldNames(id).includes(focusFieldName))?.id;
+
   return (
-    <PageContent className="gap-2 bg-theme-neutral-100 sm:px-32">
+    <PageContent className="gap-2 bg-theme-neutral-100">
       <WizardFormProvider fieldsProvider={fieldsProvider}>
-        {sections.map((section, index) => (
+        {sections.map(section => (
           <OrganisationDetailsSection
             key={section.id}
             section={section}
             values={values}
-            defaultOpen={index === 0}
+            defaultOpen={section.id === focusSectionId}
+            focusFieldName={focusFieldName}
             onEdit={editSection}
           />
         ))}

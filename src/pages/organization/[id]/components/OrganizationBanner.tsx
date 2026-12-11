@@ -5,20 +5,17 @@ import { ChangeEvent, FC, useCallback, useMemo, useRef, useState } from "react";
 import { useGadmOptions } from "@/connections/Gadm";
 import { useOrganisationUserAssociations } from "@/connections/UserAssociation";
 import { getOrganisationTypeOptions } from "@/constants/options/organisations";
-import { organisationExport } from "@/generated/v3/userService/userServiceComponents";
 import { OrganisationFullDto } from "@/generated/v3/userService/userServiceSchemas";
-import { useDownloadToastMessages } from "@/hooks/translation/useDownloadToastMessages";
 import ModalUploadImage from "@/redesignComponents/containers/Modal/ModalUploadImage";
 import OrganisationBanner, {
   OrganisationBannerProps
 } from "@/redesignComponents/content/Banner/OrganisationBanner/OrganisationBanner";
 import { FileType } from "@/types/common";
-import { runWithDownloadToast } from "@/utils/downloadToast";
-import Log from "@/utils/log";
 import { formatOptionsList } from "@/utils/options";
 
 import InviteTeamMemberModal from "./InviteTeamMemberModal";
 import { getOrganisationEditUrl } from "./organisationUrls";
+import { useDownloadOrganisationProfile } from "./useDownloadOrganisationProfile";
 import { useOrganisationLogo } from "./useOrganisationLogo";
 
 const MAX_TEAM_AVATARS = 5;
@@ -32,30 +29,13 @@ const OrganizationBanner: FC<OrganizationBannerProps> = ({ organization, gotoTea
   const t = useT();
   const router = useRouter();
   const countryOptions = useGadmOptions({ level: 0 });
-  const downloadToastMessages = useDownloadToastMessages();
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   const editOrganisation = useCallback(() => {
     if (organization != null) router.push(getOrganisationEditUrl(organization.uuid));
   }, [organization, router]);
 
-  const downloadProfile = useCallback(async () => {
-    if (organization == null) return;
-
-    try {
-      await runWithDownloadToast(
-        {
-          downloading: t("Downloading Organization Profile"),
-          complete: downloadToastMessages.complete,
-          error: downloadToastMessages.error
-        },
-        () => organisationExport.downloadFile({ pathParams: { uuid: organization.uuid } }),
-        "exportToast"
-      );
-    } catch (error) {
-      Log.error("Error exporting organisation profile", error);
-    }
-  }, [downloadToastMessages, organization, t]);
+  const downloadProfile = useDownloadOrganisationProfile(organization?.uuid);
 
   const openInviteModal = useCallback(() => setShowInviteModal(true), []);
   const closeInviteModal = useCallback(() => setShowInviteModal(false), []);

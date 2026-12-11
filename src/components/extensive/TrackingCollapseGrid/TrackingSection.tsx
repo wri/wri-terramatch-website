@@ -7,6 +7,8 @@ import { FC, useCallback, useMemo } from "react";
 import TrackingRow from "@/components/extensive/TrackingCollapseGrid/TrackingRow";
 import { TrackingEntryDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import MultiActionButton from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
+import SectionTableHeaderCell from "@/redesignComponents/dataDisplay/Table/SectionTable/SectionTableHeaderCell";
+import SectionTableTitle from "@/redesignComponents/dataDisplay/Table/SectionTable/SectionTableTitle";
 
 import { useSectionData } from "./hooks";
 import { Status, TrackingDomain, TrackingEntryConfig, TrackingType } from "./types";
@@ -111,22 +113,11 @@ const TrackingSection: FC<TrackingSectionProps> = ({
   return (
     <>
       <>
-        <div className="col-span-2 border-b border-theme-primary-200 bg-theme-primary-900 px-3 py-2.5">
-          <Text textStyle="400-bold" color="neutral.100">
-            {t(`By: ${title}`)}
-          </Text>
-        </div>
-        {/* Column headers */}
-        <div className="col-span-1 flex items-center bg-theme-neutral-200 px-3 py-2">
-          <Text textStyle="300-bold" color="neutral.800">
-            {t(`${title} Definition`)}
-          </Text>
-        </div>
-        <div className="col-span-1 flex items-center justify-center bg-theme-neutral-200 px-3 py-2 text-center">
-          <Text color="neutral.800" textStyle="300-bold">
-            {t(`Number of ${displayTrackingType}`)}
-          </Text>
-        </div>
+        <SectionTableTitle>{t(`By: ${title}`)}</SectionTableTitle>
+        <SectionTableHeaderCell>{t(`${title} Definition`)}</SectionTableHeaderCell>
+        <SectionTableHeaderCell justify="center" textAlign="center">
+          {t(`Number of ${displayTrackingType}`)}
+        </SectionTableHeaderCell>
       </>
       {rows.map(({ entryIndex, typeName, label, userLabel, amount }, index) => (
         <TrackingRow

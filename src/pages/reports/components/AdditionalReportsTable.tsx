@@ -41,7 +41,7 @@ const withMobileActionsWidth = (columns: TableColumn[], isMobile: boolean) =>
 const getColumns = (type: AdditionalReportType, t: ReturnType<typeof useT>): TableColumn[] => {
   if (type === "financial-report") {
     return [
-      { key: "name", label: t("Report Name"), width: "13.5rem" },
+      { key: "name", label: t("Report Name"), fluid: true },
       { key: "dueAt", label: t("Due Date"), sortable: true, width: "8.75rem" },
       { key: "currency", label: t("Local Currency"), width: "11.25rem" },
       { key: "financialYearStart", label: t("Financial Year Start"), sortable: true, width: "12.1875rem" },
@@ -60,7 +60,7 @@ const getColumns = (type: AdditionalReportType, t: ReturnType<typeof useT>): Tab
 
   if (type === "srp-report") {
     return [
-      { key: "name", label: t("Report Name"), width: "17.25rem" },
+      { key: "name", label: t("Report Name"), fluid: true },
       { key: "dueAt", label: t("Due Date"), sortable: true, width: "12.5rem" },
       {
         key: "status",
@@ -76,7 +76,7 @@ const getColumns = (type: AdditionalReportType, t: ReturnType<typeof useT>): Tab
   }
 
   return [
-    { key: "name", label: t("Report Name"), width: "13rem" },
+    { key: "name", label: t("Report Name"), fluid: true },
     { key: "dateOfDisturbance", label: t("Date of Disturbance"), sortable: true, width: "12.5rem" },
     { key: "sitesAffected", label: t("Sites Affected"), sortable: true, width: "9.6875rem" },
     {
@@ -235,7 +235,12 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
             {isMobile ? (
               <DownloadActionCell
                 onDownload={() => {
-                  trackRowActionClicked({ actionType: "download", entityType: report.type, status: report.status });
+                  trackRowActionClicked({
+                    actionType: "download",
+                    entityType: report.type,
+                    entityId: report.id,
+                    status: report.status
+                  });
                   return downloadReports([report], t);
                 }}
               />

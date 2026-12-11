@@ -26,7 +26,12 @@ const SEARCH_TRACKING_DELAY_MS = 1000;
 
 export const useReportsIndexAnalytics = () => {
   const trackFiltersChanged = useCallback(
-    (params: { previous: IndexFilterValues; next: IndexFilterValues; dateDimension: IndexDateDimension }) => {
+    (params: {
+      previous: IndexFilterValues;
+      next: IndexFilterValues;
+      dateDimension: IndexDateDimension;
+      clearedAll: boolean;
+    }) => {
       trackIndexFiltersChanged(params);
     },
     []
@@ -35,7 +40,7 @@ export const useReportsIndexAnalytics = () => {
   const trackSortApplied = useCallback(({ key, order }: SortColumn) => {
     // An empty order means the sort was removed, which is not a sort choice.
     if (order === "") return;
-    trackIndexSortApplied({ columnKey: key });
+    trackIndexSortApplied({ columnKey: key, direction: order === "desc" ? "desc" : "asc" });
   }, []);
 
   const searchTimeoutRef = useRef<number | undefined>(undefined);
@@ -58,7 +63,7 @@ export const useReportsIndexAnalytics = () => {
   }, []);
 
   const trackRowActionClicked = useCallback(
-    (params: { actionType: IndexRowActionType; entityType: ReportEntityType; status: string }) => {
+    (params: { actionType: IndexRowActionType; entityType: ReportEntityType; entityId: string; status: string }) => {
       trackIndexRowActionClicked(params);
     },
     []
