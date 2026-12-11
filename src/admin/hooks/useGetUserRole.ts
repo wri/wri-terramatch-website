@@ -6,7 +6,9 @@ import { TMUserIdentity } from "@/admin/apiProvider/authProvider";
 export const getRoleData = (roles: string[] = []) => ({
   roles,
   isSuperAdmin: roles.includes("admin-super"),
-  isFrameworkAdmin: roles.some(role => role.startsWith("admin-"))
+  isFrameworkAdmin: roles.some(role => role.startsWith("admin-")),
+  // Mirrors the BE "users-access-manage" permission, which only admin-super holds.
+  canManageUserRoles: roles.includes("admin-super")
 });
 
 export const useGetUserRole = () => {

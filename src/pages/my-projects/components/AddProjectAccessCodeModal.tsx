@@ -10,7 +10,11 @@ import Modal from "@/redesignComponents/containers/Modal/Modal";
 import TextInput from "@/redesignComponents/Forms/Inputs/TextInput";
 import { useRouter } from "@/router/useRouter";
 
+const OPPORTUNITIES_HREF = "/opportunities";
+
 const SUPPORT_MAILTO = `mailto:info@terramatch.org?subject=${encodeURIComponent("TerraMatch Access Code Support")}`;
+
+const LINK_CLASS_NAME = "underline underline-offset-[0.165rem]";
 
 type FormValues = {
   accessCode: string;
@@ -67,7 +71,7 @@ const AddProjectAccessCodeModal: FC<AddProjectAccessCodeModalProps> = ({ open, o
           <Flex direction="column" gap={3} px={3} pt={2} pb={3}>
             <Text textStyle="400" color="neutral.900">
               {t(
-                "If you have been invited to monitor and report on your project in TerraMatch, please enter {accessCode} below. This will give you access to custom project and reporting templates.",
+                "Projects on TerraMatch are for restoration projects selected for funding. Enter {accessCode} to set up your project.",
                 {
                   accessCode: (
                     <Text as="strong" textStyle="400-bold" color="neutral.900">
@@ -91,13 +95,23 @@ const AddProjectAccessCodeModal: FC<AddProjectAccessCodeModalProps> = ({ open, o
                 />
               )}
             />
-            <Flex alignItems="center" gap={1} wrap="wrap">
-              <Text textStyle="300" color="neutral.900">
-                {t("Not sure where to get this code?")}
-              </Text>
-              <Button as="a" href={SUPPORT_MAILTO} variant="borderless" size="small">
-                {t("Contact TerraMatch Support")}
-              </Button>
+            <Flex direction="column" gap={1}>
+              <Flex alignItems="center" gap={1} wrap="wrap">
+                <Text textStyle="300" color="neutral.900">
+                  {t("Don't have a code?")}
+                </Text>
+                <Button as="a" href={OPPORTUNITIES_HREF} variant="borderless" size="small" className={LINK_CLASS_NAME}>
+                  {t("View funding opportunities")}
+                </Button>
+              </Flex>
+              <Flex alignItems="center" gap={1} wrap="wrap">
+                <Text textStyle="300" color="neutral.900">
+                  {t("Need help?")}
+                </Text>
+                <Button as="a" href={SUPPORT_MAILTO} variant="borderless" size="small" className={LINK_CLASS_NAME}>
+                  {t("Contact TerraMatch support")}
+                </Button>
+              </Flex>
             </Flex>
           </Flex>
         </form>
@@ -106,7 +120,7 @@ const AddProjectAccessCodeModal: FC<AddProjectAccessCodeModalProps> = ({ open, o
         <ButtonGroup
           buttons={[
             { id: "cancel", variant: "secondary", children: t("Cancel"), onClick: closeModal },
-            { id: "submit", children: t("Submit"), loading: isSubmitting, onClick: handleSubmit(onSubmit) }
+            { id: "submit", children: t("Continue"), loading: isSubmitting, onClick: handleSubmit(onSubmit) }
           ]}
         />
       }

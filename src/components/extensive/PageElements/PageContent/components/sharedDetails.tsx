@@ -1,6 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { Dictionary } from "lodash";
+import { Dictionary, isEmpty } from "lodash";
 import { FC, Fragment, useMemo } from "react";
 
 import { PLANTING_STATUS_MAP } from "@/components/elements/Status/constants/statusMap";
@@ -107,10 +107,11 @@ const SharedDetails: FC<SharedDetailsProps> = ({
   const isValid = step.validation.isValidSync(formValues);
   const started = isStepStarted(fieldsProvider, step.id, formValues);
   const accordionHeaderStatus = !isValid || hasStepFeedback ? "error" : started ? "complete" : undefined;
+  const nullText = t("Answer Not Provided");
   const entries = useGetFormEntries({
     stepId: step.id,
     values: formValues,
-    nullText: t("Answer Not Provided"),
+    nullText,
     entity: { entityName, entityUUID },
     type: entityName
   });
@@ -209,14 +210,13 @@ const SharedDetails: FC<SharedDetailsProps> = ({
               </Flex>
             );
 
-            if (SPECIAL_ENTRY_TITLES.has(entry.title ?? "") || entry.inputType === "file") {
-              return (
-                <Fragment key={`${step.id}-${entry.title}-${index}`}>
-                  <SpecialEntryRenderer entry={entry} entityName={entityName} entityUUID={entityUUID} />
-                  {projectStageSection}
-                </Fragment>
+            const valueEmpty = isEmpty(entry.value) || entry.value === nullText;
+            const content =
+              (SPECIAL_ENTRY_TITLES.has(entry.title ?? "") || entry.inputType === "file") && !valueEmpty ? (
+                <SpecialEntryRenderer entry={entry} entityName={entityName} entityUUID={entityUUID} />
+              ) : (
+                <EntryDefaultValueRenderer entry={entry} />
               );
-            }
 
             return (
               <Fragment key={`${step.id}-${entry.title}-${index}`}>
@@ -224,7 +224,7 @@ const SharedDetails: FC<SharedDetailsProps> = ({
                   <Text className="flex items-center gap-1 leading-normal" textStyle="300-bold" color="primary.900">
                     {t(entry.title)}:
                   </Text>
-                  <EntryDefaultValueRenderer entry={entry} />
+                  {content}
                 </Flex>
                 {projectStageSection}
               </Fragment>

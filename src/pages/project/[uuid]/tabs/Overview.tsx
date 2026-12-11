@@ -14,10 +14,10 @@ import { useUserAssociations } from "@/connections/UserAssociation";
 import { PENDING_APPROVAL } from "@/constants/statuses";
 import { shouldHideNurseries, useFrameworkContext } from "@/context/framework.provider";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import { SITE_POLYGON_MAP_INITIAL_HEIGHT } from "@/pages/site/[uuid]/constants/sitePolygonMapSizing";
 import type { ButtonGroupButtonProps } from "@/redesignComponents/actions/Buttons/ButtonGroup/ButtonGroup";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import ProfileListCard from "@/redesignComponents/containers/Cards/ProfileListCard/ProfileListCard";
 import { ChevronRightIcon, DownloadIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
 import { useRouter } from "@/router/useRouter";
@@ -214,13 +214,7 @@ const ProjectOverviewTab = ({ project, onViewSites, onViewNurseries }: ProjectOv
           flexProps={{ width: "fit-content", overflow: "hidden" }}
           className="!w-full !max-w-full sm:!w-[35%] sm:!max-w-[35%] lg:!w-[30%] lg:!max-w-[30%]"
           title={t("Project Set Up")}
-          tag={
-            project.updateRequestStatus === PENDING_APPROVAL ? (
-              <TagSubmission state="pending-approval" />
-            ) : (
-              <StatusTag status={project?.status} />
-            )
-          }
+          tag={<StatusTag status={getOverviewStatus(project.status, project.updateRequestStatus)} />}
           buttonProps={{
             variant: "primary",
             size: "small",

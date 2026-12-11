@@ -1,6 +1,6 @@
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatDateForEnGb } from "@/admin/apiProvider/utils/entryFormat";
 import WizardForm from "@/components/extensive/WizardForm";
@@ -40,7 +40,6 @@ import {
 import {
   getAnalyticsUserRole,
   isReportReopened,
-  PAGE_CONTEXT_REPORT_OVERVIEW,
   resolveReportEntityTypeFromEntityName,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
@@ -94,7 +93,10 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
     entityLoaded,
     { data: entity, update: updateEntity, isUpdating: isSubmitting, updateFailure: submissionFailure }
   ] = useFullEntity(model.model, model.uuid);
-  const { updateEntityAnswers, entityAnswersUpdating } = useFormUpdate(model.model, entityUUID);
+  const { updateEntityAnswers, entityAnswersUpdating, entityAnswersUpdateFailure } = useFormUpdate(
+    model.model,
+    entityUUID
+  );
   const { isLoading: orgLoading, orgDetails, projectDetails } = useProjectOrgFormData(entityName, entity);
 
   // When we unmount, clear the cache of the base entity so it gets fetched again when needed.
@@ -115,13 +117,40 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
 
   const isClosedForEditing = entity?.status === PENDING_APPROVAL;
 
-  const submitEntity = useCallback(() => {
-    if (entity?.status === PENDING_APPROVAL) return;
+  const onChange = useCallback(
+    (data: Dictionary<any>) => {
+      if (entity?.status === PENDING_APPROVAL) return;
+      updateEntityAnswers({ answers: normalizedFormData(data, fieldsProvider) });
+    },
+    [entity?.status, fieldsProvider, updateEntityAnswers]
+  );
+
+  // Submitting only changes the status, so the latest answers are saved first. The debounced autosave may still be
+  // waiting, or may have been skipped while the form showed validation errors. If the save fails, the submission is
+  // cancelled so the user keeps their edits.
+  const [submitRequested, setSubmitRequested] = useState(false);
+  useEffect(() => {
+    if (!submitRequested || entityAnswersUpdating) return;
+
+    setSubmitRequested(false);
+    if (entityAnswersUpdateFailure != null) {
+      openToast(t("Submission failed"), ToastType.ERROR);
+      return;
+    }
     pendingSubmissionConfirmationRef.current = true;
     pendingApprovalRedirected.current = true;
     updateEntity({ status: "pending-approval" });
     ApiSlice.pruneCache("actions");
-  }, [entity?.status, updateEntity]);
+  }, [entityAnswersUpdateFailure, entityAnswersUpdating, openToast, submitRequested, t, updateEntity]);
+
+  const submitEntity = useCallback(
+    (data: Dictionary<unknown>) => {
+      if (entity?.status === PENDING_APPROVAL) return;
+      onChange(data);
+      setSubmitRequested(true);
+    },
+    [entity?.status, onChange]
+  );
 
   useRequestComplete(
     isSubmitting,
@@ -180,14 +209,6 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
     return { initialStepIndex: 0, disableInitialAutoProgress: false };
   }, [entity?.status, feedbackFields, fieldsProvider, providerLoaded]);
 
-  const onChange = useCallback(
-    (data: Dictionary<any>) => {
-      if (entity?.status === PENDING_APPROVAL) return;
-      updateEntityAnswers({ answers: normalizedFormData(data, fieldsProvider) });
-    },
-    [entity?.status, fieldsProvider, updateEntityAnswers]
-  );
-
   const hasLoadFailure = loadFailure != null || formLoadFailure != null;
 
   useEffect(() => {
@@ -202,7 +223,7 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
       entityType: reportEntityType,
       entityId: entityUUID,
       userRole: getAnalyticsUserRole(),
-      page_context: PAGE_CONTEXT_REPORT_OVERVIEW
+      page_context: PAGE_CONTEXT_REPORT_EDIT
     };
 
     trackReportAnalyticsEvent("report_opened", analyticsContext);
@@ -246,7 +267,7 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
             onChange={onChange}
             formStatus={entityAnswersUpdating ? "saving" : "saved"}
             onSubmit={submitEntity}
-            submitButtonDisable={isSubmitting}
+            submitButtonDisable={isSubmitting || submitRequested}
             defaultValues={defaultValues}
             feedbackBaselineValues={feedbackBaselineValues}
             title={formTitle}

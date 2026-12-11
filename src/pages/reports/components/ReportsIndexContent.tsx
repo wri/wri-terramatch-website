@@ -4,7 +4,8 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
-import { useReportsContext } from "@/context/reports.provider";
+import { useMyOrg } from "@/connections/Organisation";
+import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
 import { IndexAccordionStorageContext } from "@/hooks/useIndexAccordionOpen";
@@ -52,8 +53,9 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const tabFromQuery = typeof router.query.tab === "string" ? router.query.tab : undefined;
   const activeTab: ReportsIndexTab = isReportsIndexTab(tabFromQuery) ? tabFromQuery : "progress-reports";
   // Read for the tab being rendered, so a tab switch never shows the other tab's filters.
-  const { filters: sharedFilters, queryByTab, setQueryByTab, accordionStates } = useReportsContext();
-  const filters = useMemo(() => getFiltersForReportsTab(sharedFilters, activeTab), [activeTab, sharedFilters]);
+  const { queryByTab, setQueryByTab, accordionStates } = useReportsContext();
+  const { filters: tabFilters } = useReportsTabFilters(activeTab);
+  const filters = useMemo(() => getFiltersForReportsTab(tabFilters, activeTab), [activeTab, tabFilters]);
   const query = queryByTab[activeTab] ?? "";
   const setQuery = useCallback(
     (nextQuery: string) => setQueryByTab(current => ({ ...current, [activeTab]: nextQuery })),
@@ -70,6 +72,9 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (isSingleProject && viewValue !== project.uuid) setViewValue(project.uuid);
   }, [isSingleProject, project.uuid, viewValue]);
   const projectUuidsInOrder = useMemo(() => (projects ?? []).map(item => item.uuid), [projects]);
+  const [, myOrg] = useMyOrg();
+  const myOrganisationUuid = myOrg.organisationId;
+  const myOrganisationName = myOrg.organisation?.name;
   const organisationViewItems = useMemo<HighLevelSelectorItem[]>(() => {
     const labelsByUuid = new Map<string, string>();
     (projects ?? []).forEach(item => {
@@ -79,11 +84,15 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (project.organisationUuid != null && !labelsByUuid.has(project.organisationUuid)) {
       labelsByUuid.set(project.organisationUuid, project.organisationName ?? t("Organisation"));
     }
+    // Members can reach their own organisation's financial reports even when they are on none of its projects.
+    if (myOrganisationUuid != null && !labelsByUuid.has(myOrganisationUuid)) {
+      labelsByUuid.set(myOrganisationUuid, myOrganisationName ?? t("Organisation"));
+    }
 
     return Array.from(labelsByUuid.entries())
       .sort((a, b) => a[1].localeCompare(b[1]))
       .map(([value, label]) => ({ value, label }));
-  }, [project.organisationName, project.organisationUuid, projects, t]);
+  }, [myOrganisationName, myOrganisationUuid, project.organisationName, project.organisationUuid, projects, t]);
   const isKnownProjectView = viewValue === project.uuid || (projects ?? []).some(item => item.uuid === viewValue);
   const isOrganisationView =
     organisationViewItems.some(item => item.value === viewValue) ||
@@ -117,7 +126,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     loading: allProjectsLoading,
     error: allProjectsError,
     reportCount: allProjectsReportCount,
-    needsActionCount: allProjectsNeedsActionCount,
+    needsAction: allProjectsNeedsAction,
     reportingPeriods: allProjectsReportingPeriods,
     hasMore: allProjectsHasMore,
     loadingMore: allProjectsLoadingMore,
@@ -144,8 +153,8 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     filteredAdditionalSections,
     progressReportCount,
     additionalReportCount,
-    progressNeedsActionCount,
-    additionalNeedsActionCount
+    progressNeedsAction,
+    additionalNeedsAction
   } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
@@ -225,12 +234,12 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       : isAllProjectsView
       ? allProjectsReportCount
       : progressReportCount;
-  const needsActionCount =
+  const needsAction =
     activeTab === "additional-reports"
-      ? additionalNeedsActionCount
+      ? additionalNeedsAction
       : isAllProjectsView
-      ? allProjectsNeedsActionCount
-      : progressNeedsActionCount;
+      ? allProjectsNeedsAction
+      : progressNeedsAction;
   const hasActiveSearch = query.trim().length > 0;
   const hasActivePeriodFilter =
     filters.dueDateFrom !== "" || filters.dueDateTo !== "" || filters.dueMonth !== "" || filters.dueYear !== "";
@@ -392,7 +401,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         projectUuid={(selectedAdditionalProject ?? project).uuid}
         projectFrameworkKey={(selectedAdditionalProject ?? project).frameworkKey}
         reportCount={reportCount}
-        needsActionCount={needsActionCount}
+        needsAction={needsAction}
         viewValue={headerViewValue}
         viewItems={viewItems}
         periodOptions={periodOptions}

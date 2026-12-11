@@ -7,7 +7,7 @@ import {
   useEntityIndexAnalytics,
   useEntityIndexSearchTracking
 } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
-import { ENTITY_NEEDS_ACTION_STATUSES, keepsNeedsAction } from "@/components/extensive/EntityIndex/needsAction";
+import { isEntityNeedsActionSelection, NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -30,11 +30,10 @@ type NurseriesIndexHeaderProps = {
   viewItems: HighLevelSelectorItem[];
   statuses: string[];
   updates: string[];
-  needsAction: boolean;
-  /** How many nurseries in view need action, with the current search and filters. */
-  needsActionCount: number;
+  /** The nurseries in view that need action, with the current search and filters other than the statuses. */
+  needsAction: NeedsActionSummary;
   addNurseryHref?: string;
-  onApplyFilters: (statuses: string[], updates: string[], needsAction: boolean) => void;
+  onApplyFilters: (statuses: string[], updates: string[]) => void;
   onViewChange: (value: string) => void;
   onQueryChange: (query: string) => void;
   embeddedInProject?: boolean;
@@ -50,7 +49,6 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   statuses,
   updates,
   needsAction,
-  needsActionCount,
   addNurseryHref,
   onApplyFilters,
   onViewChange,
@@ -68,27 +66,26 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const { trackSearchQueryChanged } = useEntityIndexSearchTracking();
 
   const applyFilters = useCallback(
-    (
-      nextStatuses: string[],
-      nextUpdates: string[],
-      nextNeedsAction = keepsNeedsAction(needsAction, statuses, nextStatuses),
-      clearedAll = false
-    ) => {
+    (nextStatuses: string[], nextUpdates: string[], clearedAll = false) => {
       analytics?.trackFiltersChanged({
         previous: { status: statuses, change_request_status: updates },
         next: { status: nextStatuses, change_request_status: nextUpdates },
         clearedAll
       });
-      onApplyFilters(nextStatuses, nextUpdates, nextNeedsAction);
+      onApplyFilters(nextStatuses, nextUpdates);
     },
-    [analytics, needsAction, onApplyFilters, statuses, updates]
+    [analytics, onApplyFilters, statuses, updates]
   );
 
+  // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
+  // both, so turning it off (or removing either chip) clears both.
+  const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
   const toggleNeedsAction = useCallback(
-    () =>
-      needsAction ? applyFilters([], updates, false) : applyFilters([...ENTITY_NEEDS_ACTION_STATUSES], updates, true),
-    [applyFilters, needsAction, updates]
+    () => (needsActionActive ? applyFilters([], []) : applyFilters(needsAction.statuses, needsAction.updateStatuses)),
+    [applyFilters, needsAction, needsActionActive]
   );
+  // While it is on, the count is what's in view; otherwise it's what turning it on would show.
+  const needsActionCount = needsActionActive ? nurseryCount : needsAction.count;
 
   const handleQueryChange = useCallback(
     (query: string) => {
@@ -98,14 +95,14 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
     [onQueryChange, trackSearchQueryChanged]
   );
 
-  // Suggestions are offered only where the search covers every nursery the page lists.
-  const suggestionsEnabled = !embeddedInProject && viewValue === ALL_PROJECTS_VIEW;
+  // Suggestions cover the project shown on the page: every project, or the one selected or embedded.
+  const suggestionProjectUuid = viewValue === ALL_PROJECTS_VIEW ? undefined : viewValue;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   const [, { data: suggestionResults }] = useEntityFuzzySearch({
     entity: "nurseries",
     search: suggestionQuery,
-    enabled: suggestionsEnabled
+    projectUuid: suggestionProjectUuid
   });
   const suggestionOptions = useMemo<ListItemProps[]>(
     () => (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
@@ -122,10 +119,10 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         return;
       }
       ignoreClearAfterPickRef.current = false;
-      if (!suggestionsEnabled || query.trim() === "") handleQueryChange(query);
-      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+      if (query.trim() === "") handleQueryChange(query);
+      debouncedSetSuggestionQuery(query);
     },
-    [handleQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled]
+    [handleQueryChange, debouncedSetSuggestionQuery]
   );
   const handleSuggestionSelect = useCallback(
     (option: ListItemProps) => {
@@ -142,7 +139,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Status"),
               label: statuses.map(status => statusOptions.find(option => option.value === status)?.title ?? status),
-              onRemove: () => applyFilters([], updates)
+              onRemove: () => applyFilters([], needsActionActive ? [] : updates)
             }
           ]),
       ...(updates.length === 0
@@ -151,11 +148,11 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Updates"),
               label: updates.map(update => updateOptions.find(option => option.value === update)?.title ?? update),
-              onRemove: () => applyFilters(statuses, [])
+              onRemove: () => applyFilters(needsActionActive ? [] : statuses, [])
             }
           ])
     ],
-    [applyFilters, statusOptions, statuses, t, updateOptions, updates]
+    [applyFilters, needsActionActive, statusOptions, statuses, t, updateOptions, updates]
   );
 
   const addNurseryButton = {
@@ -192,8 +189,8 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       classNameContentSearch="w-[19rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
       search={{
         placeholder: t("Search"),
-        options: suggestionsEnabled ? suggestionOptions : [],
-        displayResults: suggestionsEnabled ? "text" : "none",
+        options: suggestionOptions,
+        displayResults: "text",
         count: nurseryCount,
         label: nurseryCount === 1 ? t("Nursery") : t("Nurseries"),
         onSelect: handleSuggestionSelect,
@@ -203,7 +200,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         needsActionCount > 0
           ? {
               label: t("Needs Action ({count})", { count: needsActionCount }),
-              active: needsAction,
+              active: needsActionActive,
               onClick: toggleNeedsAction
             }
           : undefined
@@ -211,7 +208,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       selectedFilters={activeFilterLabels}
       showClearFilters={activeFilterLabels.length > 0}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [], false, true)}
+      onClearFilters={() => applyFilters([], [], true)}
       button={embeddedInProject ? addNurseryButton : undefined}
     />
   );

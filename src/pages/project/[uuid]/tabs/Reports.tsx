@@ -5,7 +5,7 @@ import { FC, useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
-import { ReportsProvider, useReportsContext, useReportsFilters } from "@/context/reports.provider";
+import { ReportsProvider, useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import AdditionalReportsContent from "@/pages/reports/components/AdditionalReportsContent";
 import ProjectReportsSection from "@/pages/reports/components/ProjectReportsSection";
@@ -16,7 +16,7 @@ import {
 import ReportsIndexBulkBar from "@/pages/reports/components/ReportsIndexBulkBar";
 import ReportsIndexHeader from "@/pages/reports/components/ReportsIndexHeader";
 import { AdditionalReportsEntitySection, ReportsIndexProjectSection } from "@/pages/reports/reportIndex.types";
-import { getReportsAccordionResetKey } from "@/pages/reports/reportIndex.utils";
+import { combineNeedsActionSummaries, getReportsAccordionResetKey } from "@/pages/reports/reportIndex.utils";
 import { getReportPeriodOptions, getSectionReportingPeriods } from "@/pages/reports/reportPeriodFilter";
 import ReportProfileOriginProvider from "@/pages/reports/ReportProfileOrigin.provider";
 import ReportsSelectionProvider from "@/pages/reports/ReportsSelection.provider";
@@ -50,7 +50,8 @@ interface ReportsTabProps {
 const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
   const t = useT();
   const { searchTerm, setSearchTerm } = useReportsContext();
-  const filters = useReportsFilters();
+  // This page has no tabs: its filters are kept under "progress-reports", the tab its header is given.
+  const { filters } = useReportsTabFilters("progress-reports");
   const {
     sections: progressSections,
     loading: progressLoading,
@@ -66,8 +67,8 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     filteredAdditionalSections,
     progressReportCount,
     additionalReportCount,
-    progressNeedsActionCount,
-    additionalNeedsActionCount
+    progressNeedsAction,
+    additionalNeedsAction
   } = useReportsIndexFilters({
     progressSections,
     additionalSections,
@@ -75,6 +76,10 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     filters,
     reportTypesSpanSections: true
   });
+  const projectNeedsAction = useMemo(
+    () => combineNeedsActionSummaries(progressNeedsAction, additionalNeedsAction),
+    [progressNeedsAction, additionalNeedsAction]
+  );
 
   const loading = progressLoading || additionalLoading;
   const error = progressError || additionalError;
@@ -116,7 +121,7 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount + additionalReportCount}
-        needsActionCount={progressNeedsActionCount + additionalNeedsActionCount}
+        needsAction={projectNeedsAction}
         viewValue="project"
         viewItems={[]}
         periodOptions={periodOptions}

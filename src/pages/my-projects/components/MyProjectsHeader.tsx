@@ -1,4 +1,6 @@
+import { Box } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
+import { uniqBy } from "lodash";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
@@ -58,7 +60,12 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   const [, { data: suggestionResults }] = useEntityFuzzySearch({ entity: "projects", search: suggestionQuery });
   const suggestionOptions = useMemo<ListItemProps[]>(
-    () => (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+    () =>
+      // A project and its organisation can share a name, so each name is suggested once.
+      uniqBy(
+        (suggestionResults ?? []).flatMap(({ uuid, name }) => (name == null ? [] : [{ id: uuid, label: name }])),
+        "label"
+      ),
     [suggestionResults]
   );
 
@@ -97,27 +104,26 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
           links: [{ icon: <ProjectIcon />, label: t("Projects"), link: "/my-projects" }]
         }}
       />
-      <PageHeader
-        className="!bg-theme-neutral-100 !py-3"
-        title={t("My Projects")}
-        actions={
-          showAddProject ? (
-            <Button
-              size="small"
-              leftIcon={<PlusIcon boxSize="0.625rem" />}
-              className="shrink-0 whitespace-nowrap"
-              onClick={openAccessCodeModal}
-            >
-              {t("Add New Project")}
-            </Button>
-          ) : undefined
-        }
-      />
-      {showAddProject && <AddProjectAccessCodeModal open={isAccessCodeModalOpen} onClose={closeAccessCodeModal} />}
-      {showToolbar && (
-        <>
+      <Box className="sticky top-11 z-10">
+        <PageHeader
+          className="!bg-theme-neutral-100 !py-3"
+          title={t("My Projects")}
+          actions={
+            showAddProject ? (
+              <Button
+                size="small"
+                leftIcon={<PlusIcon boxSize="0.625rem" />}
+                className="shrink-0 whitespace-nowrap"
+                onClick={openAccessCodeModal}
+              >
+                {t("Add New Project")}
+              </Button>
+            ) : undefined
+          }
+        />
+        {showToolbar && (
           <ToolbarTable
-            className="sticky top-11 z-10 !bg-theme-neutral-200 !px-6 !pb-6 !pt-5"
+            className="!bg-theme-neutral-200 !px-6 !pb-6 !pt-5"
             classNameContentLeft="w-full"
             classNameContentSearch="w-[15.25rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
             search={{
@@ -134,14 +140,17 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
             onClickFilterButton={openFilterDrawer}
             onClearFilters={clearFilters}
           />
-          <MyProjectsFilterDrawer
-            open={isFilterDrawerOpen}
-            filters={filters}
-            options={filterOptions}
-            onApplyFilters={onApplyFilters}
-            onOpenChange={setIsFilterDrawerOpen}
-          />
-        </>
+        )}
+      </Box>
+      {showAddProject && <AddProjectAccessCodeModal open={isAccessCodeModalOpen} onClose={closeAccessCodeModal} />}
+      {showToolbar && (
+        <MyProjectsFilterDrawer
+          open={isFilterDrawerOpen}
+          filters={filters}
+          options={filterOptions}
+          onApplyFilters={onApplyFilters}
+          onOpenChange={setIsFilterDrawerOpen}
+        />
       )}
     </>
   );

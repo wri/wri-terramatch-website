@@ -23,6 +23,7 @@ const NO_SIGN_UP_CHOICES = { role: "", selectedOption: "", selectedTitleOption: 
 
 const PAGES: RouteObject[] = [
   page("/", () => import("@/pages/index.page")),
+  page("/account", () => import("@/pages/account/index.page")),
   page("/home", () => import("@/pages/home.page")),
   page("/my-projects", () => import("@/pages/my-projects/index.page")),
   page("/opportunities", () => import("@/pages/opportunities/index.page")),

@@ -4,9 +4,10 @@ import classNames from "classnames";
 import { uniqBy } from "lodash";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
-import { useReportsContext } from "@/context/reports.provider";
+import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
@@ -23,7 +24,13 @@ import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/T
 import { useRouter } from "@/router/useRouter";
 import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
 
-import { ALL_PROJECTS_VIEW_VALUE, getReportsIndexUrl, withReportsIndexReturn } from "../reportIndex.utils";
+import {
+  ALL_PROJECTS_VIEW_VALUE,
+  getReportsIndexUrl,
+  isReportsNeedsActionSelection,
+  REPORTS_INDEX_TABS,
+  withReportsIndexReturn
+} from "../reportIndex.utils";
 import { ReportPeriodOptions } from "../reportPeriodFilter";
 import {
   clearReportPeriodFilters,
@@ -35,9 +42,7 @@ import {
   getReportTypeLabels,
   hasReportTypeFilter,
   ReportFilterState,
-  ReportTypeOption,
-  setNeedsActionFilter,
-  withEditedStatuses
+  ReportTypeOption
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
 
@@ -48,8 +53,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
-  /** How many of the reports in view need action, with the current search and filters. */
-  needsActionCount: number;
+  /** The reports in view that need action, with the current search and filters other than the statuses. */
+  needsAction: NeedsActionSummary;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   periodOptions: ReportPeriodOptions;
@@ -84,7 +89,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
-  needsActionCount,
+  needsAction,
   viewValue,
   viewItems,
   periodOptions,
@@ -101,23 +106,30 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const t = useT();
   const router = useRouter();
   const { format } = useDate();
-  const { filters, setFilters } = useReportsContext();
+  const { setFiltersByTab } = useReportsContext();
+  const { filters, setFilters } = useReportsTabFilters(activeTab);
   const { trackFiltersChanged, trackSearchQueryChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  // Suggestions cover the progress reports of every project. Additional reports (SRP, disturbance, financial) are
-  // not part of the fuzzy search, so they get none.
+  // Progress reports get suggestions on every project and on the project tab. Additional reports (SRP, disturbance,
+  // financial) get them on the All projects view only.
+  const isAdditionalTab = activeTab === "additional-reports";
   const suggestionsEnabled =
-    !entityProfile && source === "project" && viewValue === ALL_PROJECTS_VIEW_VALUE && activeTab === "progress-reports";
+    source === "project" &&
+    (isAdditionalTab
+      ? viewValue === ALL_PROJECTS_VIEW_VALUE
+      : (viewValue === ALL_PROJECTS_VIEW_VALUE || viewValue === "project") && activeTab === "progress-reports");
+  const suggestionProjectUuid = viewValue === ALL_PROJECTS_VIEW_VALUE ? undefined : projectUuid;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
-  // One request covers project, site and nursery reports: the backend searches them together.
+  // One request covers each tab's reports: progress reports (project, site and nursery) or additional reports.
   const [, { data: reportResults }] = useEntityFuzzySearch({
-    entity: "reports",
+    entity: isAdditionalTab ? "additionalReports" : "reports",
     search: suggestionQuery,
+    projectUuid: suggestionProjectUuid,
     enabled: suggestionsEnabled
   });
   // Several reports can belong to the same site or nursery, and they show the same name. One suggestion per name is
@@ -184,9 +196,14 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [activeTab, entityProfile, format, selectedFilters, setFilters, trackFiltersChanged]
   );
 
+  const initialFiltersSourceRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    setFilters(getInitialReportFilters(source, reportTypeFromQuery));
-  }, [reportTypeFromQuery, setFilters, source, sourceUuid]);
+    const filtersSource = `${source}:${sourceUuid}`;
+    if (reportTypeFromQuery == null && initialFiltersSourceRef.current === filtersSource) return;
+    initialFiltersSourceRef.current = filtersSource;
+    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
+    setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
+  }, [reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
@@ -198,6 +215,14 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       )
     );
   }, [indexHref, projectFrameworkKey, projectUuid, router]);
+
+  // "Needs Action" is on while the ticked statuses and update statuses only select reports that need action. It sets
+  // both, so turning it off (or removing either chip) clears both.
+  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses, selectedFilters.updateStatuses);
+  const clearNeedsActionFilters = useMemo(
+    () => ({ ...selectedFilters, statuses: [], updateStatuses: [] }),
+    [selectedFilters]
+  );
 
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
@@ -220,7 +245,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         }),
         category: t("Status"),
         onRemove: () => {
-          updateActiveFilters(setNeedsActionFilter(selectedFilters, false));
+          updateActiveFilters(needsActionActive ? clearNeedsActionFilters : { ...selectedFilters, statuses: [] });
         }
       });
     }
@@ -232,7 +257,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         ),
         category: t("Updates"),
         onRemove: () => {
-          updateActiveFilters({ ...selectedFilters, updateStatuses: [] });
+          updateActiveFilters(needsActionActive ? clearNeedsActionFilters : { ...selectedFilters, updateStatuses: [] });
         }
       });
     }
@@ -252,8 +277,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     return labels;
   }, [
     activeTab,
+    clearNeedsActionFilters,
     entityProfile,
     format,
+    needsActionActive,
     selectedFilters,
     source,
     statusOptions,
@@ -262,15 +289,17 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateStatusOptions
   ]);
 
-  const applyDrawerFilters = useCallback(
-    (next: ReportFilterState) => updateActiveFilters(withEditedStatuses(selectedFilters, next)),
-    [selectedFilters, updateActiveFilters]
-  );
-
   const toggleNeedsAction = useCallback(
-    () => updateActiveFilters(setNeedsActionFilter(selectedFilters, !selectedFilters.needsAction)),
-    [selectedFilters, updateActiveFilters]
+    () =>
+      updateActiveFilters(
+        needsActionActive
+          ? clearNeedsActionFilters
+          : { ...selectedFilters, statuses: needsAction.statuses, updateStatuses: needsAction.updateStatuses }
+      ),
+    [clearNeedsActionFilters, needsAction, needsActionActive, selectedFilters, updateActiveFilters]
   );
+  // While it is on, the count is what's in view; otherwise it's what turning it on would show.
+  const needsActionCount = needsActionActive ? reportCount : needsAction.count;
 
   const clearFilters = useCallback(() => {
     updateActiveFilters(EMPTY_REPORT_FILTERS, true);
@@ -387,7 +416,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
             needsActionCount > 0
               ? {
                   label: t("Needs Action ({count})", { count: needsActionCount }),
-                  active: selectedFilters.needsAction,
+                  active: needsActionActive,
                   onClick: toggleNeedsAction
                 }
               : undefined
@@ -419,7 +448,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         activeTab={activeTab}
         filters={selectedFilters}
         periodOptions={periodOptions}
-        onApplyFilters={applyDrawerFilters}
+        onApplyFilters={updateActiveFilters}
         onOpenChange={setIsFilterDrawerOpen}
         source={source}
         entityProfile={entityProfile}
