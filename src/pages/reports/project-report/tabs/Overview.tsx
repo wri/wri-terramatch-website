@@ -9,13 +9,11 @@ import AboutPageItem from "@/components/extensive/PageElements/AboutPageItem/Abo
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import HighLevelMetricsCard from "@/components/reports/HighLevelMetrics/HighLevelMetricsCard";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { ProjectFullDto, ProjectReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
-import { getEntitySetupButtonLabel } from "@/helpers/entity";
+import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import LatestImagesSectionTab from "@/pages/project/[uuid]/tabs/LatestImagesSection";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons/Function/ChevronRightIcon";
 import { createMetricsCardCtaHandler } from "@/utils/analytics/metricsCardAnalytics";
 import { ONBOARDING_CARD_TYPES } from "@/utils/analytics/onboardingCardAnalytics";
@@ -55,13 +53,12 @@ const ProjectReportOverviewTab: FC<ProjectReportOverviewTabProps> = ({ projectRe
 
   const editButtonLabel = getEntitySetupButtonLabel(t, projectReport.status, isReportSetupComplete);
 
-  const statusTag = useMemo(() => {
-    if (projectReport.updateRequestStatus === PENDING_APPROVAL) {
-      return <TagSubmission size="small" state="pending-approval" />;
-    }
-
-    return <StatusTag size="small" status={projectReport.status} />;
-  }, [projectReport.status, projectReport.updateRequestStatus]);
+  const statusTag = useMemo(
+    () => (
+      <StatusTag size="small" status={getOverviewStatus(projectReport.status, projectReport.updateRequestStatus)} />
+    ),
+    [projectReport.status, projectReport.updateRequestStatus]
+  );
 
   return (
     <PageContent>

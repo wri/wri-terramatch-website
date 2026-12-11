@@ -10,12 +10,14 @@ import FrameworkProvider from "@/context/framework.provider";
 import { MapAreaProvider } from "@/context/mapArea.provider";
 import { DisturbanceReportFullDto, DisturbanceReportLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import DisturbanceReportBanner from "@/redesignComponents/content/Banner/DisturbanceReportBanner/DisturbanceReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -52,6 +54,7 @@ export const disturbanceReportTitle = (report: DisturbanceReportFullDto | Distur
 
 const DisturbanceReportContent: FC<DisturbanceReportContentProps> = ({ disturbanceReport }) => {
   const t = useT();
+  useReportOverviewOpened("disturbance-report", disturbanceReport.uuid);
   const router = useRouter();
   const disturbanceReportUUID = disturbanceReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";
@@ -139,6 +142,7 @@ const DisturbanceReportContent: FC<DisturbanceReportContentProps> = ({ disturban
       <ResponsiveTypography />
       <title>{disturbanceReportTitle(disturbanceReport)}</title>
       <DisturbanceReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={disturbanceReport}
         title={disturbanceReportTitle(disturbanceReport)}
         breadcrumbs={breadcrumbs}

@@ -8,6 +8,7 @@ import {
   extractErrorType,
   FormSectionEntityType,
   resolveFormSectionEntityType,
+  toAnalyticsSectionName,
   trackFormSectionAnalyticsEvent
 } from "@/utils/analytics/formSectionAnalytics";
 
@@ -41,10 +42,11 @@ export const useFormSectionAnalytics = ({
       if (entityType == null || stepIndex < 0 || stepIndex >= steps.length) return null;
 
       const step = steps[stepIndex];
+      const sectionName = toAnalyticsSectionName(step.title);
       return {
         entityType,
         entityId: formModel?.uuid,
-        sectionName: step.title?.trim() || step.id,
+        sectionName: sectionName === "" ? step.id : sectionName,
         formStepId: step.id
       };
     },

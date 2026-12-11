@@ -19,10 +19,14 @@ type SummaryItemProps = {
   subtitle?: string;
   formHook: UseFormReturn;
   downloadButtonText?: string;
+  /** Replaces the default answers CSV download. */
+  onDownload?: () => void;
   setSelectedStepIndex: (value: SetStateAction<number>) => void;
   onSubmitStep: (data: any) => void;
   onSaveAndExit: () => void;
   submitButtonDisable?: boolean;
+  submitButtonText?: string;
+  onCancel?: () => void;
   hideSubmitButton?: boolean;
   enableSaveChangesButton?: boolean;
   saveChanges: () => void;
@@ -38,10 +42,13 @@ const SummaryItem: FC<SummaryItemProps> = ({
   subtitle,
   formHook,
   downloadButtonText,
+  onDownload,
   setSelectedStepIndex,
   onSubmitStep,
   onSaveAndExit,
   submitButtonDisable,
+  submitButtonText,
+  onCancel,
   hideSubmitButton,
   enableSaveChangesButton,
   saveChanges,
@@ -71,10 +78,11 @@ const SummaryItem: FC<SummaryItemProps> = ({
     }
   };
 
-  const handleDownloadAnswers = useDownloadFormAnswers({
+  const downloadFormAnswers = useDownloadFormAnswers({
     fieldsProvider,
     formHook
   });
+  const handleDownloadAnswers = onDownload ?? downloadFormAnswers;
 
   return (
     <div
@@ -97,11 +105,12 @@ const SummaryItem: FC<SummaryItemProps> = ({
           "absolute right-0 left-0 z-20 shadow-[0_-2px_6px_-1px_rgba(0,0,0,0.10)]",
           user ? "bottom-0" : "bottom-[0px]"
         )}
+        cancelButtonProps={onCancel == null ? undefined : { children: t("Cancel"), onClick: onCancel }}
         primaryButtonProps={
           hideSubmitButton
             ? undefined
             : {
-                children: t("Submit"),
+                children: submitButtonText ?? t("Submit"),
                 onClick: handleSubmitClick,
                 disabled: submitButtonDisable
               }

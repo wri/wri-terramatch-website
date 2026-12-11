@@ -80,7 +80,7 @@ const EditPhotoDetails: FC<EditPhotoDetailsProps> = ({ data, open, onClose }) =>
             isPublic,
             isCover,
             profileImageScale: data.profileImageScale,
-            profileImagePosition: data.profileImagePosition
+            profileImagePosition: data.profileImagePosition ?? undefined
           },
           { id: data.uuid }
         )
@@ -93,7 +93,7 @@ const EditPhotoDetails: FC<EditPhotoDetailsProps> = ({ data, open, onClose }) =>
           {
             isCover: true,
             profileImageScale: data.profileImageScale,
-            profileImagePosition: data.profileImagePosition
+            profileImagePosition: data.profileImagePosition ?? undefined
           },
           { id: data.uuid }
         )

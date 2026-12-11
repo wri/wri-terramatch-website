@@ -6,16 +6,15 @@ import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { getShortPeriodLabel } from "@/components/extensive/WizardForm/utils";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { FinancialReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
-import { getEntitySetupButtonLabel } from "@/helpers/entity";
+import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 import {
   getExternalFinanceByYear,
   getFinancialYearSummaries,
+  hasStandaloneRevenue,
   NON_PROFIT_ORGANISATION_TYPE
 } from "@/utils/financialReport";
 
@@ -25,6 +24,7 @@ import ExternalFinanceChart from "../components/overview/ExternalFinanceChart";
 import FinancialInsightsEmptyState from "../components/overview/FinancialInsightsEmptyState";
 import NetProfitChart from "../components/overview/NetProfitChart";
 import OperatingBudgetChart from "../components/overview/OperatingBudgetChart";
+import RevenueChart from "../components/overview/RevenueChart";
 
 type FinancialReportOverviewTabProps = {
   report: FinancialReportFullDto;
@@ -59,17 +59,14 @@ const FinancialReportOverviewTab: FC<FinancialReportOverviewTabProps> = ({ repor
     useInformationRequiredModal: true
   });
 
-  const statusTag = useMemo(() => {
-    if (report.updateRequestStatus === PENDING_APPROVAL) {
-      return <TagSubmission size="small" state="pending-approval" />;
-    }
+  const statusTag = useMemo(
+    () => <StatusTag size="small" status={getOverviewStatus(report.status, report.updateRequestStatus)} />,
+    [report.status, report.updateRequestStatus]
+  );
 
-    return <StatusTag size="small" status={report.status} />;
-  }, [report.status, report.updateRequestStatus]);
-
-  const { summaries, externalFinance, hasInsights } = useMemo(() => {
+  const { summaries, externalFinance, hasInsights, isStandaloneRevenue } = useMemo(() => {
     // A due report has not been started, so any data it carries was prefilled from a previous period.
-    if (isReportDue) return { summaries: [], externalFinance: [], hasInsights: false };
+    if (isReportDue) return { summaries: [], externalFinance: [], hasInsights: false, isStandaloneRevenue: false };
 
     const yearSummaries = getFinancialYearSummaries(report.financialCollection ?? [], report.currency);
     const externalFinanceByYear = getExternalFinanceByYear(
@@ -84,13 +81,14 @@ const FinancialReportOverviewTab: FC<FinancialReportOverviewTabProps> = ({ repor
           summary.currentRatio != null ||
           summary.currentAssets != null ||
           summary.currentLiabilities != null
-        : summary.budget != null
+        : summary.budget != null || summary.revenue != null
     );
 
     return {
       summaries: yearSummaries,
       externalFinance: externalFinanceByYear,
-      hasInsights: hasIndicatorData || externalFinanceByYear.some(({ amount }) => amount != null)
+      hasInsights: hasIndicatorData || externalFinanceByYear.some(({ amount }) => amount != null),
+      isStandaloneRevenue: hasStandaloneRevenue(yearSummaries)
     };
   }, [isEnterprise, isReportDue, report.currency, report.financialCollection, report.fundingTypes]);
 
@@ -121,7 +119,11 @@ const FinancialReportOverviewTab: FC<FinancialReportOverviewTabProps> = ({ repor
               <Grid templateColumns={{ base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }} gap={5}>
                 {isEnterprise ? (
                   <>
-                    <NetProfitChart summaries={summaries} />
+                    {isStandaloneRevenue ? (
+                      <RevenueChart summaries={summaries} />
+                    ) : (
+                      <NetProfitChart summaries={summaries} />
+                    )}
                     <CurrentRatioChart summaries={summaries} />
                     <Box gridColumn="1 / -1" minWidth={0}>
                       <ExternalFinanceChart data={externalFinance} />
@@ -130,6 +132,7 @@ const FinancialReportOverviewTab: FC<FinancialReportOverviewTabProps> = ({ repor
                 ) : (
                   <>
                     <OperatingBudgetChart summaries={summaries} />
+                    {isStandaloneRevenue && <RevenueChart summaries={summaries} />}
                     <ExternalFinanceChart data={externalFinance} />
                   </>
                 )}

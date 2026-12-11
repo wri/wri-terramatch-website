@@ -1201,6 +1201,10 @@ export type SitePolygonsSummaryQueryParams = {
     | "restorationByStrategy"
     | "restorationByLandUse"
   )[];
+  /**
+   * Optional per-option polygon counts for these filters, returned in facetCounts. Each facet is counted with every other filter in the request applied, but not its own, so its options keep their counts while that filter is active.
+   */
+  ["facet[]"]?: ("polygonStatus" | "practice" | "submissionCycle" | "targetSys" | "validationStatus")[];
 };
 
 export type SitePolygonsSummaryError = Fetcher.ErrorWrapper<
@@ -3763,6 +3767,129 @@ export const getAnrPlotGeometryGeoJson = new V3ApiEndpoint<
   {}
 >("/research/v3/sitePolygons/{sitePolygonUuid}/plotGeometry/geojson", "GET");
 
+export type GetAnrPlotGeometryKmlPathParams = {
+  sitePolygonUuid: string;
+};
+
+export type GetAnrPlotGeometryKmlError = Fetcher.ErrorWrapper<
+  | {
+      status: 400;
+      payload: {
+        /**
+         * @example 400
+         */
+        statusCode: number;
+        /**
+         * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 404;
+      payload: {
+        /**
+         * @example 404
+         */
+        statusCode: number;
+        /**
+         * @example Not Found
+         */
+        message: string;
+      };
+    }
+>;
+
+export type GetAnrPlotGeometryKmlVariables = {
+  pathParams: GetAnrPlotGeometryKmlPathParams;
+};
+
+/**
+ * Returns the active ANR monitoring plot grid for the specified site polygon
+ *       as a KML file, converted from the stored GeoJSON. Each plot is a placemark named
+ *       "Plot <plotId>", with its plot attributes kept as extended data.
+ */
+export const getAnrPlotGeometryKml = new V3ApiEndpoint<
+  undefined,
+  GetAnrPlotGeometryKmlError,
+  GetAnrPlotGeometryKmlVariables,
+  {}
+>("/research/v3/sitePolygons/{sitePolygonUuid}/plotGeometry/kml", "GET");
+
+export type GetAnrPlotGeometryKmzPathParams = {
+  sitePolygonUuid: string;
+};
+
+export type GetAnrPlotGeometryKmzError = Fetcher.ErrorWrapper<
+  | {
+      status: 400;
+      payload: {
+        /**
+         * @example 400
+         */
+        statusCode: number;
+        /**
+         * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 404;
+      payload: {
+        /**
+         * @example 404
+         */
+        statusCode: number;
+        /**
+         * @example Not Found
+         */
+        message: string;
+      };
+    }
+>;
+
+export type GetAnrPlotGeometryKmzVariables = {
+  pathParams: GetAnrPlotGeometryKmzPathParams;
+};
+
+/**
+ * Returns the active ANR monitoring plot grid for the specified site polygon
+ *       as a KMZ file: the same KML as the kml endpoint, zipped as doc.kml.
+ */
+export const getAnrPlotGeometryKmz = new V3ApiEndpoint<
+  undefined,
+  GetAnrPlotGeometryKmzError,
+  GetAnrPlotGeometryKmzVariables,
+  {}
+>("/research/v3/sitePolygons/{sitePolygonUuid}/plotGeometry/kmz", "GET");
+
 export type PolygonAttributeDefinitionsIndexQueryParams = {
   /**
    * Framework slug. Required. Admin list includes inactive definitions.
@@ -4815,7 +4942,14 @@ export const operationsByTag = {
     updateProjectPolygon,
     deleteProjectPolygon
   },
-  anrPlotGeometry: { getAnrPlotGeometry, upsertAnrPlotGeometry, deleteAnrPlotGeometry, getAnrPlotGeometryGeoJson },
+  anrPlotGeometry: {
+    getAnrPlotGeometry,
+    upsertAnrPlotGeometry,
+    deleteAnrPlotGeometry,
+    getAnrPlotGeometryGeoJson,
+    getAnrPlotGeometryKml,
+    getAnrPlotGeometryKmz
+  },
   polygonAttributeDefinitions: {
     polygonAttributeDefinitionsIndex,
     polygonAttributeDefinitionCreate,

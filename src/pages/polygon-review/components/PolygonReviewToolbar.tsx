@@ -1,6 +1,8 @@
 import { useT } from "@transifex/react";
-import { FC, useCallback, useState } from "react";
+import { FC, useCallback, useMemo, useState } from "react";
 
+import { PolygonEntityScopeProps } from "@/connections/SitePolygons";
+import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 
@@ -14,6 +16,7 @@ type PolygonReviewToolbarProps = {
   calcAreaBounds?: CalcAreaBounds;
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
+  search?: string;
   searchResetKey: number;
   isLocked: boolean;
   onSearchChange: (search: string) => void;
@@ -28,6 +31,7 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
   calcAreaBounds,
   polygonFilters,
   activeFilterLabels,
+  search,
   searchResetKey,
   isLocked,
   onSearchChange,
@@ -35,8 +39,13 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
   onClearFilters
 }) => {
   const t = useT();
+  const isActionLocked = usePolygonActionLocked();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), []);
+  const facetCountScope = useMemo<PolygonEntityScopeProps>(
+    () => ({ entityName: "projects", entityUuid: projectUuid }),
+    [projectUuid]
+  );
 
   return (
     <>
@@ -60,7 +69,7 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
         lockedMessage={
           projectUuid == null
             ? t("Select a project to search and filter polygons")
-            : isLocked
+            : isLocked || isActionLocked
             ? t("Search and filters are unavailable while polygons are processing")
             : undefined
         }
@@ -74,6 +83,8 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
         isAdminReview
         siteFilterProjectUuid={projectUuid}
         calcAreaBounds={calcAreaBounds}
+        facetCountScope={facetCountScope}
+        search={search}
         onApplyFilters={onApplyFilters}
         onClearFilters={onClearFilters}
         onOpenChange={setIsFilterDrawerOpen}

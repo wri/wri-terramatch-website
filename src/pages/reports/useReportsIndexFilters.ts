@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import type { EntityUpdateStatusValue } from "@/components/extensive/EntityIndex/EntityUpdateStatus";
 import { ReportsFilterValues } from "@/context/reports.provider";
 
 import {
@@ -7,8 +8,15 @@ import {
   AdditionalReportsEntitySection,
   ReportsIndexPeriod,
   ReportsIndexProjectSection,
-  ReportsIndexReport
+  ReportsIndexReport,
+  ReportsIndexStatus
 } from "./reportIndex.types";
+import {
+  collectAdditionalReports,
+  getNeedsActionSummary,
+  isReportsNeedsActionSelection,
+  matchesNeedsActionSelection
+} from "./reportIndex.utils";
 import {
   getAdditionalReportDate,
   getAdditionalReportYear,
@@ -37,9 +45,15 @@ const matchesSearchQuery = (values: Array<string | null | undefined>, query: str
 };
 
 const matchesStatuses = (
-  report: { status: string; updateRequestStatus: string | null; nothingToReport?: boolean },
+  report: {
+    status: ReportsIndexStatus;
+    updateRequestStatus: EntityUpdateStatusValue | null;
+    nothingToReport?: boolean;
+  },
   { statuses, updateStatuses }: Pick<ReportFilterCriteria, "statuses" | "updateStatuses">
 ) => {
+  // While "Needs Action" is on, its update status only applies to the approved reports.
+  if (isReportsNeedsActionSelection(statuses, updateStatuses)) return matchesNeedsActionSelection(report, statuses);
   if (statuses.length > 0 && !statuses.includes(report.status)) return false;
   // A "Nothing to report" report never shows an update status.
   if (
@@ -54,7 +68,7 @@ const matchesStatuses = (
 };
 
 const matchesTypeAndStatus = (
-  report: { type: string; status: string; updateRequestStatus: string | null; nothingToReport?: boolean },
+  report: ReportsIndexReport,
   criteria: Pick<ReportFilterCriteria, "reportTypes" | "statuses" | "updateStatuses">
 ) => {
   if (criteria.reportTypes.length > 0 && !criteria.reportTypes.includes(report.type)) return false;
@@ -213,10 +227,34 @@ export const useReportsIndexFilters = ({
     return filteredAdditionalSections.reduce((sectionTotal, section) => sectionTotal + countSection(section), 0);
   }, [filteredAdditionalSections]);
 
+  // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses and
+  // update statuses it sets.
+  const needsActionCriteria = useMemo(() => ({ ...criteria, statuses: [], updateStatuses: [] }), [criteria]);
+
+  const progressNeedsAction = useMemo(
+    () =>
+      getNeedsActionSummary(
+        filterProgressSections(progressSections, needsActionCriteria).flatMap(section =>
+          section.periods.flatMap(period => period.reports)
+        )
+      ),
+    [progressSections, needsActionCriteria]
+  );
+
+  const additionalNeedsAction = useMemo(
+    () =>
+      getNeedsActionSummary(
+        filterAdditionalSections(additionalSections, needsActionCriteria).flatMap(collectAdditionalReports)
+      ),
+    [additionalSections, needsActionCriteria]
+  );
+
   return {
     filteredProgressSections,
     filteredAdditionalSections,
     progressReportCount,
-    additionalReportCount
+    additionalReportCount,
+    progressNeedsAction,
+    additionalNeedsAction
   };
 };

@@ -59,7 +59,7 @@ const ExternalFinanceChart: FC<ExternalFinanceChartProps> = ({ data }) => {
           <ChartLegend items={[{ label: t("Capital Raised (USD)"), color: CHART_COLORS.neutralActive }]} />
         </>
       ) : (
-        <ChartEmptyState message={t("No external funding has been reported yet.")} />
+        <ChartEmptyState message={t("No external finance has been reported yet.")} />
       )}
     </ChartCard>
   );

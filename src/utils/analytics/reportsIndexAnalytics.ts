@@ -12,9 +12,32 @@ import {
   ReportUserRole,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
-import { ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
+import { Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
 
-export type IndexSortField = "due_date" | "status" | "report_type";
+type IndexSortField =
+  | "change_request_status"
+  | "date_of_disturbance"
+  | "due_date"
+  | "financial_year_start"
+  | "intensity"
+  | "latest_update"
+  | "report_type"
+  | "sites_affected"
+  | "status";
+
+/** Maps the sortable report table column keys to their GA4 `sort_field` value. */
+const INDEX_SORT_FIELD_BY_COLUMN: Partial<Record<string, IndexSortField>> = {
+  dateOfDisturbance: "date_of_disturbance",
+  dueAt: "due_date",
+  financialYearStart: "financial_year_start",
+  intensity: "intensity",
+  sitesAffected: "sites_affected",
+  status: "status",
+  type: "report_type",
+  updateRequestStatus: "change_request_status",
+  updatedAt: "latest_update"
+};
+
 export type IndexSearchScope = "profile_name" | "project";
 export type IndexRowActionType = "edit" | "download" | "submit_for_approval" | "mark_nothing_to_report";
 export type IndexBulkActionType = "submit_for_approval" | "mark_nothing_to_report";
@@ -27,65 +50,107 @@ export {
   REPORT_OPENED_ENTRY_POINT_INDEX_ROW_ACTION
 };
 
-export type IndexFilterField = "report_type" | "status" | "due_date";
+const INDEX_FILTER_FIELDS = ["report_type", "status", "change_request_status", "due_date"] as const;
+
+export type IndexFilterField = (typeof INDEX_FILTER_FIELDS)[number];
+/** The value of each filter field, or "" when that filter is not active. */
+export type IndexFilterValues = Record<IndexFilterField, string>;
 export type IndexDateDimension = "disturbance_date" | "due_date";
 export type IndexPeriodStatus = "open" | "overdue";
 
-const trackReportsIndexAnalyticsEvent = (
-  eventName: ReportsIndexEventName,
-  params: Record<string, string | number | boolean | null | undefined>
-): void => {
+const trackReportsIndexAnalyticsEvent = (eventName: ReportsIndexEventName, params: Ga4EventParams): void => {
   trackReportsIndexEvent(eventName, {
     page_context: PAGE_CONTEXT_REPORTS_INDEX,
     ...params
   });
 };
 
-export const resolveIndexMixedEligibility = (
-  selectedStatuses: string[],
-  eligibleStatuses: readonly string[]
-): boolean => {
-  const eligibleSet = new Set(eligibleStatuses);
-  let hasEligible = false;
-  let hasIneligible = false;
-
-  for (const status of selectedStatuses) {
-    if (eligibleSet.has(status)) {
-      hasEligible = true;
-    } else {
-      hasIneligible = true;
-    }
-
-    if (hasEligible && hasIneligible) {
-      return true;
-    }
-  }
-
-  return false;
-};
-
 export const trackIndexFilterApplied = ({
   filterField,
   filterValue,
   isDefaultFilter,
-  dateDimension
+  dateDimension,
+  filterAction,
+  activeFilterCount
 }: {
   filterField: IndexFilterField;
-  filterValue: string;
+  filterValue?: string;
   isDefaultFilter: boolean;
   dateDimension?: IndexDateDimension;
+  filterAction: "applied" | "removed";
+  activeFilterCount: number;
 }): void => {
   trackReportsIndexAnalyticsEvent("index_filter_applied", {
     filter_field: filterField,
     filter_value: filterValue,
     is_default_filter: isDefaultFilter,
-    ...(dateDimension != null ? { date_dimension: dateDimension } : {})
+    date_dimension: dateDimension,
+    filter_action: filterAction,
+    active_filter_count: activeFilterCount
   });
 };
 
-export const trackIndexSortApplied = ({ sortField }: { sortField: IndexSortField }): void => {
+const countActiveFilters = (values: IndexFilterValues): number =>
+  INDEX_FILTER_FIELDS.filter(filterField => values[filterField] !== "").length;
+
+/**
+ * Emits one `index_filter_applied` per filter field whose value changed, or a single `cleared_all` event when the
+ * user cleared every filter at once.
+ */
+export const trackIndexFiltersChanged = ({
+  previous,
+  next,
+  dateDimension,
+  clearedAll
+}: {
+  previous: IndexFilterValues;
+  next: IndexFilterValues;
+  dateDimension: IndexDateDimension;
+  clearedAll: boolean;
+}): void => {
+  const activeFilterCount = countActiveFilters(next);
+
+  if (clearedAll) {
+    if (countActiveFilters(previous) === 0) return;
+
+    trackReportsIndexAnalyticsEvent("index_filter_applied", {
+      filter_field: "all",
+      filter_action: "cleared_all",
+      is_default_filter: false,
+      active_filter_count: activeFilterCount
+    });
+    return;
+  }
+
+  for (const filterField of INDEX_FILTER_FIELDS) {
+    const filterValue = next[filterField];
+    if (filterValue === previous[filterField]) continue;
+
+    const isActive = filterValue !== "";
+    trackIndexFilterApplied({
+      filterField,
+      filterValue: isActive ? filterValue : undefined,
+      isDefaultFilter: false,
+      dateDimension: filterField === "due_date" && isActive ? dateDimension : undefined,
+      filterAction: isActive ? "applied" : "removed",
+      activeFilterCount
+    });
+  }
+};
+
+export const trackIndexSortApplied = ({
+  columnKey,
+  direction
+}: {
+  columnKey: string;
+  direction: "asc" | "desc";
+}): void => {
+  const sortField = INDEX_SORT_FIELD_BY_COLUMN[columnKey];
+  if (sortField == null) return;
+
   trackReportsIndexAnalyticsEvent("index_sort_applied", {
-    sort_field: sortField
+    sort_field: sortField,
+    sort_direction: direction
   });
 };
 
@@ -98,29 +163,33 @@ export const trackIndexSearchUsed = ({ searchScope }: { searchScope: IndexSearch
 export const trackIndexRowActionClicked = ({
   actionType,
   entityType,
+  entityId,
   status
 }: {
   actionType: IndexRowActionType;
   entityType: ReportEntityType;
+  entityId: string;
   status: string;
 }): void => {
   trackReportsIndexAnalyticsEvent("index_row_action_clicked", {
     action_type: actionType,
     entity_type: entityType,
+    entity_id: entityId,
     status
   });
 };
 
 export const trackIndexSelectionChanged = ({
   selectionCount,
-  hasMixedEligibility
+  eligibleCount
 }: {
   selectionCount: number;
-  hasMixedEligibility: boolean;
+  /** How many of the selected reports at least one bulk action (submit, nothing to report) applies to. */
+  eligibleCount: number;
 }): void => {
   trackReportsIndexAnalyticsEvent("index_selection_changed", {
     selection_count: selectionCount,
-    has_mixed_eligibility: hasMixedEligibility
+    has_mixed_eligibility: eligibleCount > 0 && eligibleCount < selectionCount
   });
 };
 
@@ -191,7 +260,7 @@ export const trackReportOverviewAccordionExpanded = ({
     entityId,
     page_context: PAGE_CONTEXT_REPORT_OVERVIEW,
     accordion_context: accordionContext,
-    ...(accordionLabel != null && accordionLabel !== "" ? { accordion_label: accordionLabel } : {})
+    accordion_label: accordionLabel
   });
 };
 

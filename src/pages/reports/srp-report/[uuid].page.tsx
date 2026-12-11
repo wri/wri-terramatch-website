@@ -10,12 +10,14 @@ import FrameworkProvider, { toFramework } from "@/context/framework.provider";
 import { SrpReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -35,6 +37,7 @@ type SrpReportContentProps = {
 
 const SrpReportContent: FC<SrpReportContentProps> = ({ srpReport, taskDueAt }) => {
   const t = useT();
+  useReportOverviewOpened("srp-report", srpReport.uuid);
   const router = useRouter();
   const srpReportUUID = srpReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";
@@ -105,6 +108,7 @@ const SrpReportContent: FC<SrpReportContentProps> = ({ srpReport, taskDueAt }) =
       <ResponsiveTypography />
       <title>{getFormHeaderLabel(srpReport.projectName ?? "", taskTitle, true)}</title>
       <ReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={srpReport}
         title={srpReportTitle}
         dueAt={taskDueAt ?? srpReport.dueAt}

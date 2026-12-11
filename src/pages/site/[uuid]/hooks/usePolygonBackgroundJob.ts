@@ -1,8 +1,9 @@
 import { useT } from "@transifex/react";
 import { uniqueId } from "lodash";
 import { useRouter } from "next/router";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 
+import { startPolygonJob } from "@/context/polygonActionLock.store";
 import Log from "@/utils/log";
 
 import {
@@ -12,8 +13,8 @@ import {
   completePolygonProgressToast,
   getPolygonBackgroundJobToastLabels,
   POLYGON_TOAST_IDS,
-  showPolygonErrorToast,
-  showPolygonProgressToast
+  showPolygonBackgroundJobToast,
+  showPolygonErrorToast
 } from "../utils/polygonOperationToasts";
 
 /** Must match BULK_ASYNC_THRESHOLD in research-service `site-polygon-bulk.processor.ts`. */
@@ -23,6 +24,7 @@ export const isPolygonBackgroundJob = (polygonCount: number) => polygonCount > P
 
 type RunPolygonBackgroundJobParams = {
   job: PolygonBackgroundJob;
+  polygonCount: number;
   completeLabel: string;
   errorLabel: string;
   /** The v3 fetcher polls a delayed job response, so this resolves when the BE job finishes. */
@@ -31,26 +33,23 @@ type RunPolygonBackgroundJobParams = {
 
 const getPathname = (url: string) => new URL(url, window.location.origin).pathname;
 
-/**
- * Runs a polygon action on more than POLYGON_BACKGROUND_JOB_THRESHOLD polygons without blocking the page.
- * A persistent toast stays up until the job finishes, or until the user leaves the page. The success or
- * error toast then shows wherever the user is, because the request keeps running across client navigation.
- * Errors are handled here, so callers can fire and forget.
- */
 export const usePolygonBackgroundJob = () => {
   const t = useT();
   const { events } = useRouter();
-  const toastLabels = useMemo(() => getPolygonBackgroundJobToastLabels(t), [t]);
 
   return useCallback(
-    async ({ job, completeLabel, errorLabel, run }: RunPolygonBackgroundJobParams) => {
+    async ({ job, polygonCount, completeLabel, errorLabel, run }: RunPolygonBackgroundJobParams) => {
       const toastId: PolygonBackgroundToastId = `${POLYGON_TOAST_IDS[job]}-${uniqueId()}`;
       const startPathname = window.location.pathname;
+      const { label, caption } = getPolygonBackgroundJobToastLabels(t, job, polygonCount);
+      const endJob = startPolygonJob({ tableLabel: label });
       const closeOnPageLeave = (url: string) => {
-        if (getPathname(url) !== startPathname) closePolygonProgressToast(toastId);
+        if (getPathname(url) === startPathname) return;
+        closePolygonProgressToast(toastId);
+        endJob();
       };
 
-      showPolygonProgressToast(t, toastLabels[job].label, toastId, toastLabels[job].caption);
+      showPolygonBackgroundJobToast(label, toastId, caption);
       events.on("routeChangeStart", closeOnPageLeave);
       try {
         await run();
@@ -60,9 +59,10 @@ export const usePolygonBackgroundJob = () => {
         closePolygonProgressToast(toastId);
         showPolygonErrorToast(errorLabel);
       } finally {
+        endJob();
         events.off("routeChangeStart", closeOnPageLeave);
       }
     },
-    [events, t, toastLabels]
+    [events, t]
   );
 };

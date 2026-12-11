@@ -3,6 +3,7 @@ import { useT } from "@transifex/react";
 import { FC, useEffect, useMemo } from "react";
 
 import { hasUnresolvedFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUtils";
+import { isStepStarted } from "@/components/extensive/WizardForm/stepProgressUtils";
 import { EntityFullDto, SupportedEntity } from "@/connections/Entity";
 import { INFORMATION_REQUIRED } from "@/constants/statuses";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
@@ -13,6 +14,17 @@ import { ProgressSteps } from "@/redesignComponents/status/ProgressIndicator/Pro
 import { StepProps } from "@/redesignComponents/status/ProgressIndicator/types";
 
 const stepStatusToBadge = (valid: boolean): StepProps["status"] => (valid ? "completed" : "error");
+
+const getStepStatus = (
+  disabled: boolean,
+  hasUnresolvedFeedback: boolean,
+  started: boolean,
+  valid: boolean
+): StepProps["status"] => {
+  if (disabled) return "disabled";
+  if (hasUnresolvedFeedback || !valid) return "error";
+  return started ? "completed" : "available";
+};
 
 // Reviewer feedback is only actionable until the PD resubmits; afterwards the flagged fields stay on the entity.
 const isFeedbackActionable = (entity: EntityFullDto) =>
@@ -69,21 +81,22 @@ const EntitySetUpSection: FC<EntitySetUpSectionProps> = ({
         defaultValues != null &&
         feedbackBaselineValues != null &&
         hasUnresolvedFeedbackInStep(fieldsProvider, step.id, feedbackFields, defaultValues, feedbackBaselineValues);
+      const started = isStepStarted(fieldsProvider, step.id, defaultValues);
       return {
         index: index + 1,
-        status: disabled ? "disabled" : hasUnresolvedFeedback ? "error" : stepStatusToBadge(valid),
+        status: getStepStatus(disabled, hasUnresolvedFeedback, started, valid),
         label: step.title ?? "",
         actions: (
           <Button
             type="button"
             variant="borderless"
             size="small"
-            leftIcon={<EditIcon boxSize={3} />}
+            leftIcon={started ? <EditIcon boxSize={3} /> : undefined}
             onClick={() => {
               handleStepEdit(step.id);
             }}
           >
-            {t("Edit")}
+            {started ? t("Edit") : t("Add")}
           </Button>
         ),
         onClick: () => {

@@ -1,3 +1,6 @@
+import { MyOrganisationConnection } from "@/connections/Organisation";
+import { ReportingFrameworkDto } from "@/generated/v3/entityService/entityServiceSchemas";
+
 export interface UserFramework {
   name: string;
   slug: string;
@@ -9,18 +12,40 @@ export interface User {
   frameworks?: UserFramework[];
 }
 
-const FRAMEWORKS_WITHOUT_NURSERIES: readonly string[] = ["ppc", "hbf"];
+const REPORT_FORM_FIELDS = [
+  "disturbanceReportFormUuid",
+  "financialReportFormUuid",
+  "nurseryReportFormUuid",
+  "projectReportFormUuid",
+  "siteReportFormUuid"
+] as const;
+
+interface FrameworkNavSections {
+  hasSites: boolean;
+  hasNurseries: boolean;
+  hasReports: boolean;
+}
+
+export const getFrameworkNavSections = (
+  userFrameworks: UserFramework[] | undefined,
+  reportingFrameworks: ReportingFrameworkDto[] | undefined
+): FrameworkNavSections => {
+  const userSlugs = new Set(userFrameworks?.map(({ slug }) => slug) ?? []);
+  const frameworks = (reportingFrameworks ?? []).filter(({ slug }) => slug != null && userSlugs.has(slug));
+
+  return {
+    hasSites: frameworks.some(({ siteFormUuid }) => siteFormUuid != null),
+    hasNurseries: frameworks.some(({ nurseryFormUuid }) => nurseryFormUuid != null),
+    hasReports: frameworks.some(framework => REPORT_FORM_FIELDS.some(field => framework[field] != null))
+  };
+};
 
 /**
- * PPC and HBF projects don't have nurseries, so users whose frameworks are all PPC or HBF don't get the Nurseries link.
- * Users without any framework keep it.
+ * Users whose organisation is still pending approval may only reach their organisation page and the
+ * opportunities page (which explains that funding programmes unlock once the organisation is approved).
  */
-export const userHasNurseries = (user: { frameworks?: UserFramework[] } | undefined): boolean => {
-  if (user == null) return true;
-
-  const frameworkSlugs = user.frameworks?.map(framework => framework.slug) ?? [];
-  return frameworkSlugs.length === 0 || frameworkSlugs.some(slug => !FRAMEWORKS_WITHOUT_NURSERIES.includes(slug));
-};
+export const isOrgPendingApproval = (myOrg: MyOrganisationConnection | undefined) =>
+  myOrg?.organisation?.status === "pending-approval";
 
 export const checkUserAccess = (
   user: User | undefined,

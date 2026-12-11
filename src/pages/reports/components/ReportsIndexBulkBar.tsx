@@ -2,6 +2,7 @@ import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { ComponentProps, FC, useCallback, useMemo, useState } from "react";
 
+import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import ModalSubmit from "@/redesignComponents/containers/Modal/ModalSubmit";
 
@@ -32,6 +33,12 @@ const ReportsIndexBulkBar: FC<{ indexHref?: string }> = ({ indexHref }) => {
   const [isNothingToReportModalOpen, setIsNothingToReportModalOpen] = useState(false);
   const { selectedReports } = useReportsSelectionState();
   const { clearSelection } = useReportsSelectionActions();
+  const { trackSelectionChanged } = useReportsIndexAnalytics();
+
+  const cancelSelection = useCallback(() => {
+    clearSelection();
+    trackSelectionChanged({ selectionCount: 0, eligibleCount: 0 });
+  }, [clearSelection, trackSelectionChanged]);
 
   const {
     isDownloading,
@@ -76,7 +83,7 @@ const ReportsIndexBulkBar: FC<{ indexHref?: string }> = ({ indexHref }) => {
     isUpdating,
     submitDisabledTooltip,
     nothingToReportDisabledTooltip,
-    onCancel: clearSelection,
+    onCancel: cancelSelection,
     onDownload: () => void handleDownload(),
     onNothingToReport: () => setIsNothingToReportModalOpen(true),
     onSubmit: () => void handleSubmit()

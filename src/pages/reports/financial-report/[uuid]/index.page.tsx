@@ -11,12 +11,14 @@ import { ToastType, useToastContext } from "@/context/toast.provider";
 import { FinancialReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
+import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { REPORTS_INDEX_PATH } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import ApiSlice from "@/store/apiSlice";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
 
 import AuditLog from "./tabs/AuditLog";
@@ -36,6 +38,7 @@ type FinancialReportContentProps = {
 
 const FinancialReportContent: FC<FinancialReportContentProps> = ({ financialReport, taskDueAt }) => {
   const t = useT();
+  useReportOverviewOpened("financial-report", financialReport.uuid);
   const router = useRouter();
   const financialReportUUID = financialReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";
@@ -115,6 +118,7 @@ const FinancialReportContent: FC<FinancialReportContentProps> = ({ financialRepo
       <ResponsiveTypography />
       <title>{headerReportTitle}</title>
       <ReportBanner
+        pageContext={PAGE_CONTEXT_REPORT_OVERVIEW}
         report={financialReport}
         title={headerReportTitle}
         dueAt={taskDueAt ?? financialReport.dueAt}

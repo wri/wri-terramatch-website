@@ -2,15 +2,18 @@ import { Flex, TableCell, TableRow } from "@chakra-ui/react";
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import { Checkbox } from "@worldresources/wri-design-systems";
+import classNames from "classnames";
 import { useRouter } from "next/router";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
+import { stopInteractiveClick, stopRowClick } from "@/components/extensive/EntityIndex/stopRowClick";
 import {
   bulkDeleteUserAssociations,
   updateOrganisationUserStatuses,
   useOrganisationUserAssociations
 } from "@/connections/UserAssociation";
 import { UserAssociationDto } from "@/generated/v3/userService/userServiceSchemas";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import ActionStatusTag from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag";
 import { type ActionStatusTagState } from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag.type";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
@@ -31,8 +34,12 @@ import {
   RejectedIcon,
   UserAddIcon
 } from "@/redesignComponents/foundations/Icons";
+import type { ListItemProps } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { PAGE_CONTEXT_MEET_THE_TEAM_INDEX } from "@/utils/analytics/pageContext";
+import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
+import { getTeamMemberSuggestions } from "@/utils/teamMemberSuggestions";
 
 import InviteTeamMemberModal from "../InviteTeamMemberModal";
 import InviteReminderCell from "./InviteReminderCell";
@@ -85,20 +92,78 @@ const STATUS_TAG_CONFIG: Record<AssociationStatus, { state: ActionStatusTagState
   rejected: { state: "warning", iconColor: "error.500" }
 };
 
+// GA4 reports a membership request by its backend status, "pending".
+const STATUS_ANALYTICS_VALUES: Record<AssociationStatus, string> = {
+  requested: "pending",
+  approved: "approved",
+  invited: "invited",
+  rejected: "rejected"
+};
+
+const analytics = createTeamMembersIndexAnalytics(PAGE_CONTEXT_MEET_THE_TEAM_INDEX);
+
 const TeamTabContent: FC = () => {
   const t = useT();
   const { query } = useRouter();
   const organisationUuid = String(query.id ?? "");
   const isMobile = useMediaQuery("(max-width: 1200px)");
 
+  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared.
   const [searchQuery, setSearchQuery] = useState("");
+  // suggestionQuery is what is typed, and drives the suggestions.
+  const [suggestionQuery, setSuggestionQuery] = useState("");
+  const ignoreClearAfterPickRef = useRef(false);
   const [searchResetKey, setSearchResetKey] = useState(0);
   const [selectedStatus, setSelectedStatus] = useState<AssociationStatus | null>(null);
   const [rowAction, setRowAction] = useState<RowActionState | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const isSubmittingRef = useRef(false);
+  const { trackSearchQueryChanged } = useSearchTracking(analytics.trackSearchUsed);
 
   const handleInvite = () => setShowInviteModal(true);
+
+  const changeStatus = useCallback(
+    (status: AssociationStatus | null, clearedAll = false) => {
+      analytics.trackFilterChanged({
+        filterField: "status",
+        previous: selectedStatus == null ? null : STATUS_ANALYTICS_VALUES[selectedStatus],
+        next: status == null ? null : STATUS_ANALYTICS_VALUES[status],
+        clearedAll
+      });
+      setSelectedStatus(status);
+    },
+    [selectedStatus]
+  );
+
+  const applySearchQuery = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      trackSearchQueryChanged(query);
+    },
+    [trackSearchQueryChanged]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      // The search clears its input right after a pick, which reports an empty query: that is only an echo of the pick.
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      setSuggestionQuery(query);
+      if (query.trim() === "") applySearchQuery(query);
+    },
+    [applySearchQuery]
+  );
+
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      applySearchQuery(option.label);
+    },
+    [applySearchQuery]
+  );
 
   const [approvedLoaded, { data: approvedUsers }] = useOrganisationUserAssociations({
     organisationUuid,
@@ -137,9 +202,9 @@ const TeamTabContent: FC = () => {
       (Object.keys(STATUS_LABELS) as AssociationStatus[]).map(status => ({
         label: t(STATUS_LABELS[status]),
         value: status,
-        onClick: () => setSelectedStatus(status)
+        onClick: () => changeStatus(status)
       })),
-    [t]
+    [changeStatus, t]
   );
 
   const teamMembers = useMemo(() => {
@@ -155,12 +220,22 @@ const TeamTabContent: FC = () => {
     });
   }, [allMembers, searchQuery, selectedStatus]);
 
+  const suggestionOptions = useMemo<ListItemProps[]>(
+    () => getTeamMemberSuggestions(allMembers, suggestionQuery),
+    [allMembers, suggestionQuery]
+  );
+
   const { selectedRows, selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } = useTableSelection(
     true,
     teamMembers
   );
 
   const openRowAction = useCallback((action: TeamMemberAction, member: TeamMemberRow) => {
+    analytics.trackRowActionClicked({
+      actionType: action,
+      entityId: member.id,
+      status: STATUS_ANALYTICS_VALUES[member.associationStatus]
+    });
     setRowAction({ action, member });
   }, []);
 
@@ -215,11 +290,12 @@ const TeamTabContent: FC = () => {
         key: "fullName",
         label: t("Name"),
         sortable: true,
+        fluid: true,
         cell: (member: TeamMemberRow) => (
           <CustomTableCell avatars={[{ name: member.fullName, ariaLabel: member.fullName }]} />
         )
       },
-      ...(!isMobile ? [{ key: "emailAddress", label: t("Email"), sortable: true }] : []),
+      ...(!isMobile ? [{ key: "emailAddress", label: t("Email"), sortable: true, fluid: true }] : []),
       {
         key: "roleName",
         label: t("Role"),
@@ -323,10 +399,11 @@ const TeamTabContent: FC = () => {
 
       return (
         <TableRow
-          className={context?.className != null ? `group ${context.className}` : "group"}
+          className={classNames("group cursor-pointer", context?.className)}
           aria-selected={isSelected}
+          onClick={() => handleRowSelected(member, !isSelected)}
         >
-          <TableCell {...context?.getCellProps(CHECKBOX_COLUMN_KEY)}>
+          <TableCell {...context?.getCellProps(CHECKBOX_COLUMN_KEY)} onClick={stopRowClick}>
             <Checkbox
               name={`team-member-${member.id}`}
               aria-label={t("Select {name}", { name: member.fullName })}
@@ -335,7 +412,11 @@ const TeamTabContent: FC = () => {
             />
           </TableCell>
           {columns.map(column => (
-            <TableCell key={column.key} {...context?.getCellProps(column.key)}>
+            <TableCell
+              key={column.key}
+              {...context?.getCellProps(column.key)}
+              onClick={column.key === "actions" ? stopInteractiveClick : undefined}
+            >
               {column.cell != null
                 ? column.cell(member)
                 : (member as unknown as Record<string, React.ReactNode>)[column.key] ?? "—"}
@@ -353,14 +434,15 @@ const TeamTabContent: FC = () => {
         className="sticky top-[5.3125rem] z-10 mb-3 !px-6 !py-4 mobile:top-[6.8125rem]"
         classNameContentLeft="min-w-0"
         onClearFilters={() => {
-          setSelectedStatus(null);
-          setSearchQuery("");
+          changeStatus(null, true);
+          applySearchQuery("");
+          setSuggestionQuery("");
           setSearchResetKey(key => key + 1);
         }}
         filters={[
           {
             mainActionLabel: selectedStatus == null ? t("Status") : t(STATUS_LABELS[selectedStatus]),
-            mainActionOnClick: () => setSelectedStatus(null),
+            mainActionOnClick: () => changeStatus(null),
             otherActions: statusOptions,
             variant: "secondary"
           }
@@ -368,9 +450,10 @@ const TeamTabContent: FC = () => {
         search={{
           label: t("Results"),
           placeholder: t("Search"),
-          options: [],
-          displayResults: "none",
-          onQueryChange: setSearchQuery,
+          options: suggestionOptions,
+          displayResults: "text",
+          onSelect: handleSuggestionSelect,
+          onQueryChange: handleQueryChange,
           count: teamMembers.length,
           resetKey: searchResetKey
         }}
@@ -390,6 +473,7 @@ const TeamTabContent: FC = () => {
         selectedRows={selectedRows}
         onRowSelected={handleRowSelected}
         onAllItemsSelected={onAllItemsSelected}
+        onSortChange={analytics.trackSortApplied}
         renderRow={renderRow}
         pageSize={10}
         loading={!approvedLoaded || !pendingLoaded || !rejectedLoaded}

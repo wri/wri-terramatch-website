@@ -3,6 +3,7 @@ import { Flex, Text } from "@chakra-ui/react";
 import { CalendarDate } from "@internationalized/date";
 import { useT } from "@transifex/react";
 import { format } from "date-fns";
+import { noop } from "lodash";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -11,7 +12,12 @@ import {
   extractGeoJsonFromResponse,
   formatFileName
 } from "@/components/elements/Map-mapbox/utils";
-import { loadAnrPlotGeometryGeoJson, useAnrPlotGeometry } from "@/connections/AnrPlotGeometry";
+import {
+  AnrPlotFileFormat,
+  downloadAnrPlotGeometryFile,
+  loadAnrPlotGeometryGeoJson,
+  useAnrPlotGeometry
+} from "@/connections/AnrPlotGeometry";
 import { pruneBoundingBoxesCache } from "@/connections/BoundingBox";
 import { usePolygonAttributeDefinitions } from "@/connections/PolygonAttributeDefinitions";
 import { updatePolygonVersionAsync, useListPolygonVersions } from "@/connections/PolygonVersion";
@@ -21,10 +27,12 @@ import {
   PolygonStatus,
   pruneSitePolygonsCache
 } from "@/connections/SitePolygons";
+import { useMyUser } from "@/connections/User";
 import { POLYGON_APPROVED, POLYGON_PENDING_APPROVAL } from "@/constants/polygonStatuses";
 import { useAnrMapOverlayOptional } from "@/context/anrMapOverlay.provider";
 import { Framework, useFrameworkContext } from "@/context/framework.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
+import { runWithPolygonActionLock, usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useRestorationPracticeOptions } from "@/hooks/translation/useRestorationPracticeOptions";
 import { useTargetLandUseOptions } from "@/hooks/translation/useTargetLandUseOptions";
@@ -42,13 +50,13 @@ import DatePickerInput from "@/redesignComponents/Forms/Inputs/DateInputs/DatePi
 import InputWithUnits from "@/redesignComponents/Forms/Inputs/InputWithUnits";
 import SelectInput from "@/redesignComponents/Forms/Inputs/SelectInput";
 import TextInput from "@/redesignComponents/Forms/Inputs/TextInput";
-import { DownloadIcon, RefreshIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
+import { RefreshIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
 import FloatingActionToolbar from "@/redesignComponents/navigation/Toolbar/FloatingActionToolbar";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ApiSlice from "@/store/apiSlice";
 import { getPolygonAnalyticsContext, trackPolygonEvent } from "@/utils/ga4";
 import Log from "@/utils/log";
-import { trackPolygonDownloaded, trackPolygonStatusChanged } from "@/utils/polygonAnalytics";
+import { trackPolygonDownloaded, trackPolygonStatusChanged, trackPolygonSubmitted } from "@/utils/polygonAnalytics";
 import { isSitePolygonEligibleForAnrMonitoringPlots } from "@/utils/sitePolygonAnrEligibility";
 import { getSingleSitePolygonApproveTooltip, isSitePolygonApprovable } from "@/utils/sitePolygonReview";
 import { getSingleSitePolygonSubmitTooltip, isSitePolygonSubmittable } from "@/utils/sitePolygonSubmit";
@@ -56,6 +64,7 @@ import { getSingleSitePolygonSubmitTooltip, isSitePolygonSubmittable } from "@/u
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
+  getDeletingProgressLabel,
   getDownloadingPolygonsProgressLabel,
   getPolygonOperationToastLabels,
   getSubmittingProgressLabel,
@@ -121,11 +130,11 @@ type PolygonEditContentProps = {
   onPolygonUpdated?: (polygon: SitePolygonLightDto) => void;
   onUnsavedChangesInvalidatingValidationChange?: (value: boolean) => void;
   onSuppressMapSelectionHighlightChange?: (value: boolean) => void;
-  onDeletingChange?: (isDeleting: boolean, count?: number) => void;
-  onSubmittingChange?: (isSubmitting: boolean, count?: number) => void;
 };
 
 type PolygonVersionRow = SitePolygonLightDto & { id: string };
+
+type AnrPlotDownloadFormat = "geojson" | AnrPlotFileFormat;
 
 type PolygonEditAccordionSection = "details" | "optional-attributes" | "monitoring-plots" | "versions";
 
@@ -222,12 +231,12 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
   onValidationCleared,
   onPolygonUpdated,
   onUnsavedChangesInvalidatingValidationChange,
-  onSuppressMapSelectionHighlightChange,
-  onDeletingChange,
-  onSubmittingChange
+  onSuppressMapSelectionHighlightChange
 }) => {
   const t = useT();
   const isAdmin = useIsAdmin();
+  const [, { hasAdminRole }] = useMyUser();
+  const isActionLocked = usePolygonActionLocked();
   const { framework } = useFrameworkContext();
   const [, { data: customAttributeDefinitionsData }] = usePolygonAttributeDefinitions({
     frameworkKey: framework,
@@ -513,7 +522,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return null;
       }
 
-      showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+      showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
 
       try {
         const createdPolygon = await saveNewSitePolygon({
@@ -580,7 +589,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return null;
       }
 
-      showPolygonProgressToast(t, toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
+      showPolygonProgressToast(toastLabels.savingChangesProgress, POLYGON_TOAST_IDS.savingChanges);
 
       try {
         const previousPolygonUuid = geometryPolygonUuid !== "" ? geometryPolygonUuid : undefined;
@@ -647,10 +656,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
   );
 
   const savePolygonData = useCallback(
-    async (options?: SavePolygonFlowOptions): Promise<SitePolygonLightDto | null> => {
-      if (isCreateMode) return saveNewPolygonFlow(options);
-      return saveExistingPolygonFlow(options);
-    },
+    (options?: SavePolygonFlowOptions): Promise<SitePolygonLightDto | null> =>
+      runWithPolygonActionLock(() => (isCreateMode ? saveNewPolygonFlow(options) : saveExistingPolygonFlow(options))),
     [isCreateMode, saveExistingPolygonFlow, saveNewPolygonFlow]
   );
 
@@ -722,7 +729,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       overlay.syncDrawerSelection({
         sitePolygonUuid,
         geometryPolygonUuid,
-        polygonStatus: polygon?.status ?? null,
         polygonName: polygon?.name ?? null
       });
     }
@@ -734,7 +740,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     openAccordionSection,
     plotsVisible,
     polygon?.name,
-    polygon?.status,
     sitePolygonUuid
   ]);
 
@@ -751,48 +756,56 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     }
   }, [openAccordionSection]);
 
-  const downloadMonitoringPlots = useCallback(async () => {
-    if (sitePolygonUuid === "" || !isAnrEligible) {
-      showStatusToast("error", t("ANR monitoring plots are not available for this polygon"));
-      return;
-    }
-
-    showPolygonProgressToast(t, toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
-
-    try {
-      const response = await loadAnrPlotGeometryGeoJson({ sitePolygonUuid });
-      const geojson = extractGeoJsonFromResponse(response.data);
-      if (geojson == null) {
-        throw new Error("Failed to extract ANR monitoring plots GeoJSON");
+  const downloadMonitoringPlots = useCallback(
+    async (format: AnrPlotDownloadFormat) => {
+      if (sitePolygonUuid === "" || !isAnrEligible) {
+        showStatusToast("error", t("ANR monitoring plots are not available for this polygon"));
+        return;
       }
-      const filename = formatFileName(`${polygon?.name ?? "polygon"}_anr_monitoring_plots`);
-      downloadGeoJsonFile(geojson, filename);
-      if (resolvedSiteUuid !== "" && geometryPolygonUuid !== "") {
-        trackPolygonDownloaded({
-          entityUuid: resolvedSiteUuid,
-          polygonType: "monitoring_plot",
-          polygonId: geometryPolygonUuid,
-          polygonCount: 1
-        });
+
+      showPolygonProgressToast(toastLabels.downloadingSamplePlotsProgress, POLYGON_TOAST_IDS.downloadingSamplePlots);
+
+      try {
+        if (format === "geojson") {
+          const response = await loadAnrPlotGeometryGeoJson({ sitePolygonUuid });
+          const geojson = extractGeoJsonFromResponse(response.data);
+          if (geojson == null) {
+            throw new Error("Failed to extract ANR monitoring plots GeoJSON");
+          }
+          downloadGeoJsonFile(geojson, formatFileName(`${polygon?.name ?? "polygon"}_anr_monitoring_plots`));
+        } else {
+          await downloadAnrPlotGeometryFile(sitePolygonUuid, format);
+        }
+        if (resolvedSiteUuid !== "" && geometryPolygonUuid !== "") {
+          trackPolygonDownloaded({
+            entityUuid: resolvedSiteUuid,
+            polygonType: "monitoring_plot",
+            fileFormat: format,
+            polygonId: geometryPolygonUuid,
+            polygonCount: 1
+          });
+        }
+        completePolygonProgressToast(
+          POLYGON_TOAST_IDS.downloadingSamplePlots,
+          toastLabels.downloadingSamplePlotsComplete
+        );
+      } catch (error) {
+        Log.error("Error downloading ANR monitoring plots:", error);
+        closePolygonProgressToast(POLYGON_TOAST_IDS.downloadingSamplePlots);
+        showPolygonErrorToast(t("Error Downloading ANR Monitoring Plots"));
       }
-      completePolygonProgressToast(
-        POLYGON_TOAST_IDS.downloadingSamplePlots,
-        toastLabels.downloadingSamplePlotsComplete
-      );
-    } catch (error) {
-      closePolygonProgressToast(POLYGON_TOAST_IDS.downloadingSamplePlots);
-      showPolygonErrorToast(t("Error Downloading ANR Monitoring Plots"));
-    }
-  }, [
-    geometryPolygonUuid,
-    isAnrEligible,
-    polygon?.name,
-    resolvedSiteUuid,
-    showStatusToast,
-    sitePolygonUuid,
-    t,
-    toastLabels
-  ]);
+    },
+    [
+      geometryPolygonUuid,
+      isAnrEligible,
+      polygon?.name,
+      resolvedSiteUuid,
+      showStatusToast,
+      sitePolygonUuid,
+      t,
+      toastLabels
+    ]
+  );
 
   const makeVersionActive = useCallback(
     async (version: SitePolygonLightDto) => {
@@ -861,7 +874,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    showPolygonProgressToast(t, getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
+    showPolygonProgressToast(getDownloadingPolygonsProgressLabel(t, 1), POLYGON_TOAST_IDS.downloading);
 
     try {
       await downloadPolygonGeoJson(geometryPolygonUuid, polygon?.name ?? "polygon");
@@ -869,6 +882,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         trackPolygonDownloaded({
           entityUuid: resolvedSiteUuid,
           polygonType: "standard",
+          fileFormat: "geojson",
           polygonId: geometryPolygonUuid,
           polygonCount: 1
         });
@@ -895,8 +909,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 
       const targetGeometryPolygonUuid = targetPolygon.polygonUuid ?? "";
 
-      onSubmittingChange?.(true, 1);
-
       try {
         await bulkUpdateSitePolygonStatus([targetPolygon.uuid], POLYGON_PENDING_APPROVAL as PolygonStatus, comment);
         if (resolvedSiteUuid !== "" && targetGeometryPolygonUuid !== "") {
@@ -922,8 +934,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
         showPolygonErrorToast(t("Error Submitting Polygon"));
         return false;
-      } finally {
-        onSubmittingChange?.(false);
       }
     },
     [
@@ -931,7 +941,6 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       invalidatePolygonMapTiles,
       onClose,
       onSaved,
-      onSubmittingChange,
       resolvedSiteUuid,
       setIsUserDrawingEnabled,
       setPolygonGeometryEdit,
@@ -949,11 +958,14 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         return;
       }
 
-      showPolygonProgressToast(t, getSubmittingProgressLabel(t, 1), POLYGON_TOAST_IDS.submitting);
+      showPolygonProgressToast(getSubmittingProgressLabel(t, 1), POLYGON_TOAST_IDS.submitting);
 
-      const submitted = await submitPolygonWithData(polygon, comment);
+      const submitted = await runWithPolygonActionLock(() => submitPolygonWithData(polygon, comment));
       if (submitted) {
         completePolygonProgressToast(POLYGON_TOAST_IDS.submitting, toastLabels.submittingComplete);
+        trackPolygonSubmitted({ polygonCount: 1 });
+      } else {
+        closePolygonProgressToast(POLYGON_TOAST_IDS.submitting);
       }
     },
     [polygon, showStatusToast, submitPolygonWithData, t, toastLabels.submittingComplete]
@@ -1009,37 +1021,36 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       return;
     }
 
-    onDeletingChange?.(true, 1);
-
+    const sitePolygonUuid = polygon.uuid;
+    showPolygonProgressToast(getDeletingProgressLabel(t, 1), POLYGON_TOAST_IDS.deleting);
     try {
-      await deleteSitePolygon(polygon.uuid);
-      pruneSitePolygonsCache();
-      if (geometryPolygonUuid !== "") {
-        prunePolygonValidationCache(geometryPolygonUuid);
-        ApiSlice.pruneCache("geojsonExports", [geometryPolygonUuid]);
-      }
-      closeMapPopups();
-      setIsUserDrawingEnabled(false);
-      setPolygonGeometryEdit(undefined);
-      invalidatePolygonMapTiles();
-      setShouldRefetchPolygonData(true);
-      onClose?.();
-      await waitForMapEditCleanup();
-      await onSaved?.();
+      await runWithPolygonActionLock(async () => {
+        await deleteSitePolygon(sitePolygonUuid);
+        pruneSitePolygonsCache();
+        if (geometryPolygonUuid !== "") {
+          prunePolygonValidationCache(geometryPolygonUuid);
+          ApiSlice.pruneCache("geojsonExports", [geometryPolygonUuid]);
+        }
+        closeMapPopups();
+        setIsUserDrawingEnabled(false);
+        setPolygonGeometryEdit(undefined);
+        invalidatePolygonMapTiles();
+        setShouldRefetchPolygonData(true);
+        onClose?.();
+        await waitForMapEditCleanup();
+        await onSaved?.();
+      });
       completePolygonProgressToast(POLYGON_TOAST_IDS.deleting, toastLabels.deletingComplete);
     } catch (error) {
       closePolygonProgressToast(POLYGON_TOAST_IDS.deleting);
       showPolygonErrorToast(t("Error Deleting Polygon"));
       throw error;
-    } finally {
-      onDeletingChange?.(false);
     }
   }, [
     closeMapPopups,
     geometryPolygonUuid,
     invalidatePolygonMapTiles,
     onClose,
-    onDeletingChange,
     onSaved,
     polygon?.uuid,
     setIsUserDrawingEnabled,
@@ -1199,36 +1210,41 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
             onOpenChange={handleAccordionOpenChange("monitoring-plots")}
             actions={
               <Flex gap={2}>
-                {hasAnrPlotGeometry ? (
-                  <>
-                    <Button
-                      leftIcon={<DownloadIcon />}
-                      onClick={() => void downloadMonitoringPlots()}
-                      size="small"
-                      variant="secondary"
-                      disabled={isAnrPlotsOperating}
-                    >
-                      {t("Download")}
-                    </Button>
-                    <Button
-                      leftIcon={<RefreshIcon />}
-                      onClick={() => onRequestAnrUploadModal?.("replace")}
-                      size="small"
-                      variant="secondary"
-                      disabled={isAnrPlotsOperating}
-                    >
-                      {t("Update")}
-                    </Button>
-                  </>
-                ) : (
+                {hasAnrPlotGeometry && (
+                  <MultiActionButton
+                    mainActionLabel={t("Download")}
+                    mainActionOnClick={noop}
+                    otherActions={[
+                      {
+                        label: t("Download as GeoJSON"),
+                        value: "geojson",
+                        onClick: () => void downloadMonitoringPlots("geojson")
+                      },
+                      {
+                        label: t("Download as KML"),
+                        value: "kml",
+                        onClick: () => void downloadMonitoringPlots("kml")
+                      },
+                      {
+                        label: t("Download as KMZ"),
+                        value: "kmz",
+                        onClick: () => void downloadMonitoringPlots("kmz")
+                      }
+                    ]}
+                    size="small"
+                    variant="secondary"
+                    disabled={isAnrPlotsOperating}
+                  />
+                )}
+                {hasAdminRole && (
                   <Button
-                    leftIcon={<UploadIcon />}
-                    onClick={() => onRequestAnrUploadModal?.("upload")}
+                    leftIcon={hasAnrPlotGeometry ? <RefreshIcon /> : <UploadIcon />}
+                    onClick={() => onRequestAnrUploadModal?.(hasAnrPlotGeometry ? "replace" : "upload")}
                     size="small"
                     variant="secondary"
                     disabled={isAnrPlotsOperating}
                   >
-                    {t("Upload")}
+                    {hasAnrPlotGeometry ? t("Update") : t("Upload")}
                   </Button>
                 )}
               </Flex>
@@ -1253,9 +1269,15 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                       "These monitoring plots mark the specific areas where tree counts are conducted to track natural regeneration over time."
                     )}
                   </Text>
-                  <Button variant="negative" disabled={isAnrPlotsOperating} onClick={() => onRequestAnrDeleteModal?.()}>
-                    {t("Delete Plots")}
-                  </Button>
+                  {hasAdminRole && (
+                    <Button
+                      variant="negative"
+                      disabled={isAnrPlotsOperating}
+                      onClick={() => onRequestAnrDeleteModal?.()}
+                    >
+                      {t("Delete Plots")}
+                    </Button>
+                  )}
                 </>
               ) : (
                 <Text textStyle="400-bold" color="neutral.900">
@@ -1325,12 +1347,18 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
             <FloatingActionToolbar
               className="bg-theme-neutral-200"
               items={[
-                { label: t("Delete"), onClick: onRequestDeleteModal, labelColor: "error.500" },
-                { label: t("Download"), onClick: () => void handleDownloadPolygon() },
+                {
+                  label: t("Delete"),
+                  onClick: onRequestDeleteModal,
+                  labelColor: "error.500",
+                  disabled: isActionLocked
+                },
+                { label: t("Download"), onClick: () => void handleDownloadPolygon(), disabled: isActionLocked },
                 isAdmin
                   ? {
                       label: t("Review"),
                       onClick: () => {},
+                      disabled: isActionLocked,
                       infoTooltip: !isPolygonApprovable ? approveTooltip : undefined,
                       otherActions: [
                         {
@@ -1348,7 +1376,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                     }
                   : {
                       label: t("Submit"),
-                      disabled: !isPolygonSubmittable,
+                      disabled: isActionLocked || !isPolygonSubmittable,
                       infoTooltip: !isPolygonSubmittable ? submitTooltip : undefined,
                       onClick: handleRequestSubmit
                     }

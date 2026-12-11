@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexNurseryConnection } from "@/connections/Entity";
 import type { ProjectNurseriesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useInfinitePages } from "@/hooks/useConnection";
@@ -29,7 +30,9 @@ export const useNurseryProjectRows = (
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
       status: statuses.length > 0 ? statuses : undefined,
-      updateRequestStatus: updates.length > 0 ? updates : undefined
+      updateRequestStatus: updates.length > 0 ? updates : undefined,
+      // While "Needs Action" is on, its update status only applies to the approved nurseries.
+      needsAction: isEntityNeedsActionSelection(statuses, updates) ? true : undefined
     }),
     [meta.uuid, search, statuses, updates]
   );

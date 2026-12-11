@@ -1,15 +1,15 @@
-import { FC, ReactNode } from "react";
+import { Flex, Text } from "@chakra-ui/react";
+import { FC, ReactNode, useCallback } from "react";
 
-import Button from "@/components/elements/Button/Button";
-import Text from "@/components/elements/Text/Text";
-
-import { ModalBase } from "../Modal/ModalsBases";
+import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 
 export interface AnnouncementModalProps {
+  open: boolean;
   title: string;
-  body: ReactNode;
-  bannerImage?: string;
+  lead: string;
+  paragraphs: ReactNode[];
   primaryCtaLabel: string;
+  primaryCtaHref: string;
   secondaryCtaLabel: string;
   dontShowAgainLabel: string;
   onSkip: () => void;
@@ -18,48 +18,69 @@ export interface AnnouncementModalProps {
 }
 
 const AnnouncementModal: FC<AnnouncementModalProps> = ({
+  open,
   title,
-  body,
-  bannerImage,
+  lead,
+  paragraphs,
   primaryCtaLabel,
+  primaryCtaHref,
   secondaryCtaLabel,
   dontShowAgainLabel,
   onSkip,
   onPrimaryAction,
   onDontShowAgain
-}) => (
-  <ModalBase className="pb-10">
-    {bannerImage != null ? (
-      <img
-        src={bannerImage}
-        alt=""
-        role="presentation"
-        className="h-screen max-h-[280px] min-h-[180px] rounded-lg object-cover"
-      />
-    ) : null}
-    <Text
-      variant="text-bold-headline-1000"
-      className={`${bannerImage != null ? "mt-10" : ""} mb-4 text-center uppercase`}
-    >
-      {title}
-    </Text>
-    {typeof body === "string" ? (
-      <Text variant="text-light-body-300" className="text-center" containHtml>
-        {body}
-      </Text>
-    ) : (
-      <Text variant="text-light-body-300">{body}</Text>
-    )}
-    <div className="mt-10 flex justify-center gap-8">
-      <Button variant="secondary" onClick={onSkip}>
-        {secondaryCtaLabel}
-      </Button>
-      <Button onClick={onPrimaryAction}>{primaryCtaLabel}</Button>
-    </div>
-    <Button variant="text" className="mt-[105px] underline screen-height-sm:mt-8" onClick={onDontShowAgain}>
-      {dontShowAgainLabel}
-    </Button>
-  </ModalBase>
-);
+}) => {
+  const handleOpenChange = useCallback(
+    (isOpen: boolean) => {
+      if (!isOpen) onSkip();
+    },
+    [onSkip]
+  );
+
+  const handlePrimaryAction = useCallback(() => {
+    window.open(primaryCtaHref, "_blank", "noopener,noreferrer");
+    onPrimaryAction();
+  }, [primaryCtaHref, onPrimaryAction]);
+
+  return (
+    <ModalConfirmation
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={title}
+      size="large"
+      contentLayout="custom"
+      content={
+        <Flex direction="column" gap={4} px={3} py={1}>
+          <Text textStyle="600" color="primary.700">
+            {lead}
+          </Text>
+          {paragraphs.map((paragraph, index) => (
+            // Static, never-reordered list: the index is a stable key here.
+            <Text key={index} textStyle="400" color="neutral.900">
+              {paragraph}
+            </Text>
+          ))}
+        </Flex>
+      }
+      buttonsSecondary={[
+        {
+          id: "dont-show-again",
+          variant: "borderless",
+          className: "flex-1",
+          children: dontShowAgainLabel,
+          onClick: onDontShowAgain
+        },
+        { id: "skip", variant: "secondary", className: "flex-1", children: secondaryCtaLabel, onClick: onSkip },
+        {
+          id: "explore",
+          variant: "primary",
+          className: "flex-1",
+          children: primaryCtaLabel,
+          onClick: handlePrimaryAction
+        }
+      ]}
+    />
+  );
+};
 
 export default AnnouncementModal;

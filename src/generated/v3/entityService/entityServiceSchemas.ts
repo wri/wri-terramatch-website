@@ -791,6 +791,21 @@ export type MediaBulkErrorDto = {
 
 export type Object = {};
 
+export type ProfileImagePositionDto = {
+  /**
+   * Horizontal offset
+   */
+  x?: number;
+  /**
+   * Vertical offset
+   */
+  y?: number;
+  /**
+   * Unit of x / y. Absent means legacy px on a 300px crop box.
+   */
+  unit?: "ratio";
+};
+
 export type MediaRequestBulkAttributes = {
   /**
    * The URL of the media
@@ -819,7 +834,7 @@ export type MediaRequestBulkAttributes = {
   /**
    * The profile image position
    */
-  profileImagePosition: Record<string, any> | null;
+  profileImagePosition?: ProfileImagePositionDto;
 };
 
 export type MediaRequestBulkData = {
@@ -861,7 +876,7 @@ export type MediaRequestAttributes = {
   /**
    * The profile image position
    */
-  profileImagePosition: Record<string, any> | null;
+  profileImagePosition?: ProfileImagePositionDto;
 };
 
 export type MediaRequestData = {
@@ -905,7 +920,7 @@ export type MediaUpdateAttributes = {
   /**
    * The profile image position
    */
-  profileImagePosition: Record<string, any> | null;
+  profileImagePosition?: ProfileImagePositionDto;
 };
 
 export type MediaData = {
@@ -1314,6 +1329,14 @@ export type ReportCountsDto = {
    * The distinct due month / year of reports matching the requested filters, newest first. The due date filters (dueDateFrom, dueDateTo, dueMonth, dueYear) are not applied to this list.
    */
   reportingPeriods: ReportingPeriodDto[];
+  /**
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one report, regardless of the requested statuses. Approved stands for approved reports with an information required change request. Null without needsAction.
+   */
+  needsActionStatuses: ("due" | "draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved report has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type EntityCountsDto = {
@@ -1321,6 +1344,14 @@ export type EntityCountsDto = {
    * The total number of entities matching the requested filters
    */
   total: number;
+  /**
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one entity, regardless of the requested statuses. Approved stands for approved entities with an information required change request. Null without needsAction.
+   */
+  needsActionStatuses: ("draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved entity has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type ProjectLightDto = {
@@ -1757,6 +1788,83 @@ export type ProjectSitesMetaDto = {
    * Sum of the natural regeneration (ANR) goals entered per site, across all approved sites in the project
    */
   aNatRegenerationGoalTotal: number;
+};
+
+export type ProjectMetaDto = {
+  uuid: string;
+  name: string | null;
+  organisationName: string | null;
+  frameworkKey: string | null;
+  status: "draft" | "pending-approval" | "approved" | "information-required";
+  /**
+   * The planting status on the latest approved project report that has one
+   */
+  plantingStatus:
+    | "no-restoration-expected"
+    | "not-started"
+    | "in-progress"
+    | "replacement-planting"
+    | "completed"
+    | null;
+  /**
+   * Level 0 country codes
+   */
+  level0Project: string[] | null;
+  /**
+   * Number of sites in any status
+   */
+  totalSites: number;
+  /**
+   * Number of nurseries in any status
+   */
+  totalNurseries: number;
+  /**
+   * Number of project reports in any status
+   */
+  totalProjectReports: number;
+  /**
+   * Trees planted on the approved reports of the approved sites
+   */
+  treesPlantedCount: number;
+  /**
+   * Seeds planted on the approved reports of the approved sites
+   */
+  seedsPlantedCount: number;
+  /**
+   * Trees regenerating on the approved reports of the approved sites
+   */
+  regeneratedTreesCount: number;
+  treesGrownGoal: number;
+  /**
+   * Hectares within the approved polygons of the approved sites
+   */
+  totalHectaresRestoredSum: number;
+  totalHectaresRestoredGoal: number;
+  /**
+   * Workdays on the approved project and site reports
+   */
+  combinedWorkdayCount: number;
+  /**
+   * Jobs on the approved project reports
+   */
+  totalJobsCreated: number;
+  jobsCreatedGoal: number | null;
+};
+
+export type ProjectMetaFilterOptionsDto = {
+  /**
+   * Framework keys of the projects, sorted
+   */
+  frameworkKeys: string[];
+  /**
+   * Level 0 country codes of the projects, sorted
+   */
+  countries: string[];
+};
+
+export type EntitySearchResultDto = {
+  uuid: string;
+  name: string | null;
 };
 
 export type FileDownloadDto = {

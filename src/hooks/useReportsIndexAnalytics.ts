@@ -1,19 +1,18 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
+import type { SortColumn } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 import { ReportEntityType } from "@/utils/analytics/reportAnalytics";
 import {
   IndexBulkActionType,
   IndexDateDimension,
-  IndexFilterField,
+  IndexFilterValues,
   IndexPeriodStatus,
   IndexRowActionType,
   IndexSearchScope,
-  IndexSortField,
-  resolveIndexMixedEligibility,
   trackAddDisturbanceReportClicked,
   trackAttentionCountDisplayed,
   trackIndexBulkActionSubmitted,
-  trackIndexFilterApplied,
+  trackIndexFiltersChanged,
   trackIndexRowActionClicked,
   trackIndexSearchUsed,
   trackIndexSelectionChanged,
@@ -22,43 +21,57 @@ import {
   trackReportsIndexReportOpened
 } from "@/utils/analytics/reportsIndexAnalytics";
 
+// The search box reports every keystroke, so a search only counts once the user stops typing.
+const SEARCH_TRACKING_DELAY_MS = 1000;
+
 export const useReportsIndexAnalytics = () => {
-  const trackFilterApplied = useCallback(
+  const trackFiltersChanged = useCallback(
     (params: {
-      filterField: IndexFilterField;
-      filterValue: string;
-      isDefaultFilter: boolean;
-      dateDimension?: IndexDateDimension;
+      previous: IndexFilterValues;
+      next: IndexFilterValues;
+      dateDimension: IndexDateDimension;
+      clearedAll: boolean;
     }) => {
-      trackIndexFilterApplied(params);
+      trackIndexFiltersChanged(params);
     },
     []
   );
 
-  const trackSortApplied = useCallback((sortField: IndexSortField) => {
-    trackIndexSortApplied({ sortField });
+  const trackSortApplied = useCallback(({ key, order }: SortColumn) => {
+    // An empty order means the sort was removed, which is not a sort choice.
+    if (order === "") return;
+    trackIndexSortApplied({ columnKey: key, direction: order === "desc" ? "desc" : "asc" });
   }, []);
 
-  const trackSearchUsed = useCallback((searchScope: IndexSearchScope) => {
-    trackIndexSearchUsed({ searchScope });
+  const searchTimeoutRef = useRef<number | undefined>(undefined);
+  const lastTrackedSearchRef = useRef("");
+  useEffect(() => () => window.clearTimeout(searchTimeoutRef.current), []);
+
+  const trackSearchQueryChanged = useCallback((query: string, searchScope: IndexSearchScope) => {
+    window.clearTimeout(searchTimeoutRef.current);
+    const trimmedQuery = query.trim();
+    if (trimmedQuery === "") {
+      lastTrackedSearchRef.current = "";
+      return;
+    }
+    if (trimmedQuery === lastTrackedSearchRef.current) return;
+
+    searchTimeoutRef.current = window.setTimeout(() => {
+      lastTrackedSearchRef.current = trimmedQuery;
+      trackIndexSearchUsed({ searchScope });
+    }, SEARCH_TRACKING_DELAY_MS);
   }, []);
 
   const trackRowActionClicked = useCallback(
-    (params: { actionType: IndexRowActionType; entityType: ReportEntityType; status: string }) => {
+    (params: { actionType: IndexRowActionType; entityType: ReportEntityType; entityId: string; status: string }) => {
       trackIndexRowActionClicked(params);
     },
     []
   );
 
-  const trackSelectionChanged = useCallback(
-    (params: { selectionCount: number; selectedStatuses: string[]; eligibleStatuses: readonly string[] }) => {
-      trackIndexSelectionChanged({
-        selectionCount: params.selectionCount,
-        hasMixedEligibility: resolveIndexMixedEligibility(params.selectedStatuses, params.eligibleStatuses)
-      });
-    },
-    []
-  );
+  const trackSelectionChanged = useCallback((params: { selectionCount: number; eligibleCount: number }) => {
+    trackIndexSelectionChanged(params);
+  }, []);
 
   const trackBulkActionSubmitted = useCallback(
     (params: { actionType: IndexBulkActionType; selectedCount: number; eligibleCount: number }) => {
@@ -85,27 +98,26 @@ export const useReportsIndexAnalytics = () => {
 
   return useMemo(
     () => ({
-      trackFilterApplied,
+      trackFiltersChanged,
       trackSortApplied,
-      trackSearchUsed,
+      trackSearchQueryChanged,
       trackRowActionClicked,
       trackSelectionChanged,
       trackBulkActionSubmitted,
       trackReportOpened,
       trackAccordionExpanded,
       trackAttentionDisplayed,
-      trackDisturbanceReportClicked,
-      resolveIndexMixedEligibility
+      trackDisturbanceReportClicked
     }),
     [
       trackAccordionExpanded,
       trackAttentionDisplayed,
       trackBulkActionSubmitted,
       trackDisturbanceReportClicked,
-      trackFilterApplied,
+      trackFiltersChanged,
       trackReportOpened,
       trackRowActionClicked,
-      trackSearchUsed,
+      trackSearchQueryChanged,
       trackSelectionChanged,
       trackSortApplied
     ]

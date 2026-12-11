@@ -33,7 +33,7 @@ const KeyIndicatorsInsightsTab: FC<KeyIndicatorsInsightsProps> = ({ project }) =
   // Fundo Flora reports regenerating trees and nursery seedlings by species.
   const isFundoFlora = project.frameworkKey === Framework.FUNDO_FLORA;
   const treesRegeneratedProgress = isFundoFlora ? project.treesRegeneratingSpeciesCount : treesFromReportsAnr;
-  const seedlingsGrownProgress = isFundoFlora ? project.treesSeedlingsGrownCount : project.seedsPlantedCount ?? 0;
+  const seedlingsGrownProgress = project.treesSeedlingsGrownCount;
   const treesGrownGoal = isFundoFlora ? project.treesPlantedGoal : project.treesGrownGoal ?? 0;
   const seedlingsGrownGoal = isFundoFlora ? project.treesSeedlingsGoal : project.seedsGrownGoal ?? 0;
   const jobsCreatedGoal = isFundoFlora ? project.fullTimeJobsGoal : project.jobsCreatedGoal ?? 0;
@@ -56,6 +56,8 @@ const KeyIndicatorsInsightsTab: FC<KeyIndicatorsInsightsProps> = ({ project }) =
     "estimatedTreesRestored" in keyIndicatorsTooltipContentItem
       ? keyIndicatorsTooltipContentItem.estimatedTreesRestored
       : null;
+
+  console.log(seedlingsGrownGoal);
 
   return (
     <MetricCardsRow>
@@ -98,7 +100,7 @@ const KeyIndicatorsInsightsTab: FC<KeyIndicatorsInsightsProps> = ({ project }) =
           title={t(`${keyIndicatorsTooltipContentItem?.saplingsRestored.title}`)}
           progress={seedlingsGrownProgress}
           goal={seedlingsGrownGoal}
-          variant="donutChart"
+          variant={seedlingsGrownGoal > 0 ? "donutChart" : "large"}
           icon={<SeedlingsIcon />}
           color="secondary.600"
           type="saplingsRestored"

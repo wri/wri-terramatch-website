@@ -13,7 +13,7 @@ import { FormFieldsProvider, useFieldsProvider } from "@/context/wizardForm.prov
 import { FormQuestionOptionDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { SELECT_FILTER_QUESTION } from "@/helpers/customForms";
 import { Option, UploadedFile } from "@/types/common";
-import { toArray } from "@/utils/array";
+import { isNotNull, toArray } from "@/utils/array";
 import { CSVGenerator } from "@/utils/CsvGeneratorClass";
 
 export const getSchema = (
@@ -182,10 +182,10 @@ export const getFormattedAnswer = (
   const answer = getAnswer(field, values, fieldsProvider);
 
   if (field.inputType === "file") {
-    return toArray(answer as UploadedFile | UploadedFile[])
-      .filter(file => !!file)
-      ?.map(file => `<a href="${file.url}" target="_blank">${file.fileName}</a>`)
-      .join(", ");
+    const filtered = toArray(answer as UploadedFile | UploadedFile[]).filter(isNotNull);
+    return filtered.length === 0
+      ? undefined
+      : filtered.map(file => `<a href="${file.url}" target="_blank">${file.fileName}</a>`).join(", ");
   } else if (Array.isArray(answer)) {
     return answer.length > 0 ? answer.join(", ") : undefined;
   } else if (typeof answer === "boolean") {

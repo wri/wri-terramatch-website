@@ -47,7 +47,6 @@ const refreshTouchedNurseries = (nurseryUuids: string[]) => {
 export const downloadNurseries = async (nurseries: NurseryIndexRow[], t: ReturnType<typeof useT>) => {
   try {
     showEntityProgressToast(
-      t,
       nurseries.length === 1 ? t("Downloading nursery") : t("Downloading nurseries"),
       ENTITY_TOAST_IDS.downloading
     );

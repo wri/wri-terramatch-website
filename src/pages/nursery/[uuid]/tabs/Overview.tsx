@@ -6,11 +6,10 @@ import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import AboutPageItem from "@/components/extensive/PageElements/AboutPageItem/AboutPageItem";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { NurseryFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import MetricCard from "@/redesignComponents/dataDisplay/Metrics/MetricCard";
 import { SeedlingsIcon } from "@/redesignComponents/foundations/Icons";
 import ChevronRightIcon from "@/redesignComponents/foundations/Icons/Function/ChevronRightIcon";
@@ -72,13 +71,7 @@ const NurseryOverviewTab = ({ nursery }: NurseryOverviewTabProps) => {
           flexProps={{ maxWidth: "37%", overflow: "hidden" }}
           className="!w-full !max-w-full sm:!w-[37%] sm:!max-w-[37%]"
           title={t("Nursery Set Up")}
-          tag={
-            nursery.updateRequestStatus === PENDING_APPROVAL ? (
-              <TagSubmission state="pending-approval" />
-            ) : (
-              <StatusTag status={nursery?.status} />
-            )
-          }
+          tag={<StatusTag status={getOverviewStatus(nursery.status, nursery.updateRequestStatus)} />}
           buttonProps={{
             variant: "primary",
             size: "small",

@@ -50,7 +50,6 @@ const refreshTouchedSites = (siteUuids: string[]) => {
 export const downloadSites = async (sites: SiteIndexSite[], t: ReturnType<typeof useT>) => {
   try {
     showEntityProgressToast(
-      t,
       sites.length === 1 ? t("Downloading site profile") : t("Downloading site profiles"),
       ENTITY_TOAST_IDS.downloading
     );

@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
+import EntityIndexAnalyticsProvider from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import IndexLoadingRow from "@/components/extensive/EntityIndex/IndexLoadingRow";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useIndexViewState } from "@/hooks/useIndexViewState";
@@ -9,6 +10,7 @@ import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { PAGE_CONTEXT_SITES_INDEX } from "@/utils/analytics/pageContext";
 
 import { ALL_PROJECTS_VIEW, getSiteCreateUrl } from "./components/siteIndex.utils";
 import SiteIndexBulkBar from "./components/SiteIndexBulkBar";
@@ -38,7 +40,7 @@ const SiteIndexPageContent: FC = () => {
   const hasAppliedFilters = statusFilters.length > 0 || updateFilters.length > 0;
   const hasActiveFilters = hasActiveSearch || hasAppliedFilters;
   const filtering = searchQuery.trim() !== debouncedSearch;
-  const { loading, error, metas, projects, siteTotal, hasMore, loadingMore, loadMore } = useSiteIndexData({
+  const { loading, error, metas, projects, siteTotal, needsAction, hasMore, loadingMore, loadMore } = useSiteIndexData({
     search: debouncedSearch,
     statusFilters,
     updateFilters,
@@ -93,6 +95,7 @@ const SiteIndexPageContent: FC = () => {
         viewProjects={projects}
         statusFilters={statusFilters}
         updateFilters={updateFilters}
+        needsAction={needsAction}
         filtering={filtering}
         onApplyFilters={handleApplyFilters}
         onViewChange={handleViewChange}
@@ -146,9 +149,11 @@ const SiteIndexPageContent: FC = () => {
 };
 
 const SiteIndexPage: FC = () => (
-  <SiteIndexSelectionProvider>
-    <SiteIndexPageContent />
-  </SiteIndexSelectionProvider>
+  <EntityIndexAnalyticsProvider pageContext={PAGE_CONTEXT_SITES_INDEX}>
+    <SiteIndexSelectionProvider>
+      <SiteIndexPageContent />
+    </SiteIndexSelectionProvider>
+  </EntityIndexAnalyticsProvider>
 );
 
 export default SiteIndexPage;

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexSiteConnection, useFullProject } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import type { ProjectSitesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -28,7 +29,9 @@ export const useSiteProjectRows = (meta: ProjectSitesMetaDto, filters: SiteProje
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
       status: statusFilters.length > 0 ? statusFilters : undefined,
-      updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses
+      updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
+      // While "Needs Action" is on, its update status only applies to the approved sites.
+      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined
     }),
     [meta.uuid, search, statusFilters, updateRequestStatuses]
   );

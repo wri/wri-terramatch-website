@@ -8,6 +8,7 @@ import EntityUpdateStatus from "@/components/extensive/EntityIndex/EntityUpdateS
 import { stopInteractiveClick, stopRowClick } from "@/components/extensive/EntityIndex/stopRowClick";
 import { useDate } from "@/hooks/useDate";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ActionStatusTag from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag";
 import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
@@ -44,6 +45,7 @@ const ReportsIndexTable: FC<{
   const isMobile = useIsMobile();
   const { selectedRows, isReportSelected, handleRowSelected, handleAllItemsSelected } =
     useReportTableSelection(reports);
+  const { trackSortApplied, trackRowActionClicked } = useReportsIndexAnalytics();
 
   const typeLabels = useMemo(
     () => ({
@@ -58,7 +60,8 @@ const ReportsIndexTable: FC<{
     () => [
       {
         key: "name",
-        label: t("Report Name")
+        label: t("Report Name"),
+        fluid: true
       },
       {
         key: "type",
@@ -159,7 +162,17 @@ const ReportsIndexTable: FC<{
           </ChakraTableCell>
           <ChakraTableCell {...context?.getCellProps("actions")} onClick={stopInteractiveClick}>
             {isMobile ? (
-              <DownloadActionCell onDownload={() => downloadReports([report], t)} />
+              <DownloadActionCell
+                onDownload={() => {
+                  trackRowActionClicked({
+                    actionType: "download",
+                    entityType: report.type,
+                    entityId: report.id,
+                    status: report.status
+                  });
+                  return downloadReports([report], t);
+                }}
+              />
             ) : (
               <ReportsIndexEditButton report={report} indexHref={indexHref} />
             )}
@@ -167,7 +180,17 @@ const ReportsIndexTable: FC<{
         </TableRow>
       );
     },
-    [format, handleRowSelected, indexHref, isMobile, isReportSelected, profileOrigin, t, typeLabels]
+    [
+      format,
+      handleRowSelected,
+      indexHref,
+      isMobile,
+      isReportSelected,
+      profileOrigin,
+      t,
+      trackRowActionClicked,
+      typeLabels
+    ]
   );
 
   if (reports.length === 0) {
@@ -189,6 +212,7 @@ const ReportsIndexTable: FC<{
         selectedRows={selectedRows}
         onRowSelected={handleRowSelected}
         onAllItemsSelected={handleAllItemsSelected}
+        onSortChange={trackSortApplied}
         renderRow={renderRow}
         pageSize={10}
         paginationVariant={isMobile ? "compact" : "default"}

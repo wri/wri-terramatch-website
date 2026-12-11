@@ -67,8 +67,8 @@ export const trackOnboardingCardAnalyticsEvent = (
     card_type: context.cardType,
     entity_type: context.entityType,
     entity_id: context.entityId,
-    ...(link_label != null && link_label !== "" ? { link_label } : {}),
-    ...(link_url != null && link_url !== "" ? { link_url } : {})
+    link_label,
+    link_url
   });
 };
 

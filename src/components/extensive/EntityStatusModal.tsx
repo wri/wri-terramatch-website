@@ -71,7 +71,7 @@ const EntityStatusModal: FC<EntityStatusModalProps> = ({
           ? [
               {
                 id: "provide-feedback",
-                children: t("Provide Feedback"),
+                children: t("Update Report"),
                 className: "!w-full",
                 variant: "primary",
                 onClick: handleProvideFeedback
