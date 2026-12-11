@@ -784,8 +784,9 @@ export type CreateSitePolygonsGeoJsonExportVariables = {
 };
 
 /**
- * Provide exactly one of projectUuids, siteUuids or polygonUuids and an optional format (geojson by
- *     default, or csv). The file is written to S3 in the background; the completed delayed job payload holds a
+ * Provide either polygonUuids, or projectUuids and / or siteUuids (siteUuids narrow projectUuids to
+ *     some of their sites, and the file is still named after the project), and an optional format (geojson by default,
+ *     or csv). The file is written to S3 in the background; the completed delayed job payload holds a
  *     fileDownloads resource with a signed URL.
  */
 export const createSitePolygonsGeoJsonExport = new V3ApiEndpoint<
@@ -1445,14 +1446,18 @@ export type UpdateSitePolygonStatusError = Fetcher.ErrorWrapper<
 >;
 
 export type UpdateSitePolygonStatusVariables = {
-  body: Schemas.SitePolygonStatusBulkUpdateBodyDto;
+  body?: Schemas.SitePolygonStatusBulkUpdateBodyDto;
   pathParams: UpdateSitePolygonStatusPathParams;
 };
 
 /**
- * Update the status of the list of site polygons.
+ * Update the status of the site polygons in data, or of every polygon matching selection.
  *
- *     Up to 50 polygons are updated in the request. Larger selections return a delayed job.
+ *     With data, every polygon must be eligible for the status, or the request fails. Up to 50
+ *     polygons are updated in the request; larger lists return a delayed job.
+ *
+ *     With selection, polygons that are not eligible for the status are skipped, and the request always returns a
+ *     delayed job that reports the updated and skipped counts.
  */
 export const updateSitePolygonStatus = new V3ApiEndpoint<
   | {
@@ -2285,19 +2290,34 @@ export type GetPolygonValidationPathParams = {
   polygonUuid: string;
 };
 
-export type GetPolygonValidationError = Fetcher.ErrorWrapper<{
-  status: 404;
-  payload: {
-    /**
-     * @example 404
-     */
-    statusCode: number;
-    /**
-     * @example Not Found
-     */
-    message: string;
-  };
-}>;
+export type GetPolygonValidationError = Fetcher.ErrorWrapper<
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 404;
+      payload: {
+        /**
+         * @example 404
+         */
+        statusCode: number;
+        /**
+         * @example Not Found
+         */
+        message: string;
+      };
+    }
+>;
 
 export type GetPolygonValidationResponse = {
   meta?: {
@@ -2370,6 +2390,19 @@ export type GetSiteValidationError = Fetcher.ErrorWrapper<
       };
     }
   | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+  | {
       status: 404;
       payload: {
         /**
@@ -2416,24 +2449,56 @@ export const getSiteValidation = new V3ApiEndpoint<
   {}
 >("/validations/v3/sites/{siteUuid}", "GET");
 
-export type CreatePolygonValidationsError = Fetcher.ErrorWrapper<{
-  status: 400;
-  payload: {
-    /**
-     * @example 400
-     */
-    statusCode: number;
-    /**
-     * @example Bad Request
-     */
-    message: string;
-  };
-}>;
+export type CreatePolygonValidationsError = Fetcher.ErrorWrapper<
+  | {
+      status: 400;
+      payload: {
+        /**
+         * @example 400
+         */
+        statusCode: number;
+        /**
+         * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 404;
+      payload: {
+        /**
+         * @example 404
+         */
+        statusCode: number;
+        /**
+         * @example Not Found
+         */
+        message: string;
+      };
+    }
+>;
 
 export type CreatePolygonValidationsVariables = {
   body: Schemas.ValidationRequestBody;
 };
 
+/**
+ * Provide exactly one of polygonUuids or selection. selection validates every polygon matching its
+ *     filters, minus excludeUuids. The user must be allowed to update every site polygon that is validated.
+ */
 export const createPolygonValidations = new V3ApiEndpoint<
   | {
       meta?: {
@@ -2492,6 +2557,19 @@ export type CreateSiteValidationError = Fetcher.ErrorWrapper<
         statusCode: number;
         /**
          * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
          */
         message: string;
       };
@@ -2560,19 +2638,34 @@ export const createSiteValidation = new V3ApiEndpoint<
   {}
 >("/validations/v3/sites/{siteUuid}/validation", "POST");
 
-export type ValidateGeometriesError = Fetcher.ErrorWrapper<{
-  status: 400;
-  payload: {
-    /**
-     * @example 400
-     */
-    statusCode: number;
-    /**
-     * @example Bad Request
-     */
-    message: string;
-  };
-}>;
+export type ValidateGeometriesError = Fetcher.ErrorWrapper<
+  | {
+      status: 400;
+      payload: {
+        /**
+         * @example 400
+         */
+        statusCode: number;
+        /**
+         * @example Bad Request
+         */
+        message: string;
+      };
+    }
+  | {
+      status: 401;
+      payload: {
+        /**
+         * @example 401
+         */
+        statusCode: number;
+        /**
+         * @example Unauthorized
+         */
+        message: string;
+      };
+    }
+>;
 
 export type ValidateGeometriesResponse = {
   meta?: {
@@ -3605,7 +3698,7 @@ export type UpsertAnrPlotGeometryVariables = {
  *       atomically. Supported formats: GeoJSON (.geojson), KML (.kml), Shapefile (.zip).
  *       Feature properties must use camelCase only: plotId, areaM2, and optionally select
  *       (snake_case or other keys are rejected).
- *       Admin only (polygons-manage permission required).
+ *       Admin only.
  */
 export const upsertAnrPlotGeometry = new V3ApiEndpoint<
   UpsertAnrPlotGeometryResponse,

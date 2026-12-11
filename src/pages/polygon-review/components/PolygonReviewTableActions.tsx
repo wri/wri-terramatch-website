@@ -1,14 +1,18 @@
-import { Flex, Text } from "@chakra-ui/react";
+import { Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, PropsWithChildren, useCallback, useMemo } from "react";
 
 import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
+import type { GeoJsonExportAttributes } from "@/generated/v3/researchService/researchServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import MultiActionButton from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
 import Tooltip from "@/redesignComponents/actions/Tooltip/Tooltip";
 import { DownloadIcon, PlusIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
 
-import { usePolygonGeoJsonExport } from "../hooks/usePolygonGeoJsonExport";
+import { buildPolygonDownloadMenuOptions } from "../../site/[uuid]/components/polygonDownloadMenuOptions";
+import type { PolygonDownloadFormat } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
+import { toPolygonExportFilter } from "../../site/[uuid]/utils/polygonExportFilters";
+import { usePolygonExport } from "../hooks/usePolygonExport";
 
 type LockedActionTooltipProps = {
   message?: string;
@@ -27,44 +31,25 @@ const LockedActionTooltip: FC<PropsWithChildren<LockedActionTooltipProps>> = ({ 
   );
 };
 
-type DownloadOptionLabelProps = {
-  title: string;
-  caption: string;
-};
-
-const DownloadOptionLabel: FC<DownloadOptionLabelProps> = ({ title, caption }) => (
-  <Flex direction="column" align="flex-start" className="max-w-[12rem]">
-    <Text as="span" textStyle="300" color="neutral.900" className="whitespace-normal text-left">
-      {title}
-    </Text>
-    <Text as="span" textStyle="200" color="neutral.600" className="w-full truncate text-left">
-      {caption}
-    </Text>
-  </Flex>
-);
-
-export type PolygonReviewSiteOption = {
-  value: string;
-  label: string;
-};
-
 type PolygonReviewTableActionsProps = {
   projectUuid?: string;
   projectPolygonCount?: number;
-  sitePolygonCount?: number;
-  sites: PolygonReviewSiteOption[];
+  currentViewPolygonCount?: number;
+  siteUuids: string[];
+  filter: Partial<GeoJsonExportAttributes>;
   isSingleSiteSelected: boolean;
   isDeletedAuditView: boolean;
   onDrawPolygon: () => void;
   onUpload: () => void;
 };
 
-/** Download All (project / site GeoJSON exports), Upload Monitoring Plots and Add (draw / upload polygons). */
+/** Download All (current view / whole project, as CSV or GeoJSON), Upload Monitoring Plots and Add (draw / upload polygons). */
 const PolygonReviewTableActions: FC<PolygonReviewTableActionsProps> = ({
   projectUuid,
   projectPolygonCount,
-  sitePolygonCount,
-  sites,
+  currentViewPolygonCount,
+  siteUuids,
+  filter,
   isSingleSiteSelected,
   isDeletedAuditView,
   onDrawPolygon,
@@ -78,49 +63,50 @@ const PolygonReviewTableActions: FC<PolygonReviewTableActionsProps> = ({
   const isTableLocked = usePolygonTableLockLabel() != null;
   const isAddDisabled = addLockedMessage != null || isTableLocked;
 
-  const siteUuids = useMemo(() => sites.map(({ value }) => value), [sites]);
-  const hasSiteFilter = isProjectSelected && siteUuids.length > 0;
-
-  const { startExport, isExporting } = usePolygonGeoJsonExport(projectUuid);
-  const exportProject = useCallback(() => {
-    if (projectUuid != null) void startExport({ projectUuids: [projectUuid] }, projectPolygonCount);
-  }, [projectPolygonCount, projectUuid, startExport]);
-  const exportSites = useCallback(
-    () => void startExport({ siteUuids }, sitePolygonCount),
-    [sitePolygonCount, siteUuids, startExport]
+  const { startExport, isExporting } = usePolygonExport(projectUuid);
+  const exportWholeProject = useCallback(
+    (format: PolygonDownloadFormat) => {
+      if (projectUuid != null) void startExport(format, { projectUuids: [projectUuid] }, projectPolygonCount);
+    },
+    [projectPolygonCount, projectUuid, startExport]
   );
+  const exportCurrentView = useCallback(
+    (format: PolygonDownloadFormat) => {
+      if (projectUuid == null) return;
+      // A site filter narrows the project to those sites; the file is still named after the project.
+      const sites = siteUuids.length > 0 ? { siteUuids } : undefined;
+      void startExport(
+        format,
+        { projectUuids: [projectUuid], ...sites, ...toPolygonExportFilter(filter) },
+        currentViewPolygonCount
+      );
+    },
+    [currentViewPolygonCount, filter, projectUuid, siteUuids, startExport]
+  );
+  const exportWholeProjectGeoJson = useCallback(() => exportWholeProject("geojson"), [exportWholeProject]);
 
   const downloadActions = useMemo(() => {
-    const polygonCountCaption = (count: number | undefined) =>
-      count === 1 ? t("1 polygon") : t("{count} polygons", { count: count?.toLocaleString() ?? "-" });
-    const projectAction = {
-      label: (
-        <DownloadOptionLabel
-          title={t("Project polygons (GeoJSON)")}
-          caption={polygonCountCaption(projectPolygonCount)}
-        />
-      ),
-      onClick: exportProject,
-      value: "project-polygons"
-    };
-    if (!hasSiteFilter) return [projectAction];
-
-    const formattedSiteCount = sitePolygonCount?.toLocaleString() ?? "-";
-    const siteCaption =
-      sites.length === 1
-        ? sitePolygonCount === 1
-          ? t("{site} · 1 polygon", { site: sites[0].label })
-          : t("{site} · {count} polygons", { site: sites[0].label, count: formattedSiteCount })
-        : t("{siteCount} sites · {count} polygons", { siteCount: sites.length, count: formattedSiteCount });
-    return [
-      projectAction,
+    const formatCount = (count: number | undefined) => count?.toLocaleString() ?? "-";
+    return buildPolygonDownloadMenuOptions(t, [
       {
-        label: <DownloadOptionLabel title={t("Site polygons (GeoJSON)")} caption={siteCaption} />,
-        onClick: exportSites,
-        value: "site-polygons"
+        value: "current",
+        title:
+          currentViewPolygonCount === 1
+            ? t("Current view · 1 polygon")
+            : t("Current view · {count} polygons", { count: formatCount(currentViewPolygonCount) }),
+        onDownload: exportCurrentView,
+        disabled: currentViewPolygonCount === 0
+      },
+      {
+        value: "whole",
+        title:
+          projectPolygonCount === 1
+            ? t("Whole project · 1 polygon")
+            : t("Whole project · {count} polygons", { count: formatCount(projectPolygonCount) }),
+        onDownload: exportWholeProject
       }
-    ];
-  }, [exportProject, exportSites, hasSiteFilter, projectPolygonCount, sitePolygonCount, sites, t]);
+    ]);
+  }, [currentViewPolygonCount, exportCurrentView, exportWholeProject, projectPolygonCount, t]);
   const isDownloadDisabled = downloadLockedMessage != null || isExporting;
 
   return (
@@ -132,7 +118,7 @@ const PolygonReviewTableActions: FC<PolygonReviewTableActionsProps> = ({
           size="small"
           mainActionLabel={t("Download All")}
           mainActionLeftIcon={<DownloadIcon />}
-          mainActionOnClick={exportProject}
+          mainActionOnClick={exportWholeProjectGeoJson}
           otherActions={downloadActions}
           disabled={isDownloadDisabled}
         />
