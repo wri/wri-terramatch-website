@@ -22,9 +22,8 @@ const getStepStatus = (
   valid: boolean
 ): StepProps["status"] => {
   if (disabled) return "disabled";
-  if (hasUnresolvedFeedback) return "error";
-  if (!started) return "available";
-  return stepStatusToBadge(valid);
+  if (hasUnresolvedFeedback || !valid) return "error";
+  return started ? "completed" : "available";
 };
 
 // Reviewer feedback is only actionable until the PD resubmits; afterwards the flagged fields stay on the entity.
