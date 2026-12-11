@@ -464,8 +464,9 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
               <PolygonReviewTableActions
                 projectUuid={selectedProject?.uuid}
                 projectPolygonCount={metrics.project?.polygonCount}
-                sitePolygonCount={metrics.sites?.polygonCount}
-                sites={polygonFilters.sites}
+                currentViewPolygonCount={indexTotal}
+                siteUuids={siteUuids}
+                filter={sitePolygonFilter}
                 isSingleSiteSelected={scopedSite != null}
                 isDeletedAuditView={polygonFilters.showDeleted}
                 onDrawPolygon={startNewPolygonFlow}
