@@ -38,7 +38,7 @@ export const formatPolygonSource = (source: string | null | undefined): string =
 
 export const getDisturbanceReportViewPath = (disturbanceReportUuid: string): string => {
   if (isSitePolygonAdminReviewMode()) {
-    return `/admin#/disturbanceReport/${disturbanceReportUuid}/show`;
+    return `/admin/disturbanceReport/${disturbanceReportUuid}/show`;
   }
   return `/reports/disturbance-report/${disturbanceReportUuid}`;
 };

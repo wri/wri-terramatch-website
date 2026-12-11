@@ -2,12 +2,12 @@ import { Popover } from "@headlessui/react";
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { PropsWithChildren, useRef, useState } from "react";
 
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import List from "@/components/extensive/List/List";
+import { useLocale } from "@/context/locale.provider";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { Option, OptionValue } from "@/types/common";
 
@@ -31,16 +31,16 @@ const languageForLocale = (locale?: string | null) => LANGUAGES.find(({ value })
 
 const LanguagesDropdown = (props: PropsWithChildren<DropdownProps>) => {
   const t = useT();
-  const router = useRouter();
+  const { locale } = useLocale();
   const variantClass = props.variant ?? VARIANT_LANGUAGES_DROPDOWN;
   const isMobile = useMediaQuery("(max-width: 1200px)");
-  const [selected, setSelected] = useState<Option>(languageForLocale(router.locale));
+  const [selected, setSelected] = useState<Option>(languageForLocale(locale));
 
   const [selectedIndex, setSelectedIndex] = useState(LANGUAGES.findIndex(lang => lang.value === selected.value) || 0);
   let buttonRef = useRef<any>(undefined);
 
-  useValueChanged(router.locale, () => {
-    setSelected(languageForLocale(router.locale));
+  useValueChanged(locale, () => {
+    setSelected(languageForLocale(locale));
   });
 
   const onChange = (lang: Option) => {

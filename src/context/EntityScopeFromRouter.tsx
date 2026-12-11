@@ -1,9 +1,9 @@
-import { useRouter } from "next/router";
 import { FC, PropsWithChildren, useMemo } from "react";
 
 import { EntityScopeProvider } from "@/context/entityScope.provider";
 import { resolveEntityScopeFromNextRouter } from "@/context/entityScope.resolve";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useRouter } from "@/router/useRouter";
 
 const EntityScopeFromRouter: FC<PropsWithChildren> = ({ children }) => {
   const router = useRouter();

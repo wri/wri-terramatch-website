@@ -1,9 +1,9 @@
 import { Flex, Link, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { guideNavigation, guideNavigationFr } from "@/constants/links";
+import { useLocale } from "@/context/locale.provider";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import Modal from "@/redesignComponents/containers/Modal/Modal";
 import { NewTabIcon } from "@/redesignComponents/foundations/Icons";
@@ -29,8 +29,8 @@ const GUIDE_NAVIGATION_BY_LOCALE: Record<string, string> = {
 
 const useWhatsNewUpdates = (): WhatsNewUpdate[] => {
   const t = useT();
-  const { locale } = useRouter();
-  const guideNavigationHref = GUIDE_NAVIGATION_BY_LOCALE[locale ?? ""] ?? guideNavigation;
+  const { locale } = useLocale();
+  const guideNavigationHref = GUIDE_NAVIGATION_BY_LOCALE[locale] ?? guideNavigation;
   return useMemo(
     () => [
       {

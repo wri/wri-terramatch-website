@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -9,6 +8,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ButtonGroup from "@/redesignComponents/actions/Buttons/ButtonGroup/ButtonGroup";
 import Modal from "@/redesignComponents/containers/Modal/Modal";
 import TextInput from "@/redesignComponents/Forms/Inputs/TextInput";
+import { useRouter } from "@/router/useRouter";
 
 const SUPPORT_MAILTO = `mailto:info@terramatch.org?subject=${encodeURIComponent("TerraMatch Access Code Support")}`;
 

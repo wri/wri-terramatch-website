@@ -1,7 +1,5 @@
 import { useT } from "@transifex/react";
 import { kebabCase } from "lodash";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useCallback, useMemo } from "react";
 
 import WizardFormIntro from "@/components/extensive/WizardForm/WizardFormIntro";
@@ -23,6 +21,8 @@ import { useEntityForm } from "@/hooks/useFormGet";
 import { useGetReportingFrameworkFormKey } from "@/hooks/useGetFormKey";
 import { useReportEntityDueAt } from "@/hooks/useReportEntityDueAt";
 import { getReportsIndexHrefFromQuery, withReportsIndexReturn } from "@/pages/reports/reportIndex.utils";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
 import { resolveFormIntroDeadline } from "@/utils/formIntroDeadline";

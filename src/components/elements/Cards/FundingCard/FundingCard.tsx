@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import Link from "next/link";
 import { DetailedHTMLProps, HTMLAttributes } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -8,6 +7,7 @@ import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames, IconProps } from "@/components/extensive/Icon/Icon";
 import { useDate } from "@/hooks/useDate";
+import Link from "@/router/Link";
 
 export type FundingStatus = "inactive" | "active" | "disabled" | "coming-soon";
 export interface FundingCardProps extends DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement> {

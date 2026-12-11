@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -22,6 +21,7 @@ import { useModalContext } from "@/context/modal.provider";
 import { getCurrentPathEntity } from "@/helpers/entity";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { TranslatedText } from "@/i18n/types";
+import { useRouter } from "@/router/useRouter";
 import { EntityName, FileType } from "@/types/common";
 import { HookFilters, HookProps } from "@/types/connection";
 import Log from "@/utils/log";

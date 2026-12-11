@@ -1,7 +1,6 @@
 import { Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { isEmpty, isEqual } from "lodash";
-import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
@@ -23,6 +22,7 @@ import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTab
 import { PolygonsIcon } from "@/redesignComponents/foundations/Icons";
 import Layout from "@/redesignComponents/Layout/Layout";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { ProjectSelectionMethod, trackPolygonProjectSelected } from "@/utils/polygonAnalytics";
 

@@ -1,23 +1,18 @@
-import "@/styles/globals.css";
-
 import { ChakraProvider } from "@chakra-ui/react";
-import { tx } from "@transifex/native";
 import { useT } from "@transifex/react";
 import { Toast as WRIToast } from "@worldresources/wri-design-systems";
-import { AppProps } from "next/app";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/router";
-import { PropsWithChildren } from "react";
+import { FC, PropsWithChildren, Suspense } from "react";
+import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
 
 import Toast from "@/components/elements/Toast/Toast";
 import CookieBanner from "@/components/extensive/CookieBanner/CookieBanner";
 import ModalRoot from "@/components/extensive/Modal/ModalRoot";
 import DashboardLayout from "@/components/generic/Layout/DashboardLayout";
-import * as environment from "@/constants/environment";
 import DesignSystemLocale from "@/context/designSystemLocale.provider";
 import EntityScopeFromRouter from "@/context/EntityScopeFromRouter";
 import FloatNotificationProvider from "@/context/floatNotification.provider";
 import { LoadingProvider } from "@/context/loaderAdmin.provider";
+import LocaleProvider from "@/context/locale.provider";
 import ModalProvider from "@/context/modal.provider";
 import { MonitoredDataProvider } from "@/context/monitoredData.provider";
 import NavbarProvider from "@/context/navbar.provider";
@@ -25,22 +20,12 @@ import NotificationProvider from "@/context/notification.provider";
 import RouteHistoryProvider from "@/context/routeHistory.provider";
 import ToastProvider from "@/context/toast.provider";
 import { system } from "@/lib/theme";
+import DashboardAnalyticsWrapper from "@/pages/dashboard/DashboardAnalyticsWrapper";
 import Layout from "@/redesignComponents/Layout/Layout";
 import { LayoutShellProvider } from "@/redesignComponents/Layout/LayoutShell.provider";
 import { WrappedReduxProvider } from "@/store/store";
 import Bootstrap, { isPolygonReviewPath } from "@/utils/Bootstrap";
 import setupYup from "@/yup.locale";
-
-import DashboardAnalyticsWrapper from "./dashboard/DashboardAnalyticsWrapper";
-
-if (typeof window !== "undefined") {
-  // Make some things available to the browser console for easy debugging.
-  (window as any).terramatch = { environment };
-}
-
-tx.init({
-  token: process.env.NEXT_PUBLIC_TRANSIFEX_TOKEN
-});
 
 const DashboardStack = ({ children }: PropsWithChildren) => (
   <RouteHistoryProvider>
@@ -105,13 +90,19 @@ const PolygonReviewStack = ({ children }: PropsWithChildren) => (
   <SiteRouteStack withMainLayout={false}>{children}</SiteRouteStack>
 );
 
-const _App = ({ Component, pageProps }: AppProps) => {
+const pickStack = (pathname: string) => {
+  if (pathname.includes("/dashboard")) return DashboardStack;
+  if (pathname.includes("/admin")) return AdminStack;
+  if (isPolygonReviewPath(pathname)) return PolygonReviewStack;
+  if (pathname.includes("/site")) return SiteStack;
+  return PDStack;
+};
+
+/** Providers and layout shared by every route. Pages render in place of the `Outlet`. */
+const AppShell: FC = () => {
   const t = useT();
-  const router = useRouter();
-  const isAdmin = router.asPath.includes("/admin");
-  const isOnDashboards = router.asPath.includes("/dashboard");
-  const isOnPolygonReview = isPolygonReviewPath(router.asPath);
-  const isOnSite = router.asPath.includes("/site");
+  const { pathname } = useLocation();
+  const Stack = pickStack(pathname);
 
   setupYup(t);
 
@@ -121,47 +112,31 @@ const _App = ({ Component, pageProps }: AppProps) => {
         <ToastProvider>
           <WRIToast />
           <WrappedReduxProvider>
-            <Bootstrap>
-              <LayoutShellProvider>
-                <LoadingProvider>
-                  <NotificationProvider>
-                    <ModalProvider>
-                      <EntityScopeFromRouter>
-                        {isOnDashboards ? (
-                          <DashboardStack>
-                            <Component {...pageProps} />
-                          </DashboardStack>
-                        ) : isAdmin ? (
-                          <AdminStack>
-                            <Component {...pageProps} />
-                          </AdminStack>
-                        ) : isOnPolygonReview ? (
-                          <PolygonReviewStack>
-                            <Component {...pageProps} />
-                          </PolygonReviewStack>
-                        ) : isOnSite ? (
-                          <SiteStack>
-                            <Component {...pageProps} />
-                          </SiteStack>
-                        ) : (
-                          <PDStack>
-                            <Component {...pageProps} />
-                          </PDStack>
-                        )}
-                      </EntityScopeFromRouter>
-                    </ModalProvider>
-                  </NotificationProvider>
-                </LoadingProvider>
-              </LayoutShellProvider>
-            </Bootstrap>
+            <LocaleProvider>
+              <Bootstrap>
+                <LayoutShellProvider>
+                  <LoadingProvider>
+                    <NotificationProvider>
+                      <ModalProvider>
+                        <EntityScopeFromRouter>
+                          <Stack>
+                            <Suspense fallback={null}>
+                              <Outlet />
+                            </Suspense>
+                          </Stack>
+                        </EntityScopeFromRouter>
+                      </ModalProvider>
+                    </NotificationProvider>
+                  </LoadingProvider>
+                </LayoutShellProvider>
+              </Bootstrap>
+            </LocaleProvider>
           </WrappedReduxProvider>
         </ToastProvider>
       </DesignSystemLocale>
+      <ScrollRestoration />
     </ChakraProvider>
   );
 };
 
-// Disable all server side pre-rendering.
-export default dynamic(() => Promise.resolve(_App), {
-  ssr: false
-});
+export default AppShell;

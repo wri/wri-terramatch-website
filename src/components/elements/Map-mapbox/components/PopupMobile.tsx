@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import React from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -9,6 +8,7 @@ import { useGadmChoices } from "@/connections/Gadm";
 import { LAYERS_NAMES } from "@/constants/layers";
 import { useModalContext } from "@/context/modal.provider";
 import { usePopupData } from "@/pages/dashboard/hooks/usePopupsData";
+import { useRouter } from "@/router/useRouter";
 
 import type { MobilePopupData } from "../Map.d";
 

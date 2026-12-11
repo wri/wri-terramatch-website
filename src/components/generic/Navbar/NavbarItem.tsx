@@ -1,10 +1,10 @@
 /* eslint-disable jsx-a11y/anchor-is-valid */
 import classNames from "classnames";
-import Link from "next/link";
 import { FC, useCallback } from "react";
 
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
+import Link from "@/router/Link";
 
 type NavbarItemProps = {
   href: string;

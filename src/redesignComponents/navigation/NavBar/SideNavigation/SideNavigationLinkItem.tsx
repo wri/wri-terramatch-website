@@ -1,8 +1,6 @@
 import { Button, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import NextLink from "next/link";
-import { useRouter } from "next/router";
 import { FC, FocusEvent, KeyboardEvent, MouseEvent, ReactNode, useCallback, useEffect, useRef } from "react";
 
 import MenuCustom from "@/redesignComponents/actions/Buttons/Menu/MenuCustom";
@@ -12,6 +10,8 @@ import { MoreVertIcon, PlusIcon } from "@/redesignComponents/foundations/Icons";
 import { useLayoutShell } from "@/redesignComponents/Layout/LayoutShell.provider";
 import Badge from "@/redesignComponents/status/Badge/Badge";
 import NumberBadge from "@/redesignComponents/status/Badge/NumberBadge";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import {
   getSideNavInputMethod,
   getSideNavOpenMode,
@@ -144,7 +144,7 @@ const SideNavigationLinkItem: FC<SideNavigationLinkItemProps> = ({
       )}
     >
       <Tooltip content={t(label)} position="right" disabled={!isCollapsed} preserveFocusOnChild>
-        <NextLink
+        <Link
           href={href}
           aria-label={t(label)}
           className="min-w-0 flex-1 after:absolute after:-inset-0.5 after:rounded-md focus:outline-none"
@@ -170,7 +170,7 @@ const SideNavigationLinkItem: FC<SideNavigationLinkItemProps> = ({
               </>
             )}
           </Flex>
-        </NextLink>
+        </Link>
       </Tooltip>
       {isCollapsed ? null : (
         <Flex alignItems="center" gap={2} className="relative z-10">

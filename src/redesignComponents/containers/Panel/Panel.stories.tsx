@@ -1,6 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { BrowserRouter, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import Button from "../../actions/Buttons/Button/Button";
 import CloseButton from "../../actions/Buttons/CloseButton/CloseButton";
@@ -17,14 +17,7 @@ const meta = {
   parameters: {
     layout: "centered"
   },
-  tags: ["autodocs"],
-  decorators: [
-    Story => (
-      <BrowserRouter>
-        <Story />
-      </BrowserRouter>
-    )
-  ]
+  tags: ["autodocs"]
 } satisfies Meta<typeof Panel>;
 
 export default meta;

@@ -72,8 +72,7 @@ export const resolveReportEntityTypeFromEntityName = (entityName?: EntityName | 
 export const getAnalyticsUserRole = (): ReportUserRole => {
   if (typeof window === "undefined") return "project-developer";
 
-  const href = window.location.href;
-  return href.includes("/admin/") || href.includes("/admin#") ? "admin" : "project-developer";
+  return window.location.pathname.startsWith("/admin") ? "admin" : "project-developer";
 };
 
 export const isReportReopenedStatus = (status?: string | null): boolean =>

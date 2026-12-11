@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { ChangeEvent, FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { useGadmOptions } from "@/connections/Gadm";
@@ -12,6 +11,7 @@ import ModalUploadImage from "@/redesignComponents/containers/Modal/ModalUploadI
 import OrganisationBanner, {
   OrganisationBannerProps
 } from "@/redesignComponents/content/Banner/OrganisationBanner/OrganisationBanner";
+import { useRouter } from "@/router/useRouter";
 import { FileType } from "@/types/common";
 import { runWithDownloadToast } from "@/utils/downloadToast";
 import Log from "@/utils/log";

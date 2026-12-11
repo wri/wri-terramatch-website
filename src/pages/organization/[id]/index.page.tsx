@@ -1,12 +1,12 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { ReactElement, useCallback, useMemo } from "react";
 
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useOrganisation } from "@/connections/Organisation";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { OrganizationIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 
 import OrganizationDetailsTabContent from "./components/details/OrganizationDetailsTabContent";

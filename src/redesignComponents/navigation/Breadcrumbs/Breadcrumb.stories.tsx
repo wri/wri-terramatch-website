@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { BrowserRouter, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { PlaceholderIcon } from "@/redesignComponents/foundations/Icons";
 
@@ -11,14 +11,7 @@ const meta = {
   parameters: {
     layout: "centered"
   },
-  tags: ["autodocs"],
-  decorators: [
-    Story => (
-      <BrowserRouter>
-        <Story />
-      </BrowserRouter>
-    )
-  ]
+  tags: ["autodocs"]
 } satisfies Meta<typeof Breadcrumb>;
 
 export default meta;

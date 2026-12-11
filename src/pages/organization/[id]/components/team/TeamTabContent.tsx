@@ -3,7 +3,6 @@ import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import { Checkbox } from "@worldresources/wri-design-systems";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { stopInteractiveClick, stopRowClick } from "@/components/extensive/EntityIndex/stopRowClick";
@@ -36,6 +35,7 @@ import {
 } from "@/redesignComponents/foundations/Icons";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { useRouter } from "@/router/useRouter";
 import { PAGE_CONTEXT_MEET_THE_TEAM_INDEX } from "@/utils/analytics/pageContext";
 import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
 

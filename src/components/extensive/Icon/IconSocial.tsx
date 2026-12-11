@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { FC } from "react";
+
+import Link from "@/router/Link";
 
 import Icon, { IconNames } from "./Icon";
 

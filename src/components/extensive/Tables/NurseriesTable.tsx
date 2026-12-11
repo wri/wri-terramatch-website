@@ -1,6 +1,5 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { useCallback, useMemo } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -15,6 +14,7 @@ import { useModalContext } from "@/context/modal.provider";
 import { NurseryLightDto, ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { getEntityDetailPageLink } from "@/helpers/entity";
 import { useDate } from "@/hooks/useDate";
+import Link from "@/router/Link";
 import { Selected } from "@/types/connection";
 
 import { ModalId } from "../Modal/ModalConst";

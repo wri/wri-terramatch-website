@@ -58,7 +58,7 @@ describe("reportAnalytics", () => {
     });
 
     it("derives admin role from admin URLs", () => {
-      window.history.replaceState({}, "", "/admin#/projectReport/123");
+      window.history.replaceState({}, "", "/admin/projectReport/123");
       expect(getAnalyticsUserRole()).toBe("admin");
     });
 

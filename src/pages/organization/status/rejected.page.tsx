@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import DOMPurify from "isomorphic-dompurify";
-import Link from "next/link";
 
 import Button from "@/components/elements/Button/Button";
 import Text from "@/components/elements/Text/Text";
@@ -8,6 +7,7 @@ import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import { helpCenterLink, zendeskSupportLink } from "@/constants/links";
+import Link from "@/router/Link";
 
 const SUPPORT_EMAIL = "info@terramatch.org";
 

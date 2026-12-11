@@ -139,8 +139,8 @@ const EntityEditDisplay = () => {
         hideSaveAndCloseButton
         orgDetails={orgDetails}
         projectDetails={projectDetails}
-        redirectEntityPage={"admin#" + createPath({ resource, id, type: "show" })}
-        adminListPath={"admin#" + createPath({ resource, type: "list" })}
+        redirectEntityPage={createPath({ resource, id, type: "show" })}
+        adminListPath={createPath({ resource, type: "list" })}
         cancelEditForm={() => navigate(createPath({ resource, id, type: "show" }))}
         entity={entity ?? undefined}
       />

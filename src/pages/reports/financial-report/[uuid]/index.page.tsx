@@ -1,6 +1,5 @@
 import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, ReactElement, useCallback, useEffect, useMemo } from "react";
 
 import { getShortPeriodLabel } from "@/components/extensive/WizardForm/utils";
@@ -16,6 +15,7 @@ import { useValueChanged } from "@/hooks/useValueChanged";
 import { REPORTS_INDEX_PATH } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";

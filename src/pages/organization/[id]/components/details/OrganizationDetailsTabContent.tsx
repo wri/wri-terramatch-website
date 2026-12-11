@@ -1,7 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { FC, useCallback } from "react";
 
 import EntryDefaultValueRenderer from "@/components/extensive/PageElements/PageContent/components/EntryDefaultValueRenderer";
@@ -16,6 +15,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
 import AccordionHeader from "@/redesignComponents/containers/Accordion/AccordionHeader";
 import { EditIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 import { getOrganisationEditUrl } from "../organisationUrls";
 import { OrganisationFormSection, useOrganisationFormSections } from "../useOrganisationFormSections";

@@ -1,10 +1,10 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback, useMemo } from "react";
 
 import Loader from "@/components/generic/Loading/Loader";
 import { SupportedEntity, useMedias } from "@/connections/EntityAssociation";
 import ImageGalleryCard from "@/redesignComponents/containers/Cards/ImageGalleryCard/ImageGalleryCard";
+import { useRouter } from "@/router/useRouter";
 import { HookProps } from "@/types/connection";
 
 const DEFAULT_LATEST_IMAGES_PAGE_SIZE = 4;

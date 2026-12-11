@@ -1,7 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { FC, Fragment, useMemo } from "react";
 
 import { PLANTING_STATUS_MAP } from "@/components/elements/Status/constants/statusMap";
@@ -29,6 +28,7 @@ import { ProgressTag } from "@/redesignComponents/actions/Tags/ProgressTag/Progr
 import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
 import AccordionHeader from "@/redesignComponents/containers/Accordion/AccordionHeader";
 import { ArrowForwardIcon, EditIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 import { EntityName } from "@/types/common";
 import { resolveReportEntityTypeFromEntityName } from "@/utils/analytics/reportAnalytics";
 import { trackReportOverviewAccordionExpanded } from "@/utils/analytics/reportsIndexAnalytics";

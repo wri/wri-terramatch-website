@@ -1,6 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -10,6 +8,8 @@ import { IconNames } from "@/components/extensive/Icon/Icon";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import { userVerification } from "@/connections/VerificationUser";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 
 const VerifyEmail = () => {
   const t = useT();

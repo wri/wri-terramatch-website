@@ -1,6 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef } from "react";
 
 import WizardFormIntro from "@/components/extensive/WizardForm/WizardFormIntro";
@@ -10,6 +8,8 @@ import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useCreateProject } from "@/connections/Entity";
 import { useForm } from "@/connections/Form";
 import { ToastType, useToastContext } from "@/context/toast.provider";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 
 /**
  * Use this route to create a project with a given form_uuid

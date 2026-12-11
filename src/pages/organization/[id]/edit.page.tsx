@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useState } from "react";
 
 import WizardForm from "@/components/extensive/WizardForm";
@@ -11,6 +10,7 @@ import { Framework } from "@/context/framework.provider";
 import { normalizedFormData } from "@/helpers/customForms";
 import { useFormUpdate } from "@/hooks/useFormUpdate";
 import { useOrganisationForm } from "@/hooks/useOrganisationForm";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 
 /**

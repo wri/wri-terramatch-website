@@ -1,6 +1,6 @@
 import { Meta, StoryObj } from "@storybook/react";
 import { Fragment } from "react";
-import { BrowserRouter, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import { PlaceholderIcon } from "@/redesignComponents/foundations/Icons";
 
@@ -16,11 +16,9 @@ const meta: Meta<typeof ToolbarObject> = {
   },
   decorators: [
     Story => (
-      <BrowserRouter>
-        <div style={{ backgroundColor: "#F5F5F5", padding: "1.25rem", borderRadius: "0.5rem" }}>
-          <Story />
-        </div>
-      </BrowserRouter>
+      <div style={{ backgroundColor: "#F5F5F5", padding: "1.25rem", borderRadius: "0.5rem" }}>
+        <Story />
+      </div>
     )
   ],
   argTypes: {

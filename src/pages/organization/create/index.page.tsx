@@ -1,8 +1,6 @@
 import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import Modal from "@/components/extensive/Modal/Modal";
@@ -19,6 +17,8 @@ import { logout } from "@/generated/v3/utils";
 import { normalizedFormData } from "@/helpers/customForms";
 import { useFormUpdate } from "@/hooks/useFormUpdate";
 import { useOrganisationForm } from "@/hooks/useOrganisationForm";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import Log from "@/utils/log";
 

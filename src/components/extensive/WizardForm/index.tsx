@@ -3,7 +3,6 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { cloneDeep, Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FieldErrors, useForm, UseFormProps, UseFormReturn } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
@@ -40,6 +39,7 @@ import { NurseryIcon, OrganizationIcon, ReportsIcon, SiteIcon } from "@/redesign
 import { ProjectIcon } from "@/redesignComponents/foundations/Icons/NavigationSections/ProjectIcon";
 import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLinkAdapter";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
+import { useRouter } from "@/router/useRouter";
 import { PageContext } from "@/utils/analytics/pageContext";
 import { toArray } from "@/utils/array";
 import Log from "@/utils/log";

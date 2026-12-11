@@ -1,7 +1,6 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import { isEmpty } from "lodash";
-import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { ConnectionTable } from "@/components/elements/ServerSideTable/ConnectionTable";
@@ -17,6 +16,7 @@ import { useModalContext } from "@/context/modal.provider";
 import { ProjectLightDto, SiteLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { getEntityDetailPageLink } from "@/helpers/entity";
 import { useDate } from "@/hooks/useDate";
+import Link from "@/router/Link";
 import { Selected } from "@/types/connection";
 
 import { ModalId } from "../Modal/ModalConst";

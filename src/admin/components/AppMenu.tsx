@@ -3,8 +3,8 @@ import classNames from "classnames";
 import { isEmpty } from "lodash";
 import { createElement, FC } from "react";
 import { Menu, useGetResourceLabel, useResourceDefinitions } from "react-admin";
-import { useLocation } from "react-router-dom";
 
+import { useAdminPathname } from "@/admin/hooks/useAdminPathname";
 import { PolygonsIcon } from "@/redesignComponents/foundations/Icons";
 import Log from "@/utils/log";
 
@@ -31,8 +31,7 @@ const FilterClearMenuItem: FC<{ resourceName: string }> = ({ resourceName }) => 
 };
 
 const AppMenu = () => {
-  const location = useLocation();
-  const hash = location.pathname.split("/")[1];
+  const hash = useAdminPathname().split("/")[1];
   return (
     <Menu className="!w-full">
       <div className={classNames({ "Sidebar-active": hash === "user" })}>

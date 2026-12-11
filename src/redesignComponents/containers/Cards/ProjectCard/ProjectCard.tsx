@@ -1,6 +1,5 @@
 import { Box, Flex, IconProps, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { ComponentType, FC, Fragment, useCallback, useMemo } from "react";
 import Twemoji from "react-twemoji";
 
@@ -26,6 +25,7 @@ import {
 } from "@/redesignComponents/foundations/Icons";
 import EllipsisDivider from "@/redesignComponents/miscellaneous/Dividers/EllipsisDivider";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
+import { useRouter } from "@/router/useRouter";
 import { isNotNull } from "@/utils/array";
 import { formatOptionsList } from "@/utils/options";
 

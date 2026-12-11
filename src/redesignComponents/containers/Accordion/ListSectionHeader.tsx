@@ -1,11 +1,11 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import classNames from "classnames";
-import NextLink from "next/link";
-import { useRouter } from "next/router";
 import type { FC, MouseEvent } from "react";
 
 import FeedbackTag from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackTag";
 import { FolderIcon, FolderOpenIcon } from "@/redesignComponents/foundations/Icons";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 
 import type { ListSectionHeaderLevel, ListSectionHeaderProps } from "./types";
 
@@ -100,11 +100,11 @@ const ListSectionHeader: FC<ListSectionHeaderProps> = ({
               </Text>
             )}
             {isTopLevelLink ? (
-              <NextLink href={titleHref} className={titleLinkClassName} onClick={handleTitleClick}>
+              <Link href={titleHref} className={titleLinkClassName} onClick={handleTitleClick}>
                 <Text as="span" textStyle="500-bold" className={titleClassName}>
                   {title}
                 </Text>
-              </NextLink>
+              </Link>
             ) : (
               <Text
                 color="primary.900"
@@ -117,7 +117,7 @@ const ListSectionHeader: FC<ListSectionHeaderProps> = ({
           </Flex>
           {caption != null &&
             (isCaptionLink ? (
-              <NextLink
+              <Link
                 href={captionHref}
                 className={classNames(titleLinkClassName, "max-w-full")}
                 onClick={handleCaptionClick}
@@ -125,7 +125,7 @@ const ListSectionHeader: FC<ListSectionHeaderProps> = ({
                 <Text as="span" textStyle="300" className="block truncate underline underline-offset-2">
                   {caption}
                 </Text>
-              </NextLink>
+              </Link>
             ) : (
               <Text textStyle="300" className="max-w-full truncate">
                 {caption}

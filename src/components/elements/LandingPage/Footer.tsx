@@ -1,8 +1,8 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { privacyPolicyLink, termsAndConditionsLink, zendeskSupportLink } from "@/constants/links";
+import Link from "@/router/Link";
 
 import Text from "../Text/Text";
 

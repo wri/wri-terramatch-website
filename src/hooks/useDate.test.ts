@@ -2,8 +2,6 @@ import { renderHook } from "@testing-library/react";
 
 import { useDate } from "./useDate";
 
-jest.mock("next/router", () => require("next-router-mock"));
-
 describe("Test useDate hook", () => {
   test("Test default format", () => {
     const { result } = renderHook(() => {

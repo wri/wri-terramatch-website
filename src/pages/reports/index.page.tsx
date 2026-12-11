@@ -1,11 +1,11 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useEffect, useState } from "react";
 
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useLightProject, useProjectIndex } from "@/connections/Entity";
 import FrameworkProvider from "@/context/framework.provider";
 import { ReportsProvider } from "@/context/reports.provider";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 
 import ReportsIndexContent from "./components/ReportsIndexContent";

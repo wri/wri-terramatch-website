@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { DetailedHTMLProps, FC, HTMLAttributes } from "react";
 
 import Button from "@/components/elements/Button/Button";
 import Text from "@/components/elements/Text/Text";
+import Link from "@/router/Link";
 
 import Banner, { BannerProps } from "../Banner";
 

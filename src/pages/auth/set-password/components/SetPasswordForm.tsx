@@ -1,12 +1,12 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { UseFormReturn } from "react-hook-form";
 
 import Input from "@/components/elements/Inputs/Input/Input";
 import Text from "@/components/elements/Text/Text";
 import Form from "@/components/extensive/Form/Form";
 import PasswordStrength from "@/components/extensive/PasswordStrength/PasswordStrength";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import { PendingError } from "@/store/apiSlice";
 
 import { ResetPasswordData } from "../[token].page";
