@@ -11,17 +11,15 @@ import MetricCardsRow from "@/components/extensive/PageElements/MetricCardsRow/M
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { loadAllSitePolygons } from "@/connections/SitePolygons";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { DisturbanceReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
-import { getEntitySetupButtonLabel } from "@/helpers/entity";
+import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import LatestImagesSectionTab from "@/pages/project/[uuid]/tabs/LatestImagesSection";
 import NothingToReportEmptyState from "@/pages/reports/nursery-report/components/NothingToReportEmptyState";
 import { SITE_POLYGON_MAP_INITIAL_HEIGHT } from "@/pages/site/[uuid]/constants/sitePolygonMapSizing";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import MetricCard from "@/redesignComponents/dataDisplay/Metrics/MetricCard";
 import { AreaHectaresIcon, ChevronRightIcon, PeopleAffectedIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
@@ -109,13 +107,10 @@ const DisturbanceReportOverviewTab: FC<DisturbanceReportOverviewTabProps> = ({
     useInformationRequiredModal: true
   });
 
-  const statusTag = useMemo(() => {
-    if (report.updateRequestStatus === PENDING_APPROVAL) {
-      return <TagSubmission size="small" state="pending-approval" />;
-    }
-
-    return <StatusTag size="small" status={report.status} />;
-  }, [report.status, report.updateRequestStatus]);
+  const statusTag = useMemo(
+    () => <StatusTag size="small" status={getOverviewStatus(report.status, report.updateRequestStatus)} />,
+    [report.status, report.updateRequestStatus]
+  );
 
   if (report.nothingToReport) {
     return (
