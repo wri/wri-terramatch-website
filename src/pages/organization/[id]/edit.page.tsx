@@ -13,6 +13,8 @@ import { useFormUpdate } from "@/hooks/useFormUpdate";
 import { useOrganisationForm } from "@/hooks/useOrganisationForm";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 
+import { useDownloadOrganisationProfile } from "./components/useDownloadOrganisationProfile";
+
 /**
  * Full-page organisation form. Organisations are never submitted for review, so every section is optional and the
  * review step saves instead of submitting. Opens at the section in the `formStepId` query param, if any.
@@ -54,7 +56,8 @@ const EditOrganisationPage = () => {
     [onChange]
   );
 
-  const cancel = useCallback(() => router.push(organisationHref), [organisationHref, router]);
+  const backToOrganisation = useCallback(() => router.push(organisationHref), [organisationHref, router]);
+  const downloadProfile = useDownloadOrganisationProfile(uuid);
 
   return (
     <BackgroundLayout>
@@ -69,14 +72,14 @@ const EditOrganisationPage = () => {
           onChange={onChange}
           onSubmit={saveAndExit}
           onSaveAndExit={saveAndExit}
-          onBackFirstStep={cancel}
-          onCancel={cancel}
+          onBackFirstStep={backToOrganisation}
           submitButtonText={t("Save")}
           submitButtonDisable={exitRequested}
           title={organisation?.name ?? undefined}
           summaryOptions={{
             title: t("Review Details"),
-            downloadButtonText: t("Download")
+            downloadButtonText: t("Download"),
+            onDownload: downloadProfile
           }}
           header={{ hideStatus: true }}
           redirectEntityPage={organisationHref}

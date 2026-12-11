@@ -5,7 +5,7 @@ import { deleteMedia, fileUploadOptions, prepareFileForUpload, useUploadFile } f
 import { useOrganisationMediaByCollection } from "@/connections/Organisation";
 import {
   ImagePosition,
-  parseImagePosition,
+  toEditableImage,
   toStoredImagePosition
 } from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
 import Log from "@/utils/log";
@@ -23,15 +23,7 @@ export const useOrganisationLogo = (organisationUuid?: string) => {
 
   const logo = useMemo(() => {
     const latest = maxBy(media, "createdAt");
-    if (latest == null) return undefined;
-
-    const scale = Number(latest.profileImageScale);
-    return {
-      uuid: latest.uuid,
-      src: latest.url ?? undefined,
-      scale: latest.profileImageScale == null || Number.isNaN(scale) ? undefined : scale,
-      position: parseImagePosition(latest.profileImagePosition) ?? undefined
-    };
+    return latest == null ? undefined : toEditableImage(latest);
   }, [media]);
 
   const uploadLogo = useCallback(

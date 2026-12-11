@@ -12,7 +12,8 @@ import { PageContext } from "@/utils/analytics/pageContext";
 export interface BannerProps {
   breadcrumbs: BreadcrumbProps["links"];
   suffix: React.ReactNode;
-  toolbar: ViewToolbarProps;
+  /** Omit for pages without tabs. */
+  toolbar?: ViewToolbarProps;
   className?: string;
   children?: React.ReactNode;
   /** The GA4 page_context of the page, sent with breadcrumb clicks. */
@@ -35,13 +36,15 @@ const Banner: FC<BannerProps> = ({ breadcrumbs, suffix, toolbar, className, chil
         />
       </Box>
       {children}
-      <Box
-        borderBottom="0.25rem solid"
-        borderColor="neutral.200"
-        className="sticky top-[2.8125rem] z-20 px-0.5 mobile:top-[5.0625rem]"
-      >
-        <ViewToolbar tabBar={toolbar.tabBar} />
-      </Box>
+      {toolbar != null && (
+        <Box
+          borderBottom="0.25rem solid"
+          borderColor="neutral.200"
+          className="sticky top-[2.8125rem] z-20 px-0.5 mobile:top-[5.0625rem]"
+        >
+          <ViewToolbar tabBar={toolbar.tabBar} />
+        </Box>
+      )}
     </>
   );
 };

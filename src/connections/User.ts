@@ -26,6 +26,7 @@ export type UserConnection = {
   user?: UserDto;
   userLoadFailed: boolean;
   isAdmin: boolean;
+  hasAdminRole: boolean;
   isFunderOrGovernment: boolean;
 
   userUpdateFailed: boolean;
@@ -54,6 +55,7 @@ const selectMeUpdateFailure = (store: ApiDataStore) => {
 
 const isAdmin = (user?: UserDto) =>
   user?.roles.some(role => role === "project-manager" || role.includes("admin")) ?? false;
+const hasAdminRole = (user?: UserDto) => user?.roles.some(role => role.startsWith("admin")) ?? false;
 const isFunderOrGovernment = (user?: UserDto) =>
   user?.roles.some(role => role === "funder" || role === "government") ?? false;
 
@@ -77,6 +79,7 @@ const myUserConnection: Connection<UserConnection> = {
       userLoadFailed: userLoadFailure != null,
       isLoggedIn: login?.token != null,
       isAdmin: isAdmin(resource?.attributes),
+      hasAdminRole: hasAdminRole(resource?.attributes),
       isFunderOrGovernment: isFunderOrGovernment(resource?.attributes),
       userUpdateFailed: userUpdateFailure != null,
 
@@ -111,5 +114,7 @@ export const useUserIndex = connectionHook(userIndexConnection);
 export const loadUserIndex = connectionLoader(userIndexConnection);
 
 export const useMyUser = connectionHook(myUserConnection);
+/** Re-requests users/me, keeping the cached user in place until the response arrives. */
+export const reloadMyUser = () => usersFind.fetch(FIND_ME);
 export const loadMyUser = connectionLoader(myUserConnection);
 export const useUserCreation = connectionHook(userCreationConnection);
