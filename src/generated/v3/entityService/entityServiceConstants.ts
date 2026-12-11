@@ -41,6 +41,7 @@ import {
   ProjectNurseriesMetaDto,
   ProjectSitesMetaDto,
   ProjectMetaDto,
+  ProjectMetaFilterOptionsDto,
   EntitySearchResultDto,
   FileDownloadDto,
   DelayedJobDto,
@@ -94,6 +95,7 @@ export const ENTITY_SERVICE_RESOURCES = [
   "projectNurseriesMetas",
   "projectSitesMetas",
   "projectMetas",
+  "projectMetaFilterOptions",
   "entitySearchResults",
   "fileDownloads",
   "delayedJobs",
@@ -146,6 +148,7 @@ export type EntityServiceApiResources = {
   projectNurseriesMetas: StoreResourceMap<ProjectNurseriesMetaDto>;
   projectSitesMetas: StoreResourceMap<ProjectSitesMetaDto>;
   projectMetas: StoreResourceMap<ProjectMetaDto>;
+  projectMetaFilterOptions: StoreResourceMap<ProjectMetaFilterOptionsDto>;
   entitySearchResults: StoreResourceMap<EntitySearchResultDto>;
   fileDownloads: StoreResourceMap<FileDownloadDto>;
   delayedJobs: StoreResourceMap<DelayedJobDto>;

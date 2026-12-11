@@ -14,6 +14,7 @@ import {
   EntityIndexVariables,
   entityNurseriesMetaIndex,
   EntityNurseriesMetaIndexQueryParams,
+  entityProjectsMetaFilterOptions,
   entityProjectsMetaIndex,
   EntityProjectsMetaIndexQueryParams,
   entityReportsMetaIndex,
@@ -50,6 +51,7 @@ import {
   ProjectFullDto,
   ProjectLightDto,
   ProjectMetaDto,
+  ProjectMetaFilterOptionsDto,
   ProjectNurseriesMetaDto,
   ProjectReportFullDto,
   ProjectReportLightDto,
@@ -189,6 +191,16 @@ export const projectMetaIndexConnection = v3Resource("projectMetas", entityProje
   .enabledProp()
   .buildConnection();
 export const useProjectMetaIndex = connectionHook(projectMetaIndexConnection);
+
+/** The programmes and countries of the projects the My Projects index can list. */
+const projectMetaFilterOptionsConnection = v3Resource("projectMetaFilterOptions", entityProjectsMetaFilterOptions)
+  .singleByCustomId<ProjectMetaFilterOptionsDto, Record<string, unknown>>(
+    () => ({ pathParams: { entity: "projects" } }),
+    () => "projects"
+  )
+  .enabledProp()
+  .buildConnection();
+export const useProjectMetaFilterOptions = connectionHook(projectMetaFilterOptionsConnection);
 export const useCreateProject = creationHook(
   createEntityCreateConnection<ProjectFullDto, ProjectCreateData>("projects")
 );

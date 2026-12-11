@@ -3,16 +3,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { pruneBoundingBoxesCache } from "@/connections/BoundingBox";
 import { fetchPolygonValidation } from "@/connections/Validation";
 import { listDelayedJobs } from "@/generated/v3/jobService/jobServiceComponents";
-import type { ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { isValidationPollingResolved } from "@/helpers/polygonValidation";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import Log from "@/utils/log";
 import { trackBulkActionCompleted, trackPolygonValidationResults } from "@/utils/polygonAnalytics";
 
 import type { PolygonValidationJobsStartedCallback } from "../components/polygonEdit.types";
 import { prunePolygonValidationCache } from "../components/polygonEditSave";
 import { showPolygonErrorToast } from "../utils/polygonOperationToasts";
+import { usePolygonsAnalyticsEntity } from "./usePolygonsAnalyticsEntity";
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string;
+
+const NO_POLYGONS: SitePolygonLightDto[] = [];
 
 export const useSitePolygonValidationState = () => {
   const [pendingValidationPolygonUuids, setPendingValidationPolygonUuids] = useState<string[]>([]);
@@ -102,6 +106,8 @@ export const useSitePolygonValidationState = () => {
 type UseSitePolygonValidationPollParams = {
   entityName: "sites" | "projects";
   entityUuid: string;
+  /** Only needed on a project page, to send each polygon's site to analytics. */
+  polygonsData?: SitePolygonLightDto[];
   pendingValidationPolygonUuids: string[];
   setPendingValidationPolygonUuids: (value: string[]) => void;
   setSupplementalValidations: React.Dispatch<React.SetStateAction<ValidationDto[]>>;
@@ -125,6 +131,7 @@ type UseSitePolygonValidationPollParams = {
 export const useSitePolygonValidationPoll = ({
   entityName,
   entityUuid,
+  polygonsData = NO_POLYGONS,
   pendingValidationPolygonUuids,
   setPendingValidationPolygonUuids,
   setSupplementalValidations,
@@ -145,6 +152,8 @@ export const useSitePolygonValidationPoll = ({
   t
 }: UseSitePolygonValidationPollParams) => {
   const pendingValidationResultsModalWhileDrawerOpenRef = useRef(false);
+  // A ref, so reloading the polygons doesn't restart the polling effect.
+  const getAnalyticsEntityRef = useLatestRef(usePolygonsAnalyticsEntity(entityName, entityUuid, polygonsData));
 
   const openValidationResultsModalIfPending = useCallback(() => {
     if (isEditPolygonOpen) {
@@ -213,8 +222,7 @@ export const useSitePolygonValidationPoll = ({
               }
 
               trackPolygonValidationResults({
-                entityUuid,
-                entityType: entityName,
+                ...getAnalyticsEntityRef.current([polygonUuid]),
                 polygonId: polygonUuid,
                 validation,
                 priorValidationStatus: priorValidationStatusRef.current.get(polygonUuid)
@@ -223,8 +231,7 @@ export const useSitePolygonValidationPoll = ({
 
             if (pendingValidationTrackBulkRef.current) {
               trackBulkActionCompleted({
-                entityUuid,
-                entityType: entityName,
+                ...getAnalyticsEntityRef.current(polygonUuids),
                 actionType: "run_validation",
                 polygonCount: polygonUuids.length
               });
@@ -279,8 +286,7 @@ export const useSitePolygonValidationPoll = ({
     setPendingValidationPolygonUuids,
     setSupplementalValidations,
     setValidationZoomPolygonUuids,
-    entityName,
-    entityUuid,
+    getAnalyticsEntityRef,
     t,
     validationAfterCriteriaClearRef,
     validationPollingGenerationRef,

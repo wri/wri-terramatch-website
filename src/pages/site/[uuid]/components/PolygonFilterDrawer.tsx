@@ -4,7 +4,7 @@ import { CalendarDate } from "@internationalized/date";
 import { useT } from "@transifex/react";
 import React, { FC, useCallback, useEffect, useMemo, useState } from "react";
 
-import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
+import { PolygonEntityScopeProps } from "@/connections/SitePolygons";
 import { useRestorationPracticeLabels } from "@/hooks/translation/useRestorationPracticeLabels";
 import { useRestorationPracticeOptions } from "@/hooks/translation/useRestorationPracticeOptions";
 import { useSubmissionStatusLabels } from "@/hooks/translation/useSubmissionStatusLabels";
@@ -19,34 +19,31 @@ import FeedbackTag from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackT
 import Drawer from "@/redesignComponents/containers/Drawer/Drawer";
 import FilterPanel from "@/redesignComponents/containers/FilterPanel/FilterPanel";
 import FilterCard from "@/redesignComponents/containers/FilterPanel/FilterPanelElements/FilterCards";
-import Checkbox from "@/redesignComponents/Forms/Actions/Checkbox/Checkbox";
 import Switch from "@/redesignComponents/Forms/Actions/Switch/Switch";
 import DateRangeInput from "@/redesignComponents/Forms/Inputs/DateInputs/DateRangeInputs/DateRangeInput";
 import SelectInput from "@/redesignComponents/Forms/Inputs/SelectInput";
 
+import { usePolygonFilterFacetCounts } from "../hooks/usePolygonFilterFacetCounts";
 import HectaresFilterCard from "./HectaresFilterCard";
 import {
-  type SubmissionCycleOption,
   CalcAreaBounds,
   CalcAreaRange,
   EMPTY_POLYGON_FILTERS,
   formatCalcAreaRange,
   PolygonFilterState,
-  PolygonSubmissionStatus,
-  PolygonValidationStatus,
+  selectedOptionValues,
   SiteFilterOption,
   SUBMISSION_CYCLE_LABELS,
-  SUBMISSION_CYCLE_OPTIONS
+  SUBMISSION_CYCLE_OPTIONS,
+  withOptionCounts
 } from "./polygonFilter.constants";
 
 type CheckboxChange = { checked?: boolean | "indeterminate" };
 
-const setArrayValue = <T extends string>(values: T[], value: T, checked: boolean): T[] => {
-  if (checked) {
-    return values.includes(value) ? values : [...values, value];
-  }
-  return values.filter(item => item !== value);
-};
+const SUBMISSION_CYCLE_SELECT_OPTIONS = SUBMISSION_CYCLE_OPTIONS.map(value => ({
+  value,
+  label: SUBMISSION_CYCLE_LABELS[value]
+}));
 
 const isoStringToDateValue = (value: string): DateValue | undefined => {
   if (value === "") return undefined;
@@ -69,6 +66,10 @@ interface PolygonFilterDrawerProps {
   isAdminReview?: boolean;
   siteFilterProjectUuid?: string;
   calcAreaBounds?: CalcAreaBounds;
+  /** Project or site the option counts are scoped to; counts are hidden when omitted. */
+  facetCountScope?: PolygonEntityScopeProps;
+  /** The applied search term, so option counts match what the table will show. */
+  search?: string;
   onApplyFilters: (filters: PolygonFilterState) => void;
   onClearFilters: () => void;
   onOpenChange?: (open: boolean) => void;
@@ -81,6 +82,8 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
   isAdminReview = false,
   siteFilterProjectUuid,
   calcAreaBounds,
+  facetCountScope,
+  search = "",
   onApplyFilters,
   onClearFilters,
   onOpenChange
@@ -101,6 +104,23 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
       setDraftFilters(filters);
     }
   }, [filters, open]);
+
+  const facetCounts = usePolygonFilterFacetCounts({
+    scope: facetCountScope,
+    filters: draftFilters,
+    search,
+    enabled: open === true
+  });
+  const optionItems = useMemo(
+    () => ({
+      polygonStatus: withOptionCounts(t, submissionStatusOptions, facetCounts?.polygonStatus),
+      validationStatus: withOptionCounts(t, validationStatusOptions, facetCounts?.validationStatus),
+      practice: withOptionCounts(t, restorationPracticeOptions, facetCounts?.practice),
+      targetSys: withOptionCounts(t, targetLandUseOptions, facetCounts?.targetSys),
+      submissionCycle: withOptionCounts(t, SUBMISSION_CYCLE_SELECT_OPTIONS, facetCounts?.submissionCycle)
+    }),
+    [facetCounts, restorationPracticeOptions, submissionStatusOptions, t, targetLandUseOptions, validationStatusOptions]
+  );
 
   const activeFilters = useMemo(() => {
     const tags: { id: string; label: string }[] = [];
@@ -183,36 +203,29 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
     setDraftFilters(current => ({ ...current, ...range }));
   }, []);
 
-  const handleSubmissionStatusChange = (value: PolygonSubmissionStatus, { checked }: CheckboxChange) => {
-    setDraftFilters(current => ({
-      ...current,
-      polygonStatus: setArrayValue(current.polygonStatus, value, checked === true)
-    }));
+  const handleSubmissionStatusChange = (value: string[]) => {
+    setDraftFilters(current => ({ ...current, polygonStatus: selectedOptionValues(submissionStatusOptions, value) }));
   };
 
-  const handleValidationStatusChange = (value: PolygonValidationStatus, { checked }: CheckboxChange) => {
+  const handleValidationStatusChange = (value: string[]) => {
     setDraftFilters(current => ({
       ...current,
-      validationStatus: setArrayValue(current.validationStatus, value, checked === true)
+      validationStatus: selectedOptionValues(validationStatusOptions, value)
     }));
   };
 
   const handlePracticeChange = (value: string[]) => {
-    const selected = value[0] as restorationStrategyType | undefined;
-    setDraftFilters(current => ({ ...current, practice: selected ? [selected] : [] }));
+    setDraftFilters(current => ({ ...current, practice: selectedOptionValues(restorationPracticeOptions, value) }));
   };
 
   const handleTargetLandUseChange = (value: string[]) => {
-    const selected = value[0] as targetLandUseType | undefined;
-    setDraftFilters(current => ({ ...current, targetSys: selected ? [selected] : [] }));
+    setDraftFilters(current => ({ ...current, targetSys: selectedOptionValues(targetLandUseOptions, value) }));
   };
 
   const handleSubmissionCycleChange = (value: string[]) => {
     setDraftFilters(current => ({
       ...current,
-      submissionCycle: value.filter((item): item is SubmissionCycleOption =>
-        SUBMISSION_CYCLE_OPTIONS.includes(item as SubmissionCycleOption)
-      )
+      submissionCycle: selectedOptionValues(SUBMISSION_CYCLE_SELECT_OPTIONS, value)
     }));
   };
 
@@ -250,11 +263,6 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
     return dates;
   }, [draftFilters.plantStartFrom, draftFilters.plantStartTo]);
 
-  const submissionCycleOptions = useMemo(
-    () => SUBMISSION_CYCLE_OPTIONS.map(value => ({ value, label: SUBMISSION_CYCLE_LABELS[value] })),
-    []
-  );
-
   return (
     <Drawer trapFocus={false} trigger={trigger} open={open} onOpenChange={onOpenChange} maxW="22rem">
       {({ onClose }) => (
@@ -286,32 +294,26 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                 </FilterCard>
               )}
               <FilterCard label={t("Submission Status")}>
-                {submissionStatusOptions.map(option => (
-                  <Checkbox
-                    key={option.value}
-                    name={`submission-status-${option.value}`}
-                    value={option.value}
-                    checked={draftFilters.polygonStatus.includes(option.value)}
-                    disabled={draftFilters.showDeleted}
-                    onCheckedChange={(change: CheckboxChange) => handleSubmissionStatusChange(option.value, change)}
-                  >
-                    {option.label}
-                  </Checkbox>
-                ))}
+                <SelectInput
+                  placeholder={t("Please Select")}
+                  size="small"
+                  disabled={draftFilters.showDeleted}
+                  value={draftFilters.polygonStatus}
+                  items={optionItems.polygonStatus}
+                  onChange={handleSubmissionStatusChange}
+                  multiple
+                />
               </FilterCard>
               <FilterCard label={t("System Validation")}>
-                {validationStatusOptions.map(option => (
-                  <Checkbox
-                    key={option.value}
-                    name={`system-validation-${option.value}`}
-                    value={option.value}
-                    checked={draftFilters.validationStatus.includes(option.value)}
-                    disabled={draftFilters.showDeleted}
-                    onCheckedChange={(change: CheckboxChange) => handleValidationStatusChange(option.value, change)}
-                  >
-                    {option.label}
-                  </Checkbox>
-                ))}
+                <SelectInput
+                  placeholder={t("Please Select")}
+                  size="small"
+                  disabled={draftFilters.showDeleted}
+                  value={draftFilters.validationStatus}
+                  items={optionItems.validationStatus}
+                  onChange={handleValidationStatusChange}
+                  multiple
+                />
               </FilterCard>
               <FilterCard label={t("Plant Start Date")}>
                 <DateRangeInput
@@ -336,8 +338,9 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   size="small"
                   disabled={draftFilters.showDeleted}
                   value={draftFilters.practice}
-                  items={restorationPracticeOptions}
+                  items={optionItems.practice}
                   onChange={handlePracticeChange}
+                  multiple
                 />
               </FilterCard>
               <FilterCard label={t("Target Land Use")}>
@@ -346,8 +349,9 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   size="small"
                   disabled={draftFilters.showDeleted}
                   value={draftFilters.targetSys}
-                  items={targetLandUseOptions}
+                  items={optionItems.targetSys}
                   onChange={handleTargetLandUseChange}
+                  multiple
                 />
               </FilterCard>
               <FilterCard label={t("Submission Cycle")}>
@@ -356,7 +360,7 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   size="small"
                   disabled={draftFilters.showDeleted}
                   value={draftFilters.submissionCycle}
-                  items={submissionCycleOptions}
+                  items={optionItems.submissionCycle}
                   onChange={handleSubmissionCycleChange}
                   multiple
                 />
