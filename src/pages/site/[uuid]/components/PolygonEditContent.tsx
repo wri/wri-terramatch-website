@@ -1258,9 +1258,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                   <Switch
                     name="showPlotsOnMap"
                     checked={plotsVisible}
-                    onCheckedChange={({ checked }: { checked?: boolean | "indeterminate" }) =>
-                      setPlotsVisible(checked === true)
-                    }
+                    onChange={(_name, checked) => setPlotsVisible(checked)}
                   >
                     {t("Show Plots on Map")}
                   </Switch>

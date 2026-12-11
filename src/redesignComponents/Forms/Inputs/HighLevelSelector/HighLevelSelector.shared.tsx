@@ -1,4 +1,4 @@
-import { Box, Flex, Portal, Text } from "@chakra-ui/react";
+import { Box, Flex, Portal, Select, Text } from "@chakra-ui/react";
 import { FC, Fragment, PropsWithChildren, ReactNode, useState } from "react";
 
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon, FolderOpenIcon } from "@/redesignComponents/foundations/Icons";
@@ -104,7 +104,7 @@ export const SelectorEmptyMessage: FC<SelectorTextProps> = ({ children }) => (
 
 interface SelectorMenuProps {
   Content: ChakraSlot;
-  Item: ChakraSlot;
+  Item: typeof Select.Item;
   ItemGroup: ChakraSlot;
   ItemGroupLabel: ChakraSlot;
   ItemIndicator: ChakraSlot;
