@@ -9,7 +9,9 @@ import {
   getImageTransform,
   ImagePosition
 } from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
-import { EditIcon, RejectedIcon } from "@/redesignComponents/foundations/Icons";
+import { RejectedIcon } from "@/redesignComponents/foundations/Icons";
+
+import EditImageOverlay from "../EditImageOverlay/EditImageOverlay";
 
 const LOGO_SIZE_REM = resolveRemSizeValue(20);
 
@@ -81,24 +83,7 @@ const OrganisationLogo: FC<OrganisationLogoProps> = ({ src, alt, scale, position
           onError={() => setLoadError(true)}
         />
       )}
-      <Flex
-        position="absolute"
-        inset={0}
-        alignItems="center"
-        justifyContent="center"
-        borderRadius="full"
-        className="bg-theme-primary-900/80 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100"
-      >
-        <Button
-          variant="borderless"
-          typeVariant="dark"
-          size="small"
-          leftIcon={<EditIcon className="h-3 w-3" />}
-          onClick={onEditClick}
-        >
-          {t("Edit")}
-        </Button>
-      </Flex>
+      <EditImageOverlay onEditClick={onEditClick} />
     </Flex>
   );
 };
