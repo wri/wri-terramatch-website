@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { isEqual } from "lodash";
 import { useMemo } from "react";
 
+import { withoutChangeRequestUploads } from "@/admin/components/ResourceTabs/ChangeRequestsTab/changeRequestUploads";
 import { getFormEntries } from "@/components/extensive/WizardForm/FormSummaryRow/getFormEntries";
 import { FieldInputType } from "@/components/extensive/WizardForm/types";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
@@ -39,7 +40,10 @@ export default function useFormChanges(
   entity: Entity
 ): StepChange[] {
   const t = useT();
-  const currentValues = useMemo(() => formDefaultValues(current, fieldsProvider), [current, fieldsProvider]);
+  const currentValues = useMemo(
+    () => formDefaultValues(withoutChangeRequestUploads(fieldsProvider, current, changed), fieldsProvider),
+    [changed, current, fieldsProvider]
+  );
   const changedValues = useMemo(() => formDefaultValues(changed ?? {}, fieldsProvider), [changed, fieldsProvider]);
   return useMemo(
     () =>
