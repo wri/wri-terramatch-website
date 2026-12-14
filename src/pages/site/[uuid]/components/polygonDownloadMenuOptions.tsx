@@ -1,3 +1,5 @@
+import { useT } from "@transifex/react";
+
 import { IMultiActionButtonProps } from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
 
 import type { PolygonDownloadFormat } from "../hooks/useSitePolygonBulkActions";
@@ -12,7 +14,7 @@ export type PolygonDownloadMenuSection = {
 };
 
 export const buildPolygonDownloadMenuOptions = (
-  t: (key: string) => string,
+  t: ReturnType<typeof useT>,
   sections: PolygonDownloadMenuSection[]
 ): DownloadMenuOption[] =>
   sections.flatMap(({ value, title, onDownload, disabled }) => [
