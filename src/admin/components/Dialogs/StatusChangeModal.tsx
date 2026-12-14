@@ -60,7 +60,7 @@ const StatusChangeModal: FC<StatusChangeModalProps> = ({ handleClose, status, ..
   const t = useT();
 
   const v3Resource = useMemo(() => v3EntityName(resource as SingularEntityName) as FormEntity, [resource]);
-  const [, { isUpdating, updateFailure, update }] = useFullEntity(v3Resource, record.uuid);
+  const [, { data: entity, isUpdating, updateFailure, update }] = useFullEntity(v3Resource, record.uuid);
 
   // For a v3 update, the store already has the updated resource, but react-admin doesn't know about it.
   // This will be a quick cache get in that case, instead of another server round trip.
@@ -75,6 +75,7 @@ const StatusChangeModal: FC<StatusChangeModalProps> = ({ handleClose, status, ..
           const reportEntityType = resolveReportEntityTypeFromAdminResource(resource);
           if (reportEntityType != null) {
             trackReportAnalyticsEvent(status === "approved" ? "report_approved" : "report_needs_more_info", {
+              entity,
               entityType: reportEntityType,
               entityId: record.uuid,
               userRole: getAnalyticsUserRole()
@@ -84,7 +85,7 @@ const StatusChangeModal: FC<StatusChangeModalProps> = ({ handleClose, status, ..
 
         refetch();
       },
-      [record.uuid, refetch, resource, status]
+      [entity, record.uuid, refetch, resource, status]
     )
   );
 

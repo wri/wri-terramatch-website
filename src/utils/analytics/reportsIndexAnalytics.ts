@@ -12,7 +12,7 @@ import {
   ReportUserRole,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
-import { Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
+import { FormAnalyticsEntity, Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
 
 type IndexSortField =
   | "change_request_status"
@@ -212,13 +212,16 @@ export const trackIndexBulkActionSubmitted = ({
 export const trackReportsIndexReportOpened = ({
   entityType,
   entityId,
+  entity,
   userRole = getAnalyticsUserRole()
 }: {
   entityType: ReportEntityType;
   entityId: string;
+  entity?: FormAnalyticsEntity;
   userRole?: ReportUserRole;
 }): void => {
   trackReportAnalyticsEvent("report_opened", {
+    entity,
     entityType,
     entityId,
     userRole,
@@ -267,13 +270,16 @@ export const trackReportOverviewAccordionExpanded = ({
 export const trackReportOverviewReportOpened = ({
   entityType,
   entityId,
+  entity,
   userRole = getAnalyticsUserRole()
 }: {
   entityType: ReportEntityType;
   entityId: string;
+  entity?: FormAnalyticsEntity;
   userRole?: ReportUserRole;
 }): void => {
   trackReportAnalyticsEvent("report_opened", {
+    entity,
     entityType,
     entityId,
     userRole,
