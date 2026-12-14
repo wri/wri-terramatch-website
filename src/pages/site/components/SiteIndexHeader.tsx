@@ -12,6 +12,7 @@ import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/compon
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
@@ -111,24 +112,37 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
     [onQueryChange, trackSearchSubmitted]
   );
 
+  const needsActionActive = isEntityNeedsActionSelection(statusFilters, updateFilters);
+  const { getNeedsActionChange } = useNeedsActionTracking(needsActionActive);
+
   const applyFilters = useCallback(
-    (nextStatusFilters: SiteIndexFilterStatus[], nextUpdateFilters: SiteIndexFilterUpdate[], clearedAll = false) => {
+    (
+      nextStatusFilters: SiteIndexFilterStatus[],
+      nextUpdateFilters: SiteIndexFilterUpdate[],
+      changeSource: FilterChangeSource = "filters"
+    ) => {
       // The "Complete" option is the backend's approved change request status.
       analytics?.trackFiltersChanged({
         previous: { status: statusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(updateFilters) },
         next: { status: nextStatusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(nextUpdateFilters) },
-        clearedAll
+        clearedAll: changeSource === "clearAll",
+        needsAction: getNeedsActionChange(
+          changeSource,
+          isEntityNeedsActionSelection(nextStatusFilters, nextUpdateFilters)
+        )
       });
       onApplyFilters(nextStatusFilters, nextUpdateFilters);
     },
-    [analytics, onApplyFilters, statusFilters, updateFilters]
+    [analytics, getNeedsActionChange, onApplyFilters, statusFilters, updateFilters]
   );
 
   // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
   // both, so turning it off (or removing either chip) clears both.
-  const needsActionActive = isEntityNeedsActionSelection(statusFilters, updateFilters);
   const toggleNeedsAction = useCallback(
-    () => (needsActionActive ? applyFilters([], []) : applyFilters(needsAction.statuses, needsAction.updateStatuses)),
+    () =>
+      needsActionActive
+        ? applyFilters([], [], "quickFilter")
+        : applyFilters(needsAction.statuses, needsAction.updateStatuses, "quickFilter"),
     [applyFilters, needsAction, needsActionActive]
   );
   // While it is on, the count is what's in view; otherwise it's what turning it on would show.
@@ -225,7 +239,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       }
       selectedFilters={selectedFilters}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [], true)}
+      onClearFilters={() => applyFilters([], [], "clearAll")}
       showClearFilters={selectedFilters.length > 0}
       button={embeddedInProject ? addSiteButton : undefined}
     />

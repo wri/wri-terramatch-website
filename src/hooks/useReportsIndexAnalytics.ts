@@ -4,8 +4,6 @@ import type { SortColumn } from "@/redesignComponents/dataDisplay/Table/tableUti
 import { ReportEntityType } from "@/utils/analytics/reportAnalytics";
 import {
   IndexBulkActionType,
-  IndexDateDimension,
-  IndexFilterValues,
   IndexPeriodStatus,
   IndexRowActionType,
   IndexSearchScope,
@@ -25,17 +23,9 @@ import {
 const SEARCH_TRACKING_DELAY_MS = 1000;
 
 export const useReportsIndexAnalytics = () => {
-  const trackFiltersChanged = useCallback(
-    (params: {
-      previous: IndexFilterValues;
-      next: IndexFilterValues;
-      dateDimension: IndexDateDimension;
-      clearedAll: boolean;
-    }) => {
-      trackIndexFiltersChanged(params);
-    },
-    []
-  );
+  const trackFiltersChanged = useCallback((params: Parameters<typeof trackIndexFiltersChanged>[0]) => {
+    trackIndexFiltersChanged(params);
+  }, []);
 
   const trackSortApplied = useCallback(({ key, order }: SortColumn) => {
     // An empty order means the sort was removed, which is not a sort choice.

@@ -13,6 +13,7 @@ import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
@@ -65,23 +66,29 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const analytics = useEntityIndexAnalytics();
   const { trackSearchQueryChanged } = useEntityIndexSearchTracking();
 
+  const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
+  const { getNeedsActionChange } = useNeedsActionTracking(needsActionActive);
+
   const applyFilters = useCallback(
-    (nextStatuses: string[], nextUpdates: string[], clearedAll = false) => {
+    (nextStatuses: string[], nextUpdates: string[], changeSource: FilterChangeSource = "filters") => {
       analytics?.trackFiltersChanged({
         previous: { status: statuses, change_request_status: updates },
         next: { status: nextStatuses, change_request_status: nextUpdates },
-        clearedAll
+        clearedAll: changeSource === "clearAll",
+        needsAction: getNeedsActionChange(changeSource, isEntityNeedsActionSelection(nextStatuses, nextUpdates))
       });
       onApplyFilters(nextStatuses, nextUpdates);
     },
-    [analytics, onApplyFilters, statuses, updates]
+    [analytics, getNeedsActionChange, onApplyFilters, statuses, updates]
   );
 
   // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
   // both, so turning it off (or removing either chip) clears both.
-  const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
   const toggleNeedsAction = useCallback(
-    () => (needsActionActive ? applyFilters([], []) : applyFilters(needsAction.statuses, needsAction.updateStatuses)),
+    () =>
+      needsActionActive
+        ? applyFilters([], [], "quickFilter")
+        : applyFilters(needsAction.statuses, needsAction.updateStatuses, "quickFilter"),
     [applyFilters, needsAction, needsActionActive]
   );
   // While it is on, the count is what's in view; otherwise it's what turning it on would show.
@@ -208,7 +215,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       selectedFilters={activeFilterLabels}
       showClearFilters={activeFilterLabels.length > 0}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [], true)}
+      onClearFilters={() => applyFilters([], [], "clearAll")}
       button={embeddedInProject ? addNurseryButton : undefined}
     />
   );

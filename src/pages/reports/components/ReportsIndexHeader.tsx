@@ -11,6 +11,7 @@ import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constant
 import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
+import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
@@ -180,20 +181,28 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const statusOptions = useMemo(() => getReportStatusOptions(t), [t]);
   const updateStatusOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
 
+  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses, selectedFilters.updateStatuses);
+  const { getNeedsActionChange, resetNeedsAction } = useNeedsActionTracking(needsActionActive, activeTab);
+
   // Every filter change the user makes (drawer Apply, chip removal, Clear all) goes through here. The
   // filters the page sets up itself call setFilters directly, so they aren't reported as filter usage.
   const updateActiveFilters = useCallback(
-    (next: ReportFilterState, clearedAll = false) => {
+    (next: ReportFilterState, changeSource: FilterChangeSource = "filters") => {
+      const nextSelected = entityProfile ? next : getFiltersForReportsTab(next, activeTab);
       trackFiltersChanged({
         previous: toIndexFilterValues(selectedFilters, format),
-        next: toIndexFilterValues(entityProfile ? next : getFiltersForReportsTab(next, activeTab), format),
+        next: toIndexFilterValues(nextSelected, format),
         dateDimension:
           getReportPeriodControl(activeTab, next.reportTypes) === "date-range" ? "disturbance_date" : "due_date",
-        clearedAll
+        clearedAll: changeSource === "clearAll",
+        needsAction: getNeedsActionChange(
+          changeSource,
+          isReportsNeedsActionSelection(nextSelected.statuses, nextSelected.updateStatuses)
+        )
       });
       setFilters(next);
     },
-    [activeTab, entityProfile, format, selectedFilters, setFilters, trackFiltersChanged]
+    [activeTab, entityProfile, format, getNeedsActionChange, selectedFilters, setFilters, trackFiltersChanged]
   );
 
   const initialFiltersSourceRef = useRef<string | undefined>(undefined);
@@ -202,8 +211,9 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     if (reportTypeFromQuery == null && initialFiltersSourceRef.current === filtersSource) return;
     initialFiltersSourceRef.current = filtersSource;
     const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
+    resetNeedsAction();
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
+  }, [reportTypeFromQuery, resetNeedsAction, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
@@ -218,7 +228,6 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
 
   // "Needs Action" is on while the ticked statuses and update statuses only select reports that need action. It sets
   // both, so turning it off (or removing either chip) clears both.
-  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses, selectedFilters.updateStatuses);
   const clearNeedsActionFilters = useMemo(
     () => ({ ...selectedFilters, statuses: [], updateStatuses: [] }),
     [selectedFilters]
@@ -294,7 +303,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       updateActiveFilters(
         needsActionActive
           ? clearNeedsActionFilters
-          : { ...selectedFilters, statuses: needsAction.statuses, updateStatuses: needsAction.updateStatuses }
+          : { ...selectedFilters, statuses: needsAction.statuses, updateStatuses: needsAction.updateStatuses },
+        "quickFilter"
       ),
     [clearNeedsActionFilters, needsAction, needsActionActive, selectedFilters, updateActiveFilters]
   );
@@ -302,7 +312,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const needsActionCount = needsActionActive ? reportCount : needsAction.count;
 
   const clearFilters = useCallback(() => {
-    updateActiveFilters(EMPTY_REPORT_FILTERS, true);
+    updateActiveFilters(EMPTY_REPORT_FILTERS, "clearAll");
     // On an entity profile tab the filters are local; never navigate away to the reports index.
     if (entityProfile) return;
     if (source === "project") {
