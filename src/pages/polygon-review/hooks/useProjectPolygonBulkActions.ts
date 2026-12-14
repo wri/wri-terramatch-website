@@ -124,6 +124,7 @@ export const useProjectPolygonBulkActions = ({
   useSitePolygonValidationPoll({
     entityName: "projects",
     entityUuid,
+    polygonsData: polygons,
     pendingValidationPolygonUuids: validationState.pendingValidationPolygonUuids,
     setPendingValidationPolygonUuids: validationState.setPendingValidationPolygonUuids,
     setSupplementalValidations: validationState.setSupplementalValidations,

@@ -19,10 +19,10 @@ import { useOnUnmount } from "@/hooks/useOnMount";
 import { useProjectOrgFormData } from "@/hooks/useProjectOrgFormData";
 import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
+import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
 import {
   getAnalyticsUserRole,
   isReportReopened,
-  PAGE_CONTEXT_REPORT_OVERVIEW,
   resolveReportEntityTypeFromEntityName,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
@@ -85,7 +85,7 @@ const EntityEditDisplay = () => {
       entityType: reportEntityType,
       entityId: entityUUID,
       userRole: getAnalyticsUserRole(),
-      page_context: PAGE_CONTEXT_REPORT_OVERVIEW
+      page_context: PAGE_CONTEXT_REPORT_EDIT
     };
 
     trackReportAnalyticsEvent("report_opened", analyticsContext);

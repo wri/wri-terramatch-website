@@ -8,6 +8,8 @@ export const getOrganisationEditUrl = (organisationUuid: string, stepId?: string
 
 export const ORGANISATION_PROJECTS_URL = "/my-projects";
 
+export const FOCUS_FIELD_QUERY_PARAM = "field";
+
 export const getOrganisationFinancialReportsUrl = (organisationUuid: string) =>
   `${REPORTS_INDEX_PATH}?${new URLSearchParams({
     view: organisationUuid,

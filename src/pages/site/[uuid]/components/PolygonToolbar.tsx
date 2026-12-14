@@ -1,6 +1,7 @@
 import { useT } from "@transifex/react";
-import { FC, useState } from "react";
+import { FC, useMemo, useState } from "react";
 
+import { PolygonEntityScopeProps } from "@/connections/SitePolygons";
 import { usePolygonActionLocked } from "@/context/polygonActionLock.store";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
@@ -18,6 +19,8 @@ interface PolygonToolbarProps {
   siteUuid: string;
   resultCount: number;
   polygonSearch: string;
+  /** The applied (debounced) search term, so the filter drawer's option counts match the table. */
+  appliedSearch: string;
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
   isAdminReview?: boolean;
@@ -31,6 +34,7 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
   siteUuid,
   resultCount,
   polygonSearch,
+  appliedSearch,
   polygonFilters,
   activeFilterLabels,
   isAdminReview = false,
@@ -43,6 +47,10 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
   const isActionLocked = usePolygonActionLocked();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [searchResetKey, setSearchResetKey] = useState(0);
+  const facetCountScope = useMemo<PolygonEntityScopeProps>(
+    () => ({ entityName: "sites", entityUuid: siteUuid }),
+    [siteUuid]
+  );
 
   const handleOnClickFilterButton = () => {
     setIsFilterDrawerOpen(true);
@@ -97,6 +105,8 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
         open={isFilterDrawerOpen}
         filters={polygonFilters}
         isAdminReview={isAdminReview}
+        facetCountScope={facetCountScope}
+        search={appliedSearch}
         calcAreaBounds={calcAreaBounds}
         onApplyFilters={handleApplyFilters}
         onClearFilters={handleOnClearFilters}

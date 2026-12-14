@@ -4,6 +4,7 @@ import classNames from "classnames";
 import { useRouter } from "next/router";
 import { FC, Fragment, PropsWithChildren, useEffect } from "react";
 
+import { useFinancialReportIndex } from "@/connections/Entity";
 import { useMyOrg } from "@/connections/Organisation";
 import { useReportingFrameworks } from "@/connections/ReportingFramework";
 import { useMyUser } from "@/connections/User";
@@ -64,7 +65,14 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
   const frameworkSections = getFrameworkNavSections(myUser?.frameworks, reportingFrameworks);
   const showSites = isAdmin || frameworkSections.hasSites;
   const showNurseries = isAdmin || frameworkSections.hasNurseries;
-  const showReports = isAdmin || frameworkSections.hasReports;
+  // Organisation members who are not on any project still get Reports once their organisation has a financial report.
+  const [, { indexTotal: organisationFinancialReportCount }] = useFinancialReportIndex({
+    filter: { organisationUuid: myOrg?.organisationId },
+    pageNumber: 1,
+    pageSize: 1,
+    enabled: !isAdmin && !frameworkSections.hasReports && myOrg?.organisationId != null
+  });
+  const showReports = isAdmin || frameworkSections.hasReports || (organisationFinancialReportCount ?? 0) > 0;
   const showLoggedInFooter = router.pathname === "/home";
   const showSideNavigation = !ROUTES_WITHOUT_SIDE_NAVIGATION.includes(router.pathname);
 

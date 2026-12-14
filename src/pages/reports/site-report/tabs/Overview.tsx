@@ -13,19 +13,16 @@ import PageContent from "@/components/extensive/PageElements/PageContent/PageCon
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import HighLevelMetricsCard from "@/components/reports/HighLevelMetrics/HighLevelMetricsCard";
 import { pruneSitePolygonsCache, useSitePolygonMapIndex } from "@/connections/SitePolygons";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { Framework } from "@/context/framework.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import { SitePolygonDataProvider } from "@/context/sitePolygon.provider";
 import { SiteFullDto, SiteReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
-import { getEntitySetupButtonLabel } from "@/helpers/entity";
+import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
-import { useIsAdmin } from "@/hooks/useIsAdmin";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import LatestImagesSectionTab from "@/pages/project/[uuid]/tabs/LatestImagesSection";
 import SiteReportKeyIndicatorsInsights from "@/pages/reports/site-report/components/KeyIndicatorsInsights";
 import { SITE_POLYGON_MAP_INITIAL_HEIGHT } from "@/pages/site/[uuid]/constants/sitePolygonMapSizing";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import { AreaHectaresIcon } from "@/redesignComponents/foundations/Icons";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons/Function/ChevronRightIcon";
 import { createMetricsCardCtaHandler } from "@/utils/analytics/metricsCardAnalytics";
@@ -90,19 +87,14 @@ const Overview: FC<OverviewProps> = ({ siteReport, site, workdaysTotal }) => {
 
   const editButtonLabel = getEntitySetupButtonLabel(t, siteReport.status, isReportSetupComplete);
 
-  const isAdmin = useIsAdmin();
-
   const statusTag = useMemo(() => {
-    if (siteReport.updateRequestStatus === PENDING_APPROVAL) {
-      return <TagSubmission size="small" state={isAdmin ? "pending-approval" : "pending-approval-neutral"} />;
-    }
-
-    if (siteReport.nothingToReport) {
+    const status = getOverviewStatus(siteReport.status, siteReport.updateRequestStatus);
+    if (status === siteReport.status && siteReport.nothingToReport) {
       return <StatusTag size="small" status={"nothing-reported"} />;
     }
 
-    return <StatusTag size="small" status={siteReport.status} />;
-  }, [siteReport.status, siteReport.updateRequestStatus, isAdmin, siteReport.nothingToReport]);
+    return <StatusTag size="small" status={status} />;
+  }, [siteReport.status, siteReport.updateRequestStatus, siteReport.nothingToReport]);
 
   const isHBFFramework = siteReport.frameworkKey === Framework.HBF;
 

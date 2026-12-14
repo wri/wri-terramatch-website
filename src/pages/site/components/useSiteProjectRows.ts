@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexSiteConnection, useFullProject } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import type { ProjectSitesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -14,7 +15,6 @@ export type SiteProjectFilters = {
   search: string;
   statusFilters: SiteIndexStatus[];
   updateFilters: SiteIndexUpdate[];
-  needsAction: boolean;
 };
 
 /**
@@ -22,18 +22,18 @@ export type SiteProjectFilters = {
  * project's header metrics. Only enabled once the project section is opened.
  */
 export const useSiteProjectRows = (meta: ProjectSitesMetaDto, filters: SiteProjectFilters, enabled: boolean) => {
-  const { search, statusFilters, updateFilters, needsAction } = filters;
+  const { search, statusFilters, updateFilters } = filters;
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
   const filter = useMemo(
     () => ({
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
-      // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
-      status: needsAction || statusFilters.length === 0 ? undefined : statusFilters,
+      status: statusFilters.length > 0 ? statusFilters : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
-      needsAction: needsAction ? true : undefined
+      // While "Needs Action" is on, its update status only applies to the approved sites.
+      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined
     }),
-    [meta.uuid, needsAction, search, statusFilters, updateRequestStatuses]
+    [meta.uuid, search, statusFilters, updateRequestStatuses]
   );
 
   const sites = useInfinitePages(indexSiteConnection, { enabled, filter }, SITE_PAGE_SIZE);

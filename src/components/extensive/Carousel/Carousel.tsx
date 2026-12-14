@@ -5,8 +5,9 @@ import "swiper/css/pagination";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { type JSX, useEffect, useRef } from "react";
-import { Navigation, Pagination, SwiperOptions } from "swiper";
+import { Navigation, Pagination } from "swiper/modules";
 import { Swiper, SwiperProps, SwiperSlide } from "swiper/react";
+import { SwiperOptions } from "swiper/types";
 
 import Icon, { IconNames } from "../Icon/Icon";
 

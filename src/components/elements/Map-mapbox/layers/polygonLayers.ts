@@ -119,7 +119,7 @@ export const addFilterOfPolygonsData = (map: MapboxMap, polygonsData: Record<str
 };
 
 export const addFilterOnLayer = (layer: LayerType, parsedPolygonData: Record<string, string[]>, map: MapboxMap) => {
-  addSourceToLayer(layer, map, parsedPolygonData);
+  loadLayersInMap(map, parsedPolygonData, layer);
 };
 
 export const setFilterLandscape = (map: MapboxMap, layerName: string, landscapes: string[]) => {

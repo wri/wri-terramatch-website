@@ -1,4 +1,4 @@
-import { toArray } from "lodash";
+import { camelCase, Dictionary, mapKeys, toArray } from "lodash";
 import { BooleanInput } from "react-admin";
 import * as yup from "yup";
 
@@ -16,6 +16,10 @@ const isGeneralDocumentCollection = (c: string | null | undefined): boolean =>
 const GENERAL_DOCUMENTS_MAX_MB = 5;
 const DEFAULT_MAX_FILE_SIZE_MB = 10;
 const BYTES_PER_MB = 1024 * 1024;
+
+/** Change requests saved before the v3 forms migration hold their media in the v2 API's snake_case shape. */
+const fromLegacyShape = (file: Dictionary<unknown> | null) =>
+  file?.file_name == null ? file : mapKeys(file, (_, key) => camelCase(key));
 
 export const FileField: FormFieldFactory = {
   addValidation: addValidationWith(({ validation, multiChoice }) => {
@@ -51,6 +55,12 @@ export const FileField: FormFieldFactory = {
   },
 
   getAnswer: ({ name }, formValues) => formValues[name],
+
+  defaultValue: ({ name }, formValues) => {
+    const answer = formValues[name];
+    if (answer == null) return formValues;
+    return { ...formValues, [name]: Array.isArray(answer) ? answer.map(fromLegacyShape) : fromLegacyShape(answer) };
+  },
 
   addFormEntries: (entries, field, formValues, { fieldsProvider, nullText, t }) => {
     const answer = getAnswer(field, formValues, fieldsProvider) as UploadedFile | UploadedFile[] | null | undefined;

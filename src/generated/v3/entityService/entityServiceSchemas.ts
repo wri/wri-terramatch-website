@@ -124,6 +124,7 @@ export type MediaDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -1102,6 +1103,7 @@ export type DisturbanceDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -1329,6 +1331,14 @@ export type ReportCountsDto = {
    * The distinct due month / year of reports matching the requested filters, newest first. The due date filters (dueDateFrom, dueDateTo, dueMonth, dueYear) are not applied to this list.
    */
   reportingPeriods: ReportingPeriodDto[];
+  /**
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one report, regardless of the requested statuses. Approved stands for approved reports with an information required change request. Null without needsAction.
+   */
+  needsActionStatuses: ("due" | "draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved report has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type EntityCountsDto = {
@@ -1336,6 +1346,14 @@ export type EntityCountsDto = {
    * The total number of entities matching the requested filters
    */
   total: number;
+  /**
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one entity, regardless of the requested statuses. Approved stands for approved entities with an information required change request. Null without needsAction.
+   */
+  needsActionStatuses: ("draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved entity has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type ProjectLightDto = {
@@ -1608,6 +1626,7 @@ export type DisturbanceReportEntryDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -1795,11 +1814,11 @@ export type ProjectMetaDto = {
    */
   level0Project: string[] | null;
   /**
-   * Number of approved sites
+   * Number of sites in any status
    */
   totalSites: number;
   /**
-   * Number of approved nurseries
+   * Number of nurseries in any status
    */
   totalNurseries: number;
   /**
@@ -1833,6 +1852,17 @@ export type ProjectMetaDto = {
    */
   totalJobsCreated: number;
   jobsCreatedGoal: number | null;
+};
+
+export type ProjectMetaFilterOptionsDto = {
+  /**
+   * Framework keys of the projects, sorted
+   */
+  frameworkKeys: string[];
+  /**
+   * Level 0 country codes of the projects, sorted
+   */
+  countries: string[];
 };
 
 export type EntitySearchResultDto = {
@@ -2711,6 +2741,7 @@ export type FinancialIndicatorDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -2746,6 +2777,7 @@ export type FundingTypeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3406,6 +3438,7 @@ export type TrackingDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3456,6 +3489,7 @@ export type SeedingDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3491,6 +3525,7 @@ export type TreeSpeciesDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3525,6 +3560,7 @@ export type InvasiveDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3556,6 +3592,7 @@ export type StrataDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.

@@ -19,6 +19,8 @@ type SummaryItemProps = {
   subtitle?: string;
   formHook: UseFormReturn;
   downloadButtonText?: string;
+  /** Replaces the default answers CSV download. */
+  onDownload?: () => void;
   setSelectedStepIndex: (value: SetStateAction<number>) => void;
   onSubmitStep: (data: any) => void;
   onSaveAndExit: () => void;
@@ -40,6 +42,7 @@ const SummaryItem: FC<SummaryItemProps> = ({
   subtitle,
   formHook,
   downloadButtonText,
+  onDownload,
   setSelectedStepIndex,
   onSubmitStep,
   onSaveAndExit,
@@ -75,10 +78,11 @@ const SummaryItem: FC<SummaryItemProps> = ({
     }
   };
 
-  const handleDownloadAnswers = useDownloadFormAnswers({
+  const downloadFormAnswers = useDownloadFormAnswers({
     fieldsProvider,
     formHook
   });
+  const handleDownloadAnswers = onDownload ?? downloadFormAnswers;
 
   return (
     <div

@@ -166,6 +166,44 @@ const toProjectSection = (draft: ProjectSectionDraft): AdditionalReportsEntitySe
 };
 
 /**
+ * Only the organisation's financial reports, for members who are not on any project (so there is
+ * no project to anchor the full reports index on).
+ */
+export const useOrganisationFinancialReportsData = (
+  organisationUuid: string,
+  organisationName: string | null
+): AdditionalReportsDataState => {
+  const [loaded, financialReports, failure] = useAllPages(indexFinancialReportConnection, {
+    ...INDEX_PROPS,
+    filter: { organisationUuid }
+  });
+
+  const sections = useMemo((): AdditionalReportsEntitySection[] => {
+    if (!loaded || failure != null || financialReports.length === 0) return [];
+
+    return [
+      {
+        id: organisationUuid,
+        type: "organisation",
+        name: organisationName,
+        caption: "Organisation",
+        organisationUuid,
+        groups: [
+          {
+            id: `${organisationUuid}-financial-reports`,
+            type: "financial-report",
+            reports: financialReports.map(toFinancialReport)
+          }
+        ],
+        children: []
+      }
+    ];
+  }, [failure, financialReports, loaded, organisationName, organisationUuid]);
+
+  return { loading: !loaded, sections, error: failure != null };
+};
+
+/**
  * Additional Reports are organisation-first: financial reports hang off the org, SRP and
  * disturbance reports hang off each project inside that org.
  *

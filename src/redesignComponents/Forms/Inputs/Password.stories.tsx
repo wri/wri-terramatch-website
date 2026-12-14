@@ -55,3 +55,12 @@ export const NoValidations: Story = {
     required: true
   }
 };
+
+export const WithError: Story = {
+  args: {
+    label: "Label",
+    required: true,
+    hideValidations: true,
+    errorMessage: "This field is required"
+  }
+};

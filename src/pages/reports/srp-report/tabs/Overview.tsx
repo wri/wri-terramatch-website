@@ -7,14 +7,12 @@ import ContactSupport from "@/components/extensive/PageElements/ContactSupport/C
 import MetricCardsRow from "@/components/extensive/PageElements/MetricCardsRow/MetricCardsRow";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { SrpReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
-import { getEntitySetupButtonLabel } from "@/helpers/entity";
+import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import NothingToReportEmptyState from "@/pages/reports/nursery-report/components/NothingToReportEmptyState";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import MetricCard from "@/redesignComponents/dataDisplay/Metrics/MetricCard";
 import { ChevronRightIcon, PartnersIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
@@ -41,13 +39,10 @@ const SrpReportOverviewTab: FC<SrpReportOverviewTabProps> = ({ report, onViewDet
     useInformationRequiredModal: true
   });
 
-  const statusTag = useMemo(() => {
-    if (report.updateRequestStatus === PENDING_APPROVAL) {
-      return <TagSubmission size="small" state="pending-approval" />;
-    }
-
-    return <StatusTag size="small" status={report.status} />;
-  }, [report.status, report.updateRequestStatus]);
+  const statusTag = useMemo(
+    () => <StatusTag size="small" status={getOverviewStatus(report.status, report.updateRequestStatus)} />,
+    [report.status, report.updateRequestStatus]
+  );
 
   if (report.nothingToReport) {
     return (

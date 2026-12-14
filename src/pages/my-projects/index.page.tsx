@@ -6,7 +6,7 @@ import { FC, useCallback, useMemo, useState } from "react";
 
 import IndexLoadingRow from "@/components/extensive/EntityIndex/IndexLoadingRow";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
-import { useProjectMetaIndex } from "@/connections/Entity";
+import { useProjectMetaFilterOptions, useProjectMetaIndex } from "@/connections/Entity";
 import { useGadmOptions } from "@/connections/Gadm";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
@@ -51,6 +51,7 @@ const MyProjectsPage: FC = () => {
   const isOrgPending = isOrgLoaded && organisation?.status !== "approved";
   const isFiltered = query !== "" || !isEqual(filters, EMPTY_MY_PROJECTS_FILTERS);
   const showToolbar = !isOrgPending && (isFiltered || total >= MIN_PROJECTS_FOR_TOOLBAR);
+  const [, { data: projectFilterOptions }] = useProjectMetaFilterOptions({ enabled: showToolbar });
 
   const [isLoaded, { data: projects, indexTotal, loadFailure }] = useProjectMetaIndex({
     enabled: isOrgLoaded && !isOrgPending,
@@ -62,21 +63,23 @@ const MyProjectsPage: FC = () => {
   useOnUnmount(() => {
     ApiSlice.pruneIndex("projectMetas", "");
     ApiSlice.pruneCache("projectMetas");
+    ApiSlice.pruneCache("projectMetaFilterOptions");
   });
 
   useValueChanged(indexTotal, () => {
     if (indexTotal != null) setTotal(indexTotal);
   });
 
-  const filterOptions = useMemo<MyProjectsFilterOptions>(
-    () => ({
+  const filterOptions = useMemo<MyProjectsFilterOptions>(() => {
+    const frameworkKeys = projectFilterOptions?.frameworkKeys ?? [];
+    const countries = projectFilterOptions?.countries ?? [];
+    return {
       statuses: getProjectStatusOptions(t),
       plantingStatuses: getPlantingStatusOptions(t),
-      programmes: getProgrammeOptions(user?.frameworks ?? []),
-      countries: countryOptions ?? []
-    }),
-    [countryOptions, t, user?.frameworks]
-  );
+      programmes: getProgrammeOptions((user?.frameworks ?? []).filter(({ slug }) => frameworkKeys.includes(slug))),
+      countries: (countryOptions ?? []).filter(({ value }) => countries.includes(value))
+    };
+  }, [countryOptions, projectFilterOptions, t, user?.frameworks]);
 
   const handleQueryChange = useDebounce(
     useCallback((nextQuery: string) => {

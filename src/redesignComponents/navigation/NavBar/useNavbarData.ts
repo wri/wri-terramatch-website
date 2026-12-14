@@ -94,6 +94,7 @@ export const useNavbarData = (): NavbarData => {
         ...(isOnDashboard
           ? [{ label: isAdmin ? t("Admin view") : t("Project Developer view"), onSelect: handleSwitchView }]
           : []),
+        { label: t("Account"), onSelect: () => router.push("/account") },
         { label: t("Logout"), onSelect: handleLogout }
       ]
     : [];

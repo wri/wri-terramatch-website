@@ -73,6 +73,12 @@ export const isEntityAwaitingApproval = (status?: string | null, updateRequestSt
 export const canEntityHaveChangeRequest = (status?: string | null): boolean =>
   status === "approved" || status === "information-required";
 
+/** Overview status tags show the change request status instead of the entity's while it is in review. */
+export const getOverviewStatus = (status?: string | null, updateRequestStatus?: string | null) =>
+  updateRequestStatus === "pending-approval" || updateRequestStatus === "information-required"
+    ? updateRequestStatus
+    : status;
+
 const ENTITY_DRAFT_STATUSES = new Set(["draft", "draft", "due"]);
 
 export const isEntityDraftInProgress = (status: string | null | undefined, isSetupComplete: boolean) =>

@@ -4,10 +4,10 @@ import { hasFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUti
 import { FormStepWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
 import { FormFieldsProvider, FormModelsDefinition } from "@/context/wizardForm.provider";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
 import {
   ACCORDION_CONTEXT_REPORT_DETAILS,
   getAnalyticsUserRole,
-  PAGE_CONTEXT_REPORT_OVERVIEW,
   ReportEntityType,
   resolveReportEntityType,
   resolveReportSectionName,
@@ -134,7 +134,7 @@ export const useReportAnalytics = ({
       trackReportAnalyticsEvent("accordion_expanded", {
         entityType: context.entityType,
         entityId: context.entityId,
-        page_context: PAGE_CONTEXT_REPORT_OVERVIEW,
+        page_context: PAGE_CONTEXT_REPORT_EDIT,
         accordion_context: ACCORDION_CONTEXT_REPORT_DETAILS,
         accordion_label: accordionLabel
       });

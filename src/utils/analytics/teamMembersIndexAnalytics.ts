@@ -62,7 +62,7 @@ export const createTeamMembersIndexAnalytics = (pageContext: PageContext) => {
       // An empty order means the sort was removed, which is not a sort choice.
       if (sortField == null || order === "") return;
 
-      track("index_sort_applied", { sort_field: sortField });
+      track("index_sort_applied", { sort_field: sortField, sort_direction: order === "desc" ? "desc" : "asc" });
     },
 
     trackSearchUsed: () => {

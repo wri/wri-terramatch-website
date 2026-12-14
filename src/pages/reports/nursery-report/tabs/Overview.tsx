@@ -12,14 +12,12 @@ import PageContent from "@/components/extensive/PageElements/PageContent/PageCon
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { usePlantTotalCount } from "@/components/extensive/Tables/TreeSpeciesTable/hooks";
 import HighLevelMetricsCard from "@/components/reports/HighLevelMetrics/HighLevelMetricsCard";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { isTerrafund, toFramework } from "@/context/framework.provider";
 import { NurseryReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
-import { getEntitySetupButtonLabel } from "@/helpers/entity";
+import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import LatestImagesSectionTab from "@/pages/project/[uuid]/tabs/LatestImagesSection";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import MetricCard from "@/redesignComponents/dataDisplay/Metrics/MetricCard";
 import { ChevronRightIcon, SeedlingsIcon } from "@/redesignComponents/foundations/Icons";
 import { createMetricsCardCtaHandler } from "@/utils/analytics/metricsCardAnalytics";
@@ -106,15 +104,12 @@ const NurseryReportOverviewContent: FC<NurseryReportOverviewProps> = ({ report }
   });
 
   const statusTag = useMemo(() => {
-    if (report.updateRequestStatus === PENDING_APPROVAL) {
-      return <TagSubmission size="small" state="pending-approval" />;
-    }
-
-    if (report.nothingToReport) {
+    const status = getOverviewStatus(report.status, report.updateRequestStatus);
+    if (status === report.status && report.nothingToReport) {
       return <StatusTag size="small" status={"nothing-reported"} />;
     }
 
-    return <StatusTag size="small" status={report.status} />;
+    return <StatusTag size="small" status={status} />;
   }, [report.status, report.updateRequestStatus, report.nothingToReport]);
 
   const isTerrafundFramework = isTerrafund(toFramework(report.frameworkKey));
