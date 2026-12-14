@@ -237,16 +237,15 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
     }));
   };
 
-  const handleOverlapChange = ({ checked }: CheckboxChange) => {
-    setDraftFilters(current => ({ ...current, hasOverlap: checked === true }));
+  const handleOverlapChange = (_name: string, checked: boolean) => {
+    setDraftFilters(current => ({ ...current, hasOverlap: checked }));
   };
 
-  const handleDisturbanceChange = ({ checked }: CheckboxChange) => {
-    setDraftFilters(current => ({ ...current, hasDisturbance: checked === true }));
+  const handleDisturbanceChange = (_name: string, checked: boolean) => {
+    setDraftFilters(current => ({ ...current, hasDisturbance: checked }));
   };
 
-  const handleShowDeletedChange = ({ checked }: CheckboxChange) => {
-    const showDeleted = checked === true;
+  const handleShowDeletedChange = (_name: string, showDeleted: boolean) => {
     if (showDeleted) {
       setDraftFilters(current => ({ ...EMPTY_POLYGON_FILTERS, sites: current.sites, showDeleted: true }));
     } else {
@@ -370,7 +369,7 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   name="overlap"
                   checked={draftFilters.hasOverlap}
                   disabled={draftFilters.showDeleted}
-                  onCheckedChange={handleOverlapChange}
+                  onChange={handleOverlapChange}
                 >
                   {t("Show Overlaps")}
                 </Switch>
@@ -378,18 +377,14 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   name="disturbance"
                   checked={draftFilters.hasDisturbance}
                   disabled={draftFilters.showDeleted}
-                  onCheckedChange={handleDisturbanceChange}
+                  onChange={handleDisturbanceChange}
                 >
                   {t("Show Disturbances")}
                 </Switch>
               </FilterCard>
               {isAdminReview && (
                 <FilterCard label={t("Deleted Polygons")}>
-                  <Switch
-                    name="showDeleted"
-                    checked={draftFilters.showDeleted}
-                    onCheckedChange={handleShowDeletedChange}
-                  >
+                  <Switch name="showDeleted" checked={draftFilters.showDeleted} onChange={handleShowDeletedChange}>
                     {t("Show Deleted Polygons")}
                   </Switch>
                 </FilterCard>

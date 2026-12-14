@@ -5,6 +5,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
+import { useMyOrg } from "@/connections/Organisation";
 import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
@@ -71,6 +72,9 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (isSingleProject && viewValue !== project.uuid) setViewValue(project.uuid);
   }, [isSingleProject, project.uuid, viewValue]);
   const projectUuidsInOrder = useMemo(() => (projects ?? []).map(item => item.uuid), [projects]);
+  const [, myOrg] = useMyOrg();
+  const myOrganisationUuid = myOrg.organisationId;
+  const myOrganisationName = myOrg.organisation?.name;
   const organisationViewItems = useMemo<HighLevelSelectorItem[]>(() => {
     const labelsByUuid = new Map<string, string>();
     (projects ?? []).forEach(item => {
@@ -80,11 +84,15 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (project.organisationUuid != null && !labelsByUuid.has(project.organisationUuid)) {
       labelsByUuid.set(project.organisationUuid, project.organisationName ?? t("Organisation"));
     }
+    // Members can reach their own organisation's financial reports even when they are on none of its projects.
+    if (myOrganisationUuid != null && !labelsByUuid.has(myOrganisationUuid)) {
+      labelsByUuid.set(myOrganisationUuid, myOrganisationName ?? t("Organisation"));
+    }
 
     return Array.from(labelsByUuid.entries())
       .sort((a, b) => a[1].localeCompare(b[1]))
       .map(([value, label]) => ({ value, label }));
-  }, [project.organisationName, project.organisationUuid, projects, t]);
+  }, [myOrganisationName, myOrganisationUuid, project.organisationName, project.organisationUuid, projects, t]);
   const isKnownProjectView = viewValue === project.uuid || (projects ?? []).some(item => item.uuid === viewValue);
   const isOrganisationView =
     organisationViewItems.some(item => item.value === viewValue) ||

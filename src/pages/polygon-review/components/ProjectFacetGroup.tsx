@@ -86,7 +86,7 @@ const ProjectFacetGroup: FC<ProjectFacetGroupProps> = ({
             value={value}
             checked={selected.includes(value)}
             disabled={disabled}
-            onCheckedChange={({ checked }) => onChange(toggleValue(selected, value, checked))}
+            onCheckedChange={({ checked }) => onChange(toggleValue(selected, value, checked === true))}
           >
             {label}
           </Checkbox>

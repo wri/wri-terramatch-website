@@ -57,6 +57,7 @@ export { LanguageIcon } from "./NavigationSections/LanguageIcon";
 export { LinkIcon } from "./Function/LinkIcon";
 export { LoadingIcon } from "./Function/LoadingIcon";
 export { LockIcon } from "./Function/LockIcon";
+export { MailIcon } from "./Function/MailIcon";
 export { MapViewIcon } from "./Function/MapViewIcon";
 export { MenuIcon } from "./Function/MenuIcon";
 export { MessagesIcon } from "./NavigationSections/MessagesIcon";

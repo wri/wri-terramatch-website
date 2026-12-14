@@ -33,11 +33,14 @@ const ChangeRequestsTab: FC<IProps> = ({ label, entity, singularEntity, ...rest 
   const [statusToChangeTo, setStatusToChangeTo] = useState<IStatus>();
 
   const enabled = entity != null && ctx?.record?.uuid != null;
-  const [updateRequestLoaded, { data: updateRequest }] = useUpdateRequest({
+  const [updateRequestLoaded, { data: latestUpdateRequest }] = useUpdateRequest({
     entity,
     uuid: ctx?.record?.uuid,
     enabled
   });
+  // The BE only serves the current (not yet approved) update request. Approving one leaves the
+  // approved record from the update response in the cache, but there is nothing left to review.
+  const updateRequest = latestUpdateRequest?.status === "approved" ? undefined : latestUpdateRequest;
   const [providerLoaded, fieldsProvider] = useApiFieldsProvider(updateRequest?.formUuid);
 
   const entityDef = useMemo(
@@ -111,8 +114,6 @@ const ChangeRequestsTab: FC<IProps> = ({ label, entity, singularEntity, ...rest 
                               return "Pending Approval";
                             case "information-required":
                               return "Information Required";
-                            case "approved":
-                              return "Approved";
                             default:
                               return "-";
                           }
@@ -135,7 +136,7 @@ const ChangeRequestsTab: FC<IProps> = ({ label, entity, singularEntity, ...rest 
                       startIcon={<Check />}
                       disabled={
                         !entityAllowsChangeRequest ||
-                        ["approved", "draft", "information-required"].includes(updateRequest.status ?? "")
+                        ["draft", "information-required"].includes(updateRequest.status ?? "")
                       }
                       onClick={() => handleStatusUpdate("approved")}
                     >
@@ -166,7 +167,7 @@ const ChangeRequestsTab: FC<IProps> = ({ label, entity, singularEntity, ...rest 
         )}
       </TabbedShowLayout.Tab>
 
-      {statusToChangeTo != null && updateRequest != null ? (
+      {statusToChangeTo != null && latestUpdateRequest != null ? (
         <ChangeRequestRequestMoreInfoModal
           open
           status={statusToChangeTo}

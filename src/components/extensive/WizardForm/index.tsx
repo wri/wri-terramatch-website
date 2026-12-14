@@ -4,7 +4,7 @@ import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { cloneDeep, Dictionary } from "lodash";
 import { useRouter } from "next/router";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FieldErrors, useForm, UseFormProps, UseFormReturn } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
 
@@ -373,6 +373,12 @@ function WizardForm(props: WizardFormProps) {
   useLayoutEffect(() => {
     document.getElementById("step")?.scrollTo({ top: 0 });
   }, [selectedStepIndex]);
+
+  // Surface the opened step's required-field errors right away instead of waiting for each field to be touched.
+  // Runs after FormStep clears the previous step's errors (child effects run first).
+  useEffect(() => {
+    if (showValidationErrors && selectedSection != null) void formHook.trigger();
+  }, [formHook, selectedSection, showValidationErrors]);
 
   const isEntityApproved = entity?.status == "approved";
   const renderStep = useCallback(
