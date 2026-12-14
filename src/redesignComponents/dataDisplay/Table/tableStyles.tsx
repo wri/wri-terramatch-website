@@ -134,6 +134,16 @@ export const getTableWrapperStyles = (
   };
 };
 
+export const SELECTION_HEADER_HIDDEN_LABEL_STYLES: SystemStyleObject = {
+  "& table thead th:not(:first-of-type)": {
+    color: "transparent",
+    pointerEvents: "none"
+  },
+  "& table thead th:not(:first-of-type) *": {
+    visibility: "hidden"
+  }
+};
+
 export const HIDDEN_STICKY_COLUMN_EDGE_STYLES: SystemStyleObject = {
   "& table [data-sticky-last='true']": {
     borderInlineEnd: "none"
