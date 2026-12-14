@@ -57,6 +57,7 @@ export type WizardFormEntity = {
   siteUuid?: string | null;
   uuid?: string | null;
   frameworkKey?: string | null;
+  cohort?: string | null;
   dueAt?: string | null;
   status?: string | null;
   title?: string | null;
@@ -181,7 +182,8 @@ function WizardForm(props: WizardFormProps) {
     models,
     steps,
     selectedStepIndex,
-    formHook
+    formHook,
+    entity
   });
 
   const lastIndex = props.summaryOptions ? steps.length : steps.length - 1;
@@ -236,6 +238,7 @@ function WizardForm(props: WizardFormProps) {
     selectedStepIndex,
     fieldsProvider: props.fieldsProvider,
     entityId: models[0]?.uuid ?? entity?.uuid,
+    entity,
     feedbackFields: entity?.feedbackFields,
     initialValues: initialFormValues.current!,
     stepHasIssues

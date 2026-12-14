@@ -2,7 +2,10 @@ import { FieldErrors } from "react-hook-form";
 
 import { FormModelType } from "@/connections/Form";
 import {
+  FormAnalyticsEntity,
   FormSectionEventName,
+  Ga4FormType,
+  getFormAnalyticsContext,
   getFormSectionAnalyticsContext,
   MetricsCardEntityType,
   trackFormSectionEvent
@@ -24,6 +27,11 @@ export const resolveFormSectionEntityType = (model?: FormModelType | null): Form
   if (model == null) return null;
   return TRACKED_ENTITY_TYPES[model] ?? null;
 };
+
+const PROFILE_ENTITY_TYPES: FormSectionEntityType[] = ["project", "site", "nursery"];
+
+const toFormType = (entityType: FormSectionEntityType): Ga4FormType =>
+  PROFILE_ENTITY_TYPES.includes(entityType) ? "profile" : "report";
 
 const SECTION_NUMBER_PREFIX = /^\d+\.\s+/;
 
@@ -51,23 +59,25 @@ export const trackFormSectionAnalyticsEvent = (
     entityId,
     sectionName,
     formStepId,
-    errorType
+    errorType,
+    entity
   }: {
     entityType: FormSectionEntityType;
     entityId?: string | null;
     sectionName: string;
     formStepId: string;
     errorType?: string | null;
+    entity?: FormAnalyticsEntity | null;
   }
 ): void => {
-  trackFormSectionEvent(
-    eventName,
-    getFormSectionAnalyticsContext({
+  trackFormSectionEvent(eventName, {
+    ...getFormSectionAnalyticsContext({
       entityType,
       entityId,
       sectionName,
       formStepId,
       errorType
-    })
-  );
+    }),
+    ...getFormAnalyticsContext(toFormType(entityType), entity)
+  });
 };

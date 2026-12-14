@@ -11,12 +11,14 @@ import {
   toAnalyticsSectionName,
   trackFormSectionAnalyticsEvent
 } from "@/utils/analytics/formSectionAnalytics";
+import { FormAnalyticsEntity } from "@/utils/ga4";
 
 type UseFormSectionAnalyticsProps = {
   models: FormModelsDefinition;
   steps: FormStepWithValidation[];
   selectedStepIndex: number;
   formHook: UseFormReturn;
+  entity?: FormAnalyticsEntity | null;
 };
 
 const getFormModel = (models: FormModelsDefinition) => (Array.isArray(models) ? models[0] : models);
@@ -26,13 +28,15 @@ type SectionEventPayload = {
   entityId?: string | null;
   sectionName: string;
   formStepId: string;
+  entity?: FormAnalyticsEntity | null;
 };
 
 export const useFormSectionAnalytics = ({
   models,
   steps,
   selectedStepIndex,
-  formHook
+  formHook,
+  entity
 }: UseFormSectionAnalyticsProps) => {
   const formModel = useMemo(() => getFormModel(models), [models]);
   const entityType = useMemo(() => resolveFormSectionEntityType(formModel?.model), [formModel?.model]);
@@ -47,10 +51,11 @@ export const useFormSectionAnalytics = ({
         entityType,
         entityId: formModel?.uuid,
         sectionName: sectionName === "" ? step.id : sectionName,
-        formStepId: step.id
+        formStepId: step.id,
+        entity
       };
     },
-    [entityType, formModel?.uuid, steps]
+    [entity, entityType, formModel?.uuid, steps]
   );
 
   useValueChanged(selectedStepIndex, () => {

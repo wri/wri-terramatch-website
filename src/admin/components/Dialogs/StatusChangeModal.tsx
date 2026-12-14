@@ -29,6 +29,7 @@ import { useEntityForm } from "@/hooks/useFormGet";
 import { SingularEntityName } from "@/types/common";
 import {
   getAnalyticsUserRole,
+  getReportFormContext,
   resolveReportEntityTypeFromAdminResource,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
@@ -60,7 +61,7 @@ const StatusChangeModal: FC<StatusChangeModalProps> = ({ handleClose, status, ..
   const t = useT();
 
   const v3Resource = useMemo(() => v3EntityName(resource as SingularEntityName) as FormEntity, [resource]);
-  const [, { isUpdating, updateFailure, update }] = useFullEntity(v3Resource, record.uuid);
+  const [, { data: entity, isUpdating, updateFailure, update }] = useFullEntity(v3Resource, record.uuid);
 
   // For a v3 update, the store already has the updated resource, but react-admin doesn't know about it.
   // This will be a quick cache get in that case, instead of another server round trip.
@@ -77,14 +78,15 @@ const StatusChangeModal: FC<StatusChangeModalProps> = ({ handleClose, status, ..
             trackReportAnalyticsEvent(status === "approved" ? "report_approved" : "report_needs_more_info", {
               entityType: reportEntityType,
               entityId: record.uuid,
-              userRole: getAnalyticsUserRole()
+              userRole: getAnalyticsUserRole(),
+              ...getReportFormContext(entity)
             });
           }
         }
 
         refetch();
       },
-      [record.uuid, refetch, resource, status]
+      [entity, record.uuid, refetch, resource, status]
     )
   );
 

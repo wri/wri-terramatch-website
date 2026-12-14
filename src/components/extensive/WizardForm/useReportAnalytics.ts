@@ -8,12 +8,14 @@ import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
 import {
   ACCORDION_CONTEXT_REPORT_DETAILS,
   getAnalyticsUserRole,
+  getReportFormContext,
   ReportEntityType,
   resolveReportEntityType,
   resolveReportSectionName,
   REVIEW_SECTION_NAME,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
+import { FormAnalyticsEntity } from "@/utils/ga4";
 
 type UseReportAnalyticsProps = {
   models: FormModelsDefinition;
@@ -21,6 +23,7 @@ type UseReportAnalyticsProps = {
   selectedStepIndex: number;
   fieldsProvider: FormFieldsProvider;
   entityId?: string | null;
+  entity?: FormAnalyticsEntity | null;
   feedbackFields?: string[] | null;
   initialValues?: Record<string, unknown>;
   stepHasIssues: (stepId: string, validation: FormStepWithValidation["validation"]) => boolean;
@@ -34,6 +37,7 @@ export const useReportAnalytics = ({
   selectedStepIndex,
   fieldsProvider,
   entityId,
+  entity,
   feedbackFields,
   initialValues,
   stepHasIssues
@@ -65,10 +69,11 @@ export const useReportAnalytics = ({
         ? {
             entityType: reportEntityType as ReportEntityType,
             entityId: entityId as string,
-            userRole: getAnalyticsUserRole()
+            userRole: getAnalyticsUserRole(),
+            ...getReportFormContext(entity)
           }
         : null,
-    [entityId, isTrackingEnabled, reportEntityType]
+    [entity, entityId, isTrackingEnabled, reportEntityType]
   );
 
   const trackFormNavClicked = useCallback(

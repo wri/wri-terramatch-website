@@ -57,21 +57,28 @@ describe("formSectionAnalytics", () => {
         entityType: "project",
         entityId: "project-uuid",
         sectionName: "Project Overview",
-        formStepId: "step-123"
+        formStepId: "step-123",
+        entity: { frameworkKey: "terrafund", cohort: "terrafund-landscapes" }
       });
 
       expect(gtag).toHaveBeenCalledWith("event", "section_started", {
         entity_type: "project",
         entity_id: "project-uuid",
         section_name: "Project Overview",
-        form_step_id: "step-123"
+        form_step_id: "step-123",
+        form_type: "profile",
+        framework: "terrafund",
+        cohort: "terrafund-landscapes"
       });
       expect(dataLayer).toContainEqual({
         event: "section_started",
         entity_type: "project",
         entity_id: "project-uuid",
         section_name: "Project Overview",
-        form_step_id: "step-123"
+        form_step_id: "step-123",
+        form_type: "profile",
+        framework: "terrafund",
+        cohort: "terrafund-landscapes"
       });
     });
 
@@ -89,7 +96,8 @@ describe("formSectionAnalytics", () => {
         entity_id: "site-uuid",
         section_name: "Site Overview",
         form_step_id: "step-456",
-        error_type: "required"
+        error_type: "required",
+        form_type: "profile"
       });
     });
 
@@ -109,7 +117,8 @@ describe("formSectionAnalytics", () => {
         entity_type: "nursery",
         entity_id: "nursery-uuid",
         section_name: "Nursery Details",
-        form_step_id: "step-789"
+        form_step_id: "step-789",
+        form_type: "profile"
       });
     });
   });

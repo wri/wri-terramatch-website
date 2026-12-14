@@ -2,7 +2,13 @@ import { EntityFullDto } from "@/connections/Entity";
 import { FormModelType } from "@/connections/Form";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { EntityName } from "@/types/common";
-import { Ga4EventParams, ReportEventName, trackReportEvent } from "@/utils/ga4";
+import {
+  FormAnalyticsEntity,
+  Ga4EventParams,
+  getFormAnalyticsContext,
+  ReportEventName,
+  trackReportEvent
+} from "@/utils/ga4";
 
 import { toAnalyticsSectionName } from "./formSectionAnalytics";
 import { PageContext } from "./pageContext";
@@ -96,6 +102,9 @@ export const resolveReportSectionName = (fieldsProvider: FormFieldsProvider, ste
   const title = toAnalyticsSectionName(fieldsProvider.step(stepId)?.title);
   return title === "" || isUuid(title) ? "" : title;
 };
+
+/** form_type, framework and cohort of a report, for the report events that carry its form context. */
+export const getReportFormContext = (report?: FormAnalyticsEntity | null) => getFormAnalyticsContext("report", report);
 
 type ReportAnalyticsContext = {
   entityType: ReportEntityType;

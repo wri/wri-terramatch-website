@@ -80,6 +80,15 @@ export type BreadcrumbEventName = "breadcrumb_clicked";
 
 export type Ga4EntityType = "project" | "site" | "nursery";
 
+/** Project, site and nursery forms are profile forms. */
+export type Ga4FormType = "report" | "profile";
+
+/** The record a form belongs to. Its framework and cohort are sent with report and section events. */
+export type FormAnalyticsEntity = {
+  frameworkKey?: string | null;
+  cohort?: string | null;
+};
+
 /** Every parameter key sent by any GA4 event. Keep this list alphabetical. */
 const GA4_PARAM_KEYS = [
   "accordion_context",
@@ -89,6 +98,7 @@ const GA4_PARAM_KEYS = [
   "attention_count",
   "breadcrumb_level",
   "card_type",
+  "cohort",
   "country_facet_used",
   "current_form_step_id",
   "current_section",
@@ -106,6 +116,7 @@ const GA4_PARAM_KEYS = [
   "filter_type",
   "filter_value",
   "form_step_id",
+  "form_type",
   "framework",
   "framework_facet_used",
   "from_status",
@@ -229,6 +240,12 @@ export const getFormSectionAnalyticsContext = ({
   section_name: sectionName,
   form_step_id: formStepId,
   error_type: errorType
+});
+
+export const getFormAnalyticsContext = (formType: Ga4FormType, entity?: FormAnalyticsEntity | null) => ({
+  form_type: formType,
+  framework: entity?.frameworkKey,
+  cohort: entity?.cohort
 });
 
 const getPolygonsIndexPageContext = (): string | undefined =>
