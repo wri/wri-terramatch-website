@@ -13,12 +13,14 @@ import type { TagSubmissionState } from "@/redesignComponents/actions/Tags/TagSu
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { mapStatusToTagStateEntity } from "@/utils/mapStatusToTagStateEntity";
 
+import type { ReportTypeOption } from "./components/reportFilter.constants";
 import type {
   AdditionalReport,
   AdditionalReportsEntitySection,
   ReportIndexItem,
   ReportsIndexProjectSection
 } from "./reportIndex.types";
+import type { ReportPeriod } from "./reportPeriodFilter";
 
 export const REPORTS_INDEX_SOURCES = ["project", "site", "nursery", "organisation"] as const;
 
@@ -105,6 +107,14 @@ export const getReportsIndexUrl = (source: ReportsIndexSource, uuid: string, opt
   }
   return `${REPORTS_INDEX_PATH}?${params.toString()}`;
 };
+
+export const getProjectReportsTabUrl = (projectUuid: string, reportType: ReportTypeOption, period?: ReportPeriod) =>
+  appendQueryParams(`/project/${projectUuid}`, {
+    tab: "reports",
+    reportType,
+    dueMonth: period?.month,
+    dueYear: period?.year
+  });
 
 type ReportEntityForIndex = {
   projectUuid?: string | null;

@@ -162,6 +162,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
+  const dueMonthFromQuery = typeof router.query.dueMonth === "string" ? router.query.dueMonth : undefined;
+  const dueYearFromQuery = typeof router.query.dueYear === "string" ? router.query.dueYear : undefined;
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
@@ -265,12 +267,18 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const initialFiltersSourceRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     const filtersSource = `${source}:${sourceUuid}`;
-    if (reportTypeFromQuery == null && initialFiltersSourceRef.current === filtersSource) return;
+    const periodFromQuery =
+      dueMonthFromQuery == null || dueYearFromQuery == null
+        ? undefined
+        : { month: dueMonthFromQuery, year: dueYearFromQuery };
+    if (reportTypeFromQuery == null && periodFromQuery == null && initialFiltersSourceRef.current === filtersSource) {
+      return;
+    }
     initialFiltersSourceRef.current = filtersSource;
-    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
+    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery, periodFromQuery);
     resetNeedsAction();
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [reportTypeFromQuery, resetNeedsAction, setFiltersByTab, source, sourceUuid]);
+  }, [dueMonthFromQuery, dueYearFromQuery, reportTypeFromQuery, resetNeedsAction, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
