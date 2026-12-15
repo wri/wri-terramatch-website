@@ -13,6 +13,5 @@ export const FOCUS_FIELD_QUERY_PARAM = "field";
 export const getOrganisationFinancialReportsUrl = (organisationUuid: string) =>
   `${REPORTS_INDEX_PATH}?${new URLSearchParams({
     view: organisationUuid,
-    tab: "additional-reports",
-    reportType: "financial-report"
+    tab: "financial-reports"
   }).toString()}`;

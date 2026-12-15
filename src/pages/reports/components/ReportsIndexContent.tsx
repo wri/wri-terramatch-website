@@ -5,7 +5,6 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
-import { useMyOrg } from "@/connections/Organisation";
 import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
@@ -29,7 +28,7 @@ import {
 } from "../reportIndex.utils";
 import { getReportPeriodOptions, getSectionReportingPeriods } from "../reportPeriodFilter";
 import { useReportsSelectionActions } from "../ReportsSelection.provider";
-import { useAdditionalReportsData } from "../useAdditionalReportsData";
+import { useAdditionalReportsData, useFinancialReportsData } from "../useAdditionalReportsData";
 import { useAllProjectsReportsData } from "../useAllProjectsReportsData";
 import { useReportsIndexData } from "../useReportsIndexData";
 import { useReportsIndexFilters } from "../useReportsIndexFilters";
@@ -72,27 +71,23 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (isSingleProject && viewValue !== project.uuid) setViewValue(project.uuid);
   }, [isSingleProject, project.uuid, viewValue]);
   const projectUuidsInOrder = useMemo(() => (projects ?? []).map(item => item.uuid), [projects]);
-  const [, myOrg] = useMyOrg();
-  const myOrganisationUuid = myOrg.organisationId;
-  const myOrganisationName = myOrg.organisation?.name;
-  const organisationViewItems = useMemo<HighLevelSelectorItem[]>(() => {
-    const labelsByUuid = new Map<string, string>();
-    (projects ?? []).forEach(item => {
-      if (item.organisationUuid == null || labelsByUuid.has(item.organisationUuid)) return;
-      labelsByUuid.set(item.organisationUuid, item.organisationName ?? t("Organisation"));
-    });
-    if (project.organisationUuid != null && !labelsByUuid.has(project.organisationUuid)) {
-      labelsByUuid.set(project.organisationUuid, project.organisationName ?? t("Organisation"));
-    }
-    // Members can reach their own organisation's financial reports even when they are on none of its projects.
-    if (myOrganisationUuid != null && !labelsByUuid.has(myOrganisationUuid)) {
-      labelsByUuid.set(myOrganisationUuid, myOrganisationName ?? t("Organisation"));
-    }
-
-    return Array.from(labelsByUuid.entries())
-      .sort((a, b) => a[1].localeCompare(b[1]))
-      .map(([value, label]) => ({ value, label }));
-  }, [myOrganisationName, myOrganisationUuid, project.organisationName, project.organisationUuid, projects, t]);
+  // Financial reports belong to the organisation. They are loaded on every tab, as the Financial Reports tab
+  // is only offered when there are some.
+  const {
+    sections: financialSections,
+    loading: financialLoading,
+    error: financialError
+  } = useFinancialReportsData(null);
+  const organisationViewItems = useMemo<HighLevelSelectorItem[]>(
+    () =>
+      financialSections.flatMap(section =>
+        section.organisationUuid == null
+          ? []
+          : [{ value: section.organisationUuid, label: section.name ?? t("Organisation") }]
+      ),
+    [financialSections, t]
+  );
+  const hasFinancialReports = financialSections.length > 0;
   const isKnownProjectView = viewValue === project.uuid || (projects ?? []).some(item => item.uuid === viewValue);
   const isOrganisationView =
     organisationViewItems.some(item => item.value === viewValue) ||
@@ -105,16 +100,10 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       : viewValue === project.uuid
       ? project
       : (projects ?? []).find(item => item.uuid === viewValue) ?? null;
-  const additionalOrganisationUuid =
-    activeTab === "additional-reports"
-      ? viewValue === ALL_PROJECTS_VIEW_VALUE || selectedAdditionalProject != null
-        ? null
-        : viewValue
-      : viewValue === ALL_PROJECTS_VIEW_VALUE
-      ? null
-      : isOrganisationView
-      ? viewValue
-      : project.organisationUuid ?? null;
+  const visibleFinancialSections = useMemo(
+    () => (isOrganisationView ? financialSections.filter(({ id }) => id === viewValue) : financialSections),
+    [financialSections, isOrganisationView, viewValue]
+  );
 
   const {
     sections: progressSections,
@@ -143,25 +132,33 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   } = useAdditionalReportsData(
     selectedAdditionalProject ?? project,
     true,
-    selectedAdditionalProject == null ? additionalOrganisationUuid : null,
-    selectedAdditionalProject == null ? "organisation" : "project",
+    selectedAdditionalProject == null ? "all" : "project",
     projectUuidsInOrder
   );
 
   const {
     filteredProgressSections,
     filteredAdditionalSections,
+    filteredFinancialSections,
     progressReportCount,
     additionalReportCount,
+    financialReportCount,
     progressNeedsAction,
-    additionalNeedsAction
-  } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
+    additionalNeedsAction,
+    financialNeedsAction
+  } = useReportsIndexFilters({
+    progressSections,
+    additionalSections,
+    financialSections: visibleFinancialSections,
+    query,
+    filters
+  });
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
   const indexHref = getReportsIndexUrl(SOURCE, project.uuid, {
     tab: activeTab,
     view:
-      viewValue === ALL_PROJECTS_VIEW_VALUE || isOrganisationView || activeTab === "additional-reports"
+      viewValue === ALL_PROJECTS_VIEW_VALUE || isOrganisationView || activeTab !== "progress-reports"
         ? viewValue
         : undefined,
     reportType: reportTypeFromQuery
@@ -184,6 +181,10 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     () => (restoreReportId == null ? null : findAdditionalReportLocation(filteredAdditionalSections, restoreReportId)),
     [filteredAdditionalSections, restoreReportId]
   );
+  const financialRestore = useMemo(
+    () => (restoreReportId == null ? null : findAdditionalReportLocation(filteredFinancialSections, restoreReportId)),
+    [filteredFinancialSections, restoreReportId]
+  );
 
   // In the "All Projects" view, the reports aren't loaded until a project is opened, so the restore
   // is located by project and the project section takes it from there.
@@ -200,9 +201,20 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   useEffect(() => {
     if (!restoreReady || restoreReportId == null) return;
     const tabLoading =
-      activeTab === "additional-reports" ? additionalLoading : isAllProjectsView ? allProjectsLoading : progressLoading;
+      activeTab === "financial-reports"
+        ? financialLoading
+        : activeTab === "additional-reports"
+        ? additionalLoading
+        : isAllProjectsView
+        ? allProjectsLoading
+        : progressLoading;
     if (tabLoading) return;
-    if (progressRestore == null && additionalRestore == null && allProjectsRestoreUuid == null) {
+    if (
+      progressRestore == null &&
+      additionalRestore == null &&
+      financialRestore == null &&
+      allProjectsRestoreUuid == null
+    ) {
       // The project to restore may be on a page of the "All Projects" view that hasn't loaded yet.
       if (restore?.projectUuid != null && allProjectsHasMore) {
         allProjectsLoadMore();
@@ -220,6 +232,8 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     allProjectsLoadMore,
     allProjectsLoading,
     allProjectsRestoreUuid,
+    financialLoading,
+    financialRestore,
     isAllProjectsView,
     progressLoading,
     progressRestore,
@@ -229,13 +243,17 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   ]);
 
   const reportCount =
-    activeTab === "additional-reports"
+    activeTab === "financial-reports"
+      ? financialReportCount
+      : activeTab === "additional-reports"
       ? additionalReportCount
       : isAllProjectsView
       ? allProjectsReportCount
       : progressReportCount;
   const needsAction =
-    activeTab === "additional-reports"
+    activeTab === "financial-reports"
+      ? financialNeedsAction
+      : activeTab === "additional-reports"
       ? additionalNeedsAction
       : isAllProjectsView
       ? allProjectsNeedsAction
@@ -262,9 +280,16 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     () =>
       getReportPeriodOptions(
         isAllProjectsView ? allProjectsReportingPeriods : getSectionReportingPeriods(progressSections),
-        additionalSections
+        activeTab === "financial-reports" ? visibleFinancialSections : additionalSections
       ),
-    [additionalSections, allProjectsReportingPeriods, isAllProjectsView, progressSections]
+    [
+      activeTab,
+      additionalSections,
+      allProjectsReportingPeriods,
+      isAllProjectsView,
+      progressSections,
+      visibleFinancialSections
+    ]
   );
 
   const unfilteredPeriodsByProjectId = useMemo(
@@ -273,6 +298,10 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   );
 
   const viewItems = useMemo<HighLevelSelectorItem[]>(() => {
+    if (activeTab === "financial-reports") {
+      return [{ label: t("All Organizations"), value: ALL_PROJECTS_VIEW_VALUE }, ...organisationViewItems];
+    }
+
     const projectItems =
       projects?.map(item => ({
         label: item.name ?? t("Project"),
@@ -283,24 +312,18 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       ? projectItems
       : [{ label: project.name ?? t("Project"), value: project.uuid }, ...projectItems];
 
-    if (activeTab === "additional-reports") {
-      return [
-        { label: t("All"), value: ALL_PROJECTS_VIEW_VALUE },
-        ...items.map(item => ({ ...item, group: t("Projects") })),
-        ...organisationViewItems.map(item => ({ ...item, group: t("Organizations") }))
-      ];
-    }
-
     return [{ label: t("All Projects"), value: ALL_PROJECTS_VIEW_VALUE }, ...items];
   }, [activeTab, organisationViewItems, project.name, project.uuid, projects, t]);
 
   const headerViewValue =
-    activeTab === "additional-reports"
-      ? viewValue === ALL_PROJECTS_VIEW_VALUE
-        ? ALL_PROJECTS_VIEW_VALUE
-        : selectedAdditionalProject != null
+    activeTab === "financial-reports"
+      ? isOrganisationView
         ? viewValue
-        : additionalOrganisationUuid ?? ALL_PROJECTS_VIEW_VALUE
+        : ALL_PROJECTS_VIEW_VALUE
+      : activeTab === "additional-reports"
+      ? selectedAdditionalProject != null
+        ? viewValue
+        : ALL_PROJECTS_VIEW_VALUE
       : isOrganisationView
       ? ALL_PROJECTS_VIEW_VALUE
       : viewValue;
@@ -310,24 +333,19 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     const nextView =
       viewFromQuery === ALL_PROJECTS_VIEW_VALUE || (viewFromQuery != null && viewFromQuery !== "")
         ? viewFromQuery
-        : activeTab === "additional-reports"
-        ? project.organisationUuid ?? ALL_PROJECTS_VIEW_VALUE
-        : uuidFromQuery ?? project.uuid;
+        : activeTab === "progress-reports"
+        ? uuidFromQuery ?? project.uuid
+        : ALL_PROJECTS_VIEW_VALUE;
     setViewValue(nextView);
-  }, [project.uuid, project.organisationUuid, router.isReady, uuidFromQuery, viewFromQuery, activeTab]);
+  }, [project.uuid, router.isReady, uuidFromQuery, viewFromQuery, activeTab]);
 
   const handleViewChange = useCallback(
     (nextView: string) => {
       clearSelection();
       setViewValue(nextView);
 
-      if (activeTab === "additional-reports") {
-        const query = { ...router.query };
-        if (nextView === ALL_PROJECTS_VIEW_VALUE) {
-          query.view = ALL_PROJECTS_VIEW_VALUE;
-        } else {
-          query.view = nextView;
-        }
+      if (activeTab !== "progress-reports") {
+        const query = { ...router.query, view: nextView };
         void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
         return;
       }
@@ -372,9 +390,14 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const handleTabChange = useCallback(
     (tab: string) => {
       clearSelection();
-      // The project filter holds across tabs. Organisation views only exist in Additional Reports, so
-      // they fall back to All Projects when switching to Progress Reports.
-      const nextView = tab === "progress-reports" && isOrganisationView ? ALL_PROJECTS_VIEW_VALUE : viewValue;
+      // The project filter holds between Progress and Additional Reports. Organisation views only exist in
+      // Financial Reports, which opens on all organisations.
+      const nextView =
+        tab === "financial-reports"
+          ? ALL_PROJECTS_VIEW_VALUE
+          : isOrganisationView
+          ? ALL_PROJECTS_VIEW_VALUE
+          : viewValue;
       setViewValue(nextView);
       const query = { ...router.query };
       if (tab === "progress-reports" && nextView === project.uuid) {
@@ -382,7 +405,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       } else {
         query.view = nextView;
       }
-      if (tab === "additional-reports") {
+      if (tab !== "progress-reports") {
         query.tab = tab;
         delete query.reportType;
       } else {
@@ -392,6 +415,13 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     },
     [clearSelection, isOrganisationView, project.uuid, router, viewValue]
   );
+
+  // The Financial Reports tab is hidden when there are none, so a link to it falls back to Progress Reports.
+  useEffect(() => {
+    if (activeTab === "financial-reports" && !financialLoading && !financialError && !hasFinancialReports) {
+      handleTabChange("progress-reports");
+    }
+  }, [activeTab, financialError, financialLoading, handleTabChange, hasFinancialReports]);
 
   return (
     <>
@@ -410,7 +440,8 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         onQueryChange={setQuery}
         indexHref={indexHref}
         addDisturbanceReportDisabled={isAllProjectsView}
-        showViewSelector={!isSingleProject}
+        showViewSelector={activeTab === "financial-reports" ? organisationViewItems.length > 1 : !isSingleProject}
+        showFinancialTab={hasFinancialReports || activeTab === "financial-reports"}
       />
       <IndexAccordionStorageContext.Provider value={accordionStorage}>
         <PageContent className="h-auto flex-1 px-2 pt-0 pb-8">
@@ -507,6 +538,21 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
               openResetKey={accordionOpenResetKey}
               indexHref={indexHref}
               restoreGroupId={additionalRestore?.groupId}
+              restoreReportId={restoreReportId ?? undefined}
+              onRowRestored={handleRowRestored}
+            />
+          )}
+
+          {activeTab === "financial-reports" && (
+            <AdditionalReportsContent
+              sections={filteredFinancialSections}
+              loading={financialLoading || !restoreReady}
+              error={financialError}
+              hasActiveSearch={hasActiveSearch}
+              openResetKey={accordionOpenResetKey}
+              showGroupHeaders={false}
+              indexHref={indexHref}
+              restoreGroupId={financialRestore?.groupId}
               restoreReportId={restoreReportId ?? undefined}
               onRowRestored={handleRowRestored}
             />

@@ -79,7 +79,7 @@ export type ReportPeriodControl = "month-year" | "year" | "date-range";
 
 export const getReportPeriodControl = (activeTab: string, reportTypes: ReportTypeOption[]): ReportPeriodControl => {
   if (reportTypes.includes("disturbance-report")) return "date-range";
-  return activeTab === "additional-reports" ? "year" : "month-year";
+  return activeTab === "progress-reports" ? "month-year" : "year";
 };
 
 export const clearReportPeriodFilters = (filters: ReportFilterState): ReportFilterState => ({
@@ -91,14 +91,20 @@ export const clearReportPeriodFilters = (filters: ReportFilterState): ReportFilt
 });
 
 const PROGRESS_REPORT_TYPES: ReportTypeOption[] = ["project-report", "site-report", "nursery-report"];
-const ADDITIONAL_REPORT_TYPES: ReportTypeOption[] = ["srp-report", "disturbance-report", "financial-report"];
+const ADDITIONAL_REPORT_TYPES: ReportTypeOption[] = ["srp-report", "disturbance-report"];
+
+// Financial reports are the only report type on their tab, so it offers no report type filter.
+const REPORT_TYPES_BY_TAB: Record<string, ReportTypeOption[]> = {
+  "additional-reports": ADDITIONAL_REPORT_TYPES,
+  "financial-reports": []
+};
 
 /**
  * The filters that apply on an index tab. The filters are shared across tabs, so this drops the report
  * types and period fields that the tab does not offer, so nothing filters a list on a control that is not on screen.
  */
 export const getFiltersForReportsTab = (filters: ReportFilterState, tab: string): ReportFilterState => {
-  const allowed = tab === "additional-reports" ? ADDITIONAL_REPORT_TYPES : PROGRESS_REPORT_TYPES;
+  const allowed = REPORT_TYPES_BY_TAB[tab] ?? PROGRESS_REPORT_TYPES;
   const next = { ...filters, reportTypes: filters.reportTypes.filter(type => allowed.includes(type)) };
   switch (getReportPeriodControl(tab, next.reportTypes)) {
     case "date-range":
@@ -137,8 +143,7 @@ export const getProgressReportTypeOptions = (t: typeof useT): ReportTypeSelectOp
 
 export const getAdditionalReportTypeOptions = (t: typeof useT): ReportTypeSelectOption[] => [
   { value: "srp-report", label: t("Annual SRP") },
-  { value: "disturbance-report", label: t("Disturbance Reports") },
-  { value: "financial-report", label: t("Financial Reports") }
+  { value: "disturbance-report", label: t("Disturbance Reports") }
 ];
 
 export const getEntityProfileReportTypeOptions = (t: typeof useT): ReportTypeSelectOption[] => [
@@ -151,10 +156,13 @@ export const getEntityProfileReportTypeOptions = (t: typeof useT): ReportTypeSel
 
 /**
  * On a site or nursery profile the reports are already scoped to that entity's report type, so the
- * report type filter is not offered.
+ * report type filter is not offered. Neither is it on the Financial Reports tab, which holds a single type.
  */
-export const hasReportTypeFilter = (source: "project" | "site" | "nursery", entityProfile: boolean) =>
-  !entityProfile || source === "project";
+export const hasReportTypeFilter = (
+  source: "project" | "site" | "nursery",
+  entityProfile: boolean,
+  activeTab: string
+) => activeTab !== "financial-reports" && (!entityProfile || source === "project");
 
 export const getReportTypeLabels = (t: typeof useT): Record<ReportTypeOption, string> => ({
   "project-report": t("Project Reports"),

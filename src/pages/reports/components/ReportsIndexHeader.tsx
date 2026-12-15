@@ -27,6 +27,7 @@ import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
 import {
   ALL_PROJECTS_VIEW_VALUE,
   getReportsIndexUrl,
+  isReportsIndexTab,
   isReportsNeedsActionSelection,
   REPORTS_INDEX_TABS,
   withReportsIndexReturn
@@ -68,6 +69,8 @@ type ReportsIndexHeaderProps = {
   showSearchInput?: boolean;
   addDisturbanceReportDisabled?: boolean;
   showViewSelector?: boolean;
+  /** Financial Reports only get a tab when there are any. */
+  showFinancialTab?: boolean;
 };
 
 const joinSorted = (values: string[]) => [...values].sort().join(",");
@@ -101,7 +104,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   availableReportTypes,
   showSearchInput = false,
   addDisturbanceReportDisabled = false,
-  showViewSelector = true
+  showViewSelector = true,
+  showFinancialTab = false
 }) => {
   const t = useT();
   const router = useRouter();
@@ -227,7 +231,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
 
-    if (hasReportTypeFilter(source, entityProfile) && selectedFilters.reportTypes.length > 0) {
+    if (hasReportTypeFilter(source, entityProfile, activeTab) && selectedFilters.reportTypes.length > 0) {
       labels.push({
         label: selectedFilters.reportTypes.map(type => getReportTypeLabels(t)[type]),
         category: t("Report Type"),
@@ -315,7 +319,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
 
     void router.replace(
       getReportsIndexUrl("project", projectUuid, {
-        tab: activeTab === "additional-reports" ? "additional-reports" : undefined,
+        tab: isReportsIndexTab(activeTab) ? activeTab : undefined,
         view: viewValue === ALL_PROJECTS_VIEW_VALUE ? ALL_PROJECTS_VIEW_VALUE : undefined
       })
     );
@@ -345,17 +349,20 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           className="!bg-theme-neutral-100 !px-6"
           title={!entityProfile ? t("Reports") : null}
           actions={
-            <Button
-              size="small"
-              leftIcon={<PlusIcon boxSize="0.625rem" />}
-              disabled={addDisturbanceReportDisabled || projectFrameworkKey == null}
-              onClick={() => {
-                trackDisturbanceReportClicked();
-                openDisturbanceReportIntro();
-              }}
-            >
-              {t("Add Disturbance Report")}
-            </Button>
+            // Financial reports belong to the organisation, so a project's disturbance report isn't offered there.
+            activeTab === "financial-reports" ? undefined : (
+              <Button
+                size="small"
+                leftIcon={<PlusIcon boxSize="0.625rem" />}
+                disabled={addDisturbanceReportDisabled || projectFrameworkKey == null}
+                onClick={() => {
+                  trackDisturbanceReportClicked();
+                  openDisturbanceReportIntro();
+                }}
+              >
+                {t("Add Disturbance Report")}
+              </Button>
+            )
           }
         />
       )}
@@ -372,7 +379,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
                 defaultValue={activeTab}
                 tabs={[
                   { value: "progress-reports", label: t("Progress Reports") },
-                  { value: "additional-reports", label: t("Additional Reports") }
+                  { value: "additional-reports", label: t("Additional Reports") },
+                  ...(showFinancialTab ? [{ value: "financial-reports", label: t("Financial Reports") }] : [])
                 ]}
                 onTabClick={onTabChange}
               />

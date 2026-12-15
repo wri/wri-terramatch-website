@@ -61,7 +61,7 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     sections: additionalSections,
     loading: additionalLoading,
     error: additionalError
-  } = useAdditionalReportsData(project, true, project.organisationUuid, "project");
+  } = useAdditionalReportsData(project, true, "project");
   const {
     filteredProgressSections,
     filteredAdditionalSections,
