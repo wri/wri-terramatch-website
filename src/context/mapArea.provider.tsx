@@ -3,7 +3,6 @@ import React, { createContext, ReactNode, useCallback, useContext, useEffect, us
 
 import { closeAllPopups } from "@/components/elements/Map-mapbox/interactions/popupCoordinator";
 import { removePopups } from "@/components/elements/Map-mapbox/interactions/popups";
-import { MapMedia } from "@/components/elements/Map-mapbox/layers/mediaTypes";
 import { EditPolygonState } from "@/components/elements/Map-mapbox/Map.d";
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
@@ -85,8 +84,6 @@ type MapAreaType = {
   setGeotaggedPhotosToggledOn: (value: boolean) => void;
   dismissedPhotoSelectionKey: string | null;
   setDismissedPhotoSelectionKey: (value: string | null) => void;
-  mediaFiles: MapMedia[];
-  setMediaFiles: (value: MapMedia[]) => void;
   resetSiteMapInteractionState: () => void;
 };
 
@@ -143,8 +140,6 @@ const defaultValue: MapAreaType = {
   setGeotaggedPhotosToggledOn: () => {},
   dismissedPhotoSelectionKey: null,
   setDismissedPhotoSelectionKey: () => {},
-  mediaFiles: [],
-  setMediaFiles: () => {},
   resetSiteMapInteractionState: () => {}
 };
 
@@ -181,7 +176,6 @@ export const MapAreaProvider: React.FC<{ children: ReactNode }> = ({ children })
   const [editPhotoDetailsMediaUuid, setEditPhotoDetailsMediaUuid] = useState<string | null>(null);
   const [geotaggedPhotosToggledOn, setGeotaggedPhotosToggledOn] = useState(false);
   const [dismissedPhotoSelectionKey, setDismissedPhotoSelectionKey] = useState<string | null>(null);
-  const [mediaFiles, setMediaFiles] = useState<MapMedia[]>([]);
 
   const setEditPolygon = useCallback((value: EditPolygonState) => {
     setEditPolygonInternal(value);
@@ -242,7 +236,6 @@ export const MapAreaProvider: React.FC<{ children: ReactNode }> = ({ children })
     setEditPhotoDetailsMediaUuid(null);
     setGeotaggedPhotosToggledOn(false);
     setDismissedPhotoSelectionKey(null);
-    setMediaFiles([]);
   }, [closeMapPopups]);
 
   const contextValue: MapAreaType = {
@@ -298,8 +291,6 @@ export const MapAreaProvider: React.FC<{ children: ReactNode }> = ({ children })
     setGeotaggedPhotosToggledOn,
     dismissedPhotoSelectionKey,
     setDismissedPhotoSelectionKey,
-    mediaFiles,
-    setMediaFiles,
     resetSiteMapInteractionState
   };
 
