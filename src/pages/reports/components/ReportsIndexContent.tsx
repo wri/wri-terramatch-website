@@ -22,6 +22,7 @@ import {
   findProgressReportLocation,
   getReportsAccordionResetKey,
   getReportsIndexUrl,
+  getTreeSpeciesUploadPeriods,
   isReportsIndexTab,
   readReportsIndexRestore,
   ReportsIndexRestoreState,
@@ -157,6 +158,13 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     progressNeedsAction,
     additionalNeedsAction
   } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
+
+  // Built from every progress report of the project, so the filters in use don't change what can be uploaded to.
+  const treeSpeciesUploadPeriods = useMemo(() => {
+    if (isAllProjectsView || isSwitchingProject || progressLoading) return undefined;
+    const section = progressSections.find(({ id }) => id === project.uuid);
+    return section == null ? [] : getTreeSpeciesUploadPeriods(section);
+  }, [isAllProjectsView, isSwitchingProject, progressLoading, progressSections, project.uuid]);
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
   const indexHref = getReportsIndexUrl(SOURCE, project.uuid, {
@@ -419,6 +427,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         indexHref={indexHref}
         isAllProjectsView={isAllProjectsView}
         showViewSelector={!isSingleProject}
+        treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
       />
       <IndexAccordionStorageContext.Provider value={accordionStorage}>
         <PageContent className="h-auto flex-1 px-2 pt-0 pb-8">

@@ -28,6 +28,7 @@ import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/T
 import { useRouter } from "@/router/useRouter";
 import { IndexFilterValues, trackIndexSearchUsed } from "@/utils/analytics/reportsIndexAnalytics";
 
+import type { TreeSpeciesUploadPeriod } from "../reportIndex.types";
 import {
   ALL_PROJECTS_VIEW_VALUE,
   getReportsIndexUrl,
@@ -49,6 +50,7 @@ import {
   ReportTypeOption
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
+import AddTreeSpeciesAction from "./TreeSpeciesUpload/AddTreeSpeciesAction";
 
 type ReportsIndexHeaderProps = {
   activeTab: string;
@@ -74,6 +76,8 @@ type ReportsIndexHeaderProps = {
   showSearchInput?: boolean;
   isAllProjectsView?: boolean;
   showViewSelector?: boolean;
+  /** The selected project's periods that can take a tree species CSV; omit while they are loading. */
+  treeSpeciesUploadPeriods?: TreeSpeciesUploadPeriod[];
 };
 
 type DisturbanceReportActionProps = {
@@ -152,7 +156,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   availableReportTypes,
   showSearchInput = false,
   isAllProjectsView = false,
-  showViewSelector = true
+  showViewSelector = true,
+  treeSpeciesUploadPeriods
 }) => {
   const t = useT();
   const router = useRouter();
@@ -486,12 +491,18 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           onClearFilters={clearFilters}
           actions={
             // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
+            // Tree species are uploaded to the site reports of a progress report period.
             source === "project" ? (
-              <DisturbanceReportAction
-                frameworkKey={projectFrameworkKey}
-                isAllProjectsView={isAllProjectsView}
-                onClick={openDisturbanceReportIntro}
-              />
+              <Flex gap={2} alignItems="center">
+                {activeTab === "progress-reports" && (
+                  <AddTreeSpeciesAction isAllProjectsView={isAllProjectsView} periods={treeSpeciesUploadPeriods} />
+                )}
+                <DisturbanceReportAction
+                  frameworkKey={projectFrameworkKey}
+                  isAllProjectsView={isAllProjectsView}
+                  onClick={openDisturbanceReportIntro}
+                />
+              </Flex>
             ) : undefined
           }
         />

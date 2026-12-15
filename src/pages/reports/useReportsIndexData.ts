@@ -129,6 +129,14 @@ export const useReportsIndexData = (
   const sections = useMemo((): ReportsIndexProjectSection[] => {
     if (!tasksLoaded || taskFailure != null) return [];
 
+    // The light report DTOs don't carry their task, so it comes from the tasks the reports were loaded with.
+    const taskUuidsByReportUuid = new Map<string, string>();
+    tasks.forEach(({ uuid, projectReportUuid, siteReportUuids, nurseryReportUuids }) =>
+      [projectReportUuid, ...(siteReportUuids ?? []), ...(nurseryReportUuids ?? [])]
+        .filter(isNotNull)
+        .forEach(reportUuid => taskUuidsByReportUuid.set(reportUuid, uuid))
+    );
+
     const draftsByProject = new Map<string, ProjectSectionDraft>();
 
     const addReport = (report: ReportsIndexRawReport, type: ReportsIndexReportType) => {
@@ -155,6 +163,7 @@ export const useReportsIndexData = (
           dueAt: report.dueAt,
           frameworkKey: report.frameworkKey,
           projectReportUuid: null,
+          taskUuid: taskUuidsByReportUuid.get(report.uuid) ?? null,
           reports: []
         };
         draft.periodsByDueAt.set(periodKey, period);
@@ -196,6 +205,7 @@ export const useReportsIndexData = (
       }))
       .sort(byNameAscending);
   }, [
+    tasks,
     tasksLoaded,
     taskFailure,
     source,

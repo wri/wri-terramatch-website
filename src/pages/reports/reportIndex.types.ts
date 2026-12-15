@@ -34,7 +34,15 @@ export type ReportsIndexPeriod = {
   dueAt: string | null;
   frameworkKey: string | null;
   projectReportUuid: string | null;
+  taskUuid: string | null;
   reports: ReportsIndexReport[];
+};
+
+/** A reporting period whose site reports can still receive tree species from a bulk CSV upload. */
+export type TreeSpeciesUploadPeriod = {
+  taskUuid: string;
+  dueAt: string | null;
+  frameworkKey: string | null;
 };
 
 export type ReportsIndexProjectSection = {
