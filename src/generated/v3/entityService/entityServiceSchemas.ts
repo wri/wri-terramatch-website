@@ -763,6 +763,10 @@ export type MediaMapEntryDto = {
    */
   thumbUrl: string | null;
   /**
+   * UUID of the site the media belongs to, directly or through a site report. Null for other owners.
+   */
+  siteUuid: string | null;
+  /**
    * @format date-time
    */
   createdAt: string;
