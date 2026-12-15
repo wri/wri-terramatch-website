@@ -11,7 +11,6 @@ import TreeSpeciesUploadModal from "./TreeSpeciesUploadModal";
 
 type AddTreeSpeciesActionProps = {
   isAllProjectsView: boolean;
-  /** The project's periods that can take a tree species CSV; omit while they are loading. */
   periods?: TreeSpeciesUploadPeriod[];
 };
 

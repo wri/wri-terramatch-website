@@ -110,12 +110,10 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     () => getAvailableReportTypes(progressSections, additionalSections),
     [additionalSections, progressSections]
   );
-  // Built from every progress report of the project, so the filters in use don't change what can be uploaded to.
-  const treeSpeciesUploadPeriods = useMemo(() => {
-    if (progressLoading) return undefined;
-    const section = progressSections.find(({ id }) => id === project.uuid);
-    return section == null ? [] : getTreeSpeciesUploadPeriods(section);
-  }, [progressLoading, progressSections, project.uuid]);
+  const treeSpeciesUploadPeriods = useMemo(
+    () => (progressLoading ? undefined : getTreeSpeciesUploadPeriods(progressSections, project.uuid)),
+    [progressLoading, progressSections, project.uuid]
+  );
   const accordionOpenResetKey = getReportsAccordionResetKey(searchTerm, filters);
   const unfilteredPeriodsByProjectId = useMemo(
     () => new Map(progressSections.map(section => [section.id, section.periods])),

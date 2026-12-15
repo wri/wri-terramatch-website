@@ -159,12 +159,13 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     additionalNeedsAction
   } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
 
-  // Built from every progress report of the project, so the filters in use don't change what can be uploaded to.
-  const treeSpeciesUploadPeriods = useMemo(() => {
-    if (isAllProjectsView || isSwitchingProject || progressLoading) return undefined;
-    const section = progressSections.find(({ id }) => id === project.uuid);
-    return section == null ? [] : getTreeSpeciesUploadPeriods(section);
-  }, [isAllProjectsView, isSwitchingProject, progressLoading, progressSections, project.uuid]);
+  const treeSpeciesUploadPeriods = useMemo(
+    () =>
+      isAllProjectsView || isSwitchingProject || progressLoading
+        ? undefined
+        : getTreeSpeciesUploadPeriods(progressSections, project.uuid),
+    [isAllProjectsView, isSwitchingProject, progressLoading, progressSections, project.uuid]
+  );
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
   const indexHref = getReportsIndexUrl(SOURCE, project.uuid, {

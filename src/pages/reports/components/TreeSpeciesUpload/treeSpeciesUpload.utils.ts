@@ -1,5 +1,5 @@
 import { useT } from "@transifex/react";
-import { flattenDeep, uniq } from "lodash";
+import { uniq } from "lodash";
 import { useMemo } from "react";
 
 import { useForm } from "@/connections/Form";
@@ -42,7 +42,6 @@ const getCollectionLabel = (t: typeof useT, collection: string) => {
   }
 };
 
-/** The tree species collections in the framework's site report form, which are the ones a CSV can fill in. */
 export const useSiteReportTreeCollections = (frameworkKey: string | null) => {
   const t = useT();
   const [, { data: reportingFramework }] = useReportingFramework({ frameworkKey: frameworkKey ?? undefined });
@@ -54,12 +53,8 @@ export const useSiteReportTreeCollections = (frameworkKey: string | null) => {
       form == null
         ? []
         : uniq(
-            flattenDeep(
-              form.sections.map(({ questions }) => [
-                ...questions,
-                ...questions.map(({ children }) => children).filter(isNotNull)
-              ])
-            )
+            form.sections
+              .flatMap(({ questions }) => questions.flatMap(question => [question, ...(question.children ?? [])]))
               .filter(({ inputType }) => inputType === "treeSpecies")
               .map(({ collection }) => collection)
               .filter(isNotNull)
@@ -68,7 +63,6 @@ export const useSiteReportTreeCollections = (frameworkKey: string | null) => {
   );
 };
 
-/** The CSV column letter for a 1-based column number (1 → A, 27 → AA). */
 const toColumnLetter = (column: number): string => {
   let letters = "";
   for (let remaining = column; remaining > 0; remaining = Math.floor((remaining - 1) / 26)) {

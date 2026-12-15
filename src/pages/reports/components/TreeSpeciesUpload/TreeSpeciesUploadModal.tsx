@@ -12,6 +12,7 @@ import {
   useState
 } from "react";
 
+import { loadFullSiteReport, pruneReportsMeta } from "@/connections/Entity";
 import { treeBulkImportCsvGet, treeBulkImportCsvUpload } from "@/generated/v3/entityService/entityServiceComponents";
 import { isTranslatableError } from "@/generated/v3/utils";
 import { useDate } from "@/hooks/useDate";
@@ -22,6 +23,7 @@ import RadioButtonGroup from "@/redesignComponents/Forms/Actions/RadioButton/Rad
 import SelectInput from "@/redesignComponents/Forms/Inputs/SelectInput";
 import { UploadIcon } from "@/redesignComponents/foundations/Icons";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
+import ApiSlice from "@/store/apiSlice";
 import { getErrorMessages } from "@/utils/errors";
 import Log from "@/utils/log";
 import { parallelRequestHook } from "@/utils/parallelRequestHook";
@@ -45,6 +47,12 @@ const DEFAULT_COLLECTION: TreeSpeciesCollection = "tree-planted";
 type UploadResult = {
   fileName: string;
   errors: TreeSpeciesUploadError[];
+};
+
+const refreshSiteReports = async (siteReportUuids: string[]) => {
+  ApiSlice.pruneCache("siteReports", siteReportUuids);
+  pruneReportsMeta();
+  await Promise.all(siteReportUuids.map(id => loadFullSiteReport({ id })));
 };
 
 type UploadStepProps = {
@@ -83,7 +91,7 @@ const BoldText: FC<PropsWithChildren> = ({ children }) => (
 type TreeSpeciesUploadModalProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Most recent first: the first one is selected by default. Mount the modal only while it's open. */
+  /** Mount the modal only while it's open, so closing it resets its state. */
   periods: TreeSpeciesUploadPeriod[];
 };
 
@@ -121,7 +129,6 @@ const TreeSpeciesUploadModal: FC<TreeSpeciesUploadModalProps> = ({ open, onOpenC
     [format, periods, t]
   );
 
-  // The modal is only mounted while it's open, so closing it also resets its state.
   const handleClose = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   const selectFile = useCallback(
@@ -198,6 +205,9 @@ const TreeSpeciesUploadModal: FC<TreeSpeciesUploadModalProps> = ({ open, onOpenC
         onSuccess: ({ data }) => {
           setIsUploading(false);
           setResult({ fileName: file.name, errors: toTreeSpeciesUploadErrors(t, data?.attributes?.warnings ?? []) });
+          refreshSiteReports(period.siteReportUuids).catch(error =>
+            Log.error("Failed to refresh site reports after a tree species upload", error)
+          );
         },
         onError: error => {
           setIsUploading(false);
@@ -244,7 +254,7 @@ const TreeSpeciesUploadModal: FC<TreeSpeciesUploadModalProps> = ({ open, onOpenC
       content={
         result != null ? (
           <>
-            <Box borderBottomWidth="1px" borderColor="neutral.300">
+            <Box borderBottomWidth="0.0625rem" borderColor="neutral.300">
               <TreeSpeciesUploadResult
                 fileName={result.fileName}
                 errors={result.errors}
@@ -365,7 +375,6 @@ const TreeSpeciesUploadModal: FC<TreeSpeciesUploadModalProps> = ({ open, onOpenC
       }
       footer={
         result != null ? (
-          // A group keeps the button at its own width on the left, and the note above already separates it.
           <ButtonGroup
             className="!px-6"
             borderColor="transparent"
