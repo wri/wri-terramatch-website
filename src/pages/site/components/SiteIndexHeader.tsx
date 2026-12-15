@@ -32,6 +32,8 @@ import SiteIndexFilterDrawer, {
 
 type SiteIndexHeaderProps = {
   siteCount: number;
+  /** True while the sites for the current search and filters are loading, so `siteCount` isn't final yet. */
+  loading: boolean;
   selectedProject: string;
   viewProjects: Pick<SiteIndexProject, "id" | "name">[];
   statusFilters: SiteIndexFilterStatus[];
@@ -50,6 +52,7 @@ type SiteIndexHeaderProps = {
 
 const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   siteCount,
+  loading,
   selectedProject,
   viewProjects,
   statusFilters,
@@ -69,7 +72,11 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   const isMobile = useIsMobile();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const analytics = useEntityIndexAnalytics();
-  const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking();
+  // While filtering, the search hasn't reached the sites request yet.
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking({
+    resultCount: siteCount,
+    loading: loading || filtering
+  });
   // Suggestions cover the project shown on the page: every project, or the one selected or embedded.
   const suggestionProjectUuid = selectedProject === ALL_PROJECTS_VIEW ? undefined : selectedProject;
   const [suggestionQuery, setSuggestionQuery] = useState("");

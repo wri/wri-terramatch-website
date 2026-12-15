@@ -74,6 +74,7 @@ const EntityProfileReportsContent: FC<EntityProfileReportsContentProps> = ({ sou
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount}
+        loading={loading}
         needsAction={progressNeedsAction}
         viewValue={source}
         viewItems={[]}

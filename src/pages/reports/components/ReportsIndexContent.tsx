@@ -126,6 +126,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     loading: allProjectsLoading,
     error: allProjectsError,
     reportCount: allProjectsReportCount,
+    reportCountLoading: allProjectsReportCountLoading,
     needsAction: allProjectsNeedsAction,
     reportingPeriods: allProjectsReportingPeriods,
     hasMore: allProjectsHasMore,
@@ -234,6 +235,12 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       : isAllProjectsView
       ? allProjectsReportCount
       : progressReportCount;
+  const reportCountLoading =
+    activeTab === "additional-reports"
+      ? additionalLoading
+      : isAllProjectsView
+      ? allProjectsReportCountLoading
+      : progressLoading;
   const needsAction =
     activeTab === "additional-reports"
       ? additionalNeedsAction
@@ -401,6 +408,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         projectUuid={(selectedAdditionalProject ?? project).uuid}
         projectFrameworkKey={(selectedAdditionalProject ?? project).frameworkKey}
         reportCount={reportCount}
+        loading={reportCountLoading}
         needsAction={needsAction}
         viewValue={headerViewValue}
         viewItems={viewItems}

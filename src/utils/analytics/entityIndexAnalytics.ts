@@ -96,8 +96,8 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
       track("index_sort_applied", { sort_field: sortField, sort_direction: order === "desc" ? "desc" : "asc" });
     },
 
-    trackSearchUsed: () => {
-      track("index_search_used", { search_scope: "profile_name" });
+    trackSearchUsed: (resultCount: number) => {
+      track("index_search_used", { search_scope: "profile_name", result_count: resultCount });
     },
 
     trackRowActionClicked: ({

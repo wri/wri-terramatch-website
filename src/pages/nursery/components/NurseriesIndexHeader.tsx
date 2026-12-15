@@ -27,6 +27,8 @@ import NurseriesFilterDrawer from "./NurseriesFilterDrawer";
 
 type NurseriesIndexHeaderProps = {
   nurseryCount: number;
+  /** True while the nurseries for the current search and filters are loading, so `nurseryCount` isn't final yet. */
+  loading: boolean;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   statuses: string[];
@@ -45,6 +47,7 @@ const ALL_PROJECTS_VIEW = "all-projects";
 
 const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   nurseryCount,
+  loading,
   viewValue,
   viewItems,
   statuses,
@@ -64,7 +67,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const statusOptions = useMemo(() => getStatusOptions(t), [t]);
   const updateOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
   const analytics = useEntityIndexAnalytics();
-  const { trackSearchQueryChanged } = useEntityIndexSearchTracking();
+  const { trackSearchQueryChanged } = useEntityIndexSearchTracking({ resultCount: nurseryCount, loading });
 
   const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
   const { getNeedsActionChange } = useNeedsActionTracking(needsActionActive);

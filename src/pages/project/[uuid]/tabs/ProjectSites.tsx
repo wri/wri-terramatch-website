@@ -104,6 +104,7 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
         embeddedInProject
         addSiteDisabled={project.frameworkKey == null}
         siteCount={siteTotal}
+        loading={loading}
         selectedProject={project.uuid}
         viewProjects={[]}
         statusFilters={statusFilters}
