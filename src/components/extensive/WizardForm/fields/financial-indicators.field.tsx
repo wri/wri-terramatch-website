@@ -5,6 +5,7 @@ import FinancialIndicatorsAdditionalOptions from "@/admin/modules/form/component
 import RHFFinancialIndicatorsDataTable from "@/components/elements/Inputs/FinancialTableInput/RHFFinancialIndicatorTable";
 import {
   FinancialIndicator,
+  getFinancialQuestionGroups,
   hasRequiredDocumentationFiles
 } from "@/components/elements/Inputs/FinancialTableInput/types";
 import FinancialIndicatorsEntryValue, {
@@ -14,11 +15,14 @@ import FinancialIndicatorsEntryValue, {
 } from "@/components/extensive/WizardForm/FinancialIndicatorsEntryValue";
 import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
 import { isNotNull } from "@/utils/array";
-import { addValidationWith } from "@/utils/yup";
+import { addValidationWith, arrayValidator } from "@/utils/yup";
 
 export const FinancialIndicatorsField: FormFieldFactory = {
-  addValidation: addValidationWith(({ validation }) =>
-    yup.array().test("required-documentation", function (value) {
+  addValidation: addValidationWith(field => {
+    const { validation, collection } = field;
+    if (!getFinancialQuestionGroups(collection).groups.includes("documentation")) return arrayValidator(field);
+
+    return yup.array().test("required-documentation", function (value) {
       // Documentation is only mandatory when the form question itself is marked required.
       if (validation?.required !== true) return true;
 
@@ -59,8 +63,8 @@ export const FinancialIndicatorsField: FormFieldFactory = {
       }
 
       return true;
-    })
-  ),
+    });
+  }),
 
   renderInput: ({ years, collection }, sharedProps) => (
     <RHFFinancialIndicatorsDataTable {...sharedProps} years={years ?? undefined} collection={collection ?? undefined} />
@@ -76,16 +80,17 @@ export const FinancialIndicatorsField: FormFieldFactory = {
 
     const indicators = values as FinancialIndicator[];
     const presentCollections = new Set(indicators.map(({ collection }) => collection));
-    const selectedCollections = new Set<string>(JSON.parse(field.collection ?? "[]"));
+    const { groups: questionGroups, isLegacy } = getFinancialQuestionGroups(field.collection);
     // Revenue records belong to both the profit and revenue groups, so a group only shows when it was
     // selected on the question.
     const groups = (Object.keys(FINANCIAL_TABLE_GROUPS) as FinancialTableGroup[]).filter(
       group =>
-        selectedCollections.has(group) &&
+        questionGroups.includes(group) &&
         FINANCIAL_TABLE_GROUPS[group].some(collection => presentCollections.has(collection))
     );
+    const documentation = questionGroups.includes("documentation") ? getDocumentationEntries(indicators) : [];
     const years = field.years ?? uniq(indicators.map(({ year }) => year).filter(isNotNull)).sort((a, b) => a - b);
-    const hasContent = (groups.length > 0 && years.length > 0) || getDocumentationEntries(indicators).length > 0;
+    const hasContent = (groups.length > 0 && years.length > 0) || documentation.length > 0;
 
     entries.push({
       name: field.name,
@@ -96,6 +101,8 @@ export const FinancialIndicatorsField: FormFieldFactory = {
           indicators={indicators}
           years={years}
           groups={groups}
+          documentation={documentation}
+          showTitles={isLegacy}
           currencyCode={(type === "financial-reports" ? record?.currency : null) ?? orgDetails?.currency ?? undefined}
         />
       ) : (
@@ -104,7 +111,9 @@ export const FinancialIndicatorsField: FormFieldFactory = {
     });
   },
 
-  formBuilderAdditionalOptions: ({ selectRef, getSource }) => (
-    <FinancialIndicatorsAdditionalOptions {...{ selectRef, getSource }} />
-  )
+  formBuilderAdditionalOptions: ({ field, selectRef, getSource }) => (
+    <FinancialIndicatorsAdditionalOptions {...{ selectRef, getSource }} collection={field.collection} />
+  ),
+
+  formBuilderDefaults: ({ collection }) => ({ collection })
 };
