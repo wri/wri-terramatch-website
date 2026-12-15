@@ -16,7 +16,11 @@ import {
 import ReportsIndexBulkBar from "@/pages/reports/components/ReportsIndexBulkBar";
 import ReportsIndexHeader from "@/pages/reports/components/ReportsIndexHeader";
 import { AdditionalReportsEntitySection, ReportsIndexProjectSection } from "@/pages/reports/reportIndex.types";
-import { combineNeedsActionSummaries, getReportsAccordionResetKey } from "@/pages/reports/reportIndex.utils";
+import {
+  combineNeedsActionSummaries,
+  getReportsAccordionResetKey,
+  getTreeSpeciesUploadPeriods
+} from "@/pages/reports/reportIndex.utils";
 import { getReportPeriodOptions, getSectionReportingPeriods } from "@/pages/reports/reportPeriodFilter";
 import ReportProfileOriginProvider from "@/pages/reports/ReportProfileOrigin.provider";
 import ReportsSelectionProvider from "@/pages/reports/ReportsSelection.provider";
@@ -106,6 +110,12 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     () => getAvailableReportTypes(progressSections, additionalSections),
     [additionalSections, progressSections]
   );
+  // Built from every progress report of the project, so the filters in use don't change what can be uploaded to.
+  const treeSpeciesUploadPeriods = useMemo(() => {
+    if (progressLoading) return undefined;
+    const section = progressSections.find(({ id }) => id === project.uuid);
+    return section == null ? [] : getTreeSpeciesUploadPeriods(section);
+  }, [progressLoading, progressSections, project.uuid]);
   const accordionOpenResetKey = getReportsAccordionResetKey(searchTerm, filters);
   const unfilteredPeriodsByProjectId = useMemo(
     () => new Map(progressSections.map(section => [section.id, section.periods])),
@@ -131,8 +141,9 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         indexHref=""
         entityProfile
         availableReportTypes={availableReportTypes}
+        treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
       />
-      <PageContent className={twMerge("h-auto flex-1 bg-theme-neutral-100 px-2 pt-0 pb-8")}>
+      <PageContent className={twMerge("bg-theme-neutral-100 h-auto flex-1 px-2 pt-0 pb-8")}>
         {loading ? (
           <Flex minHeight="15rem" alignItems="center" justifyContent="center" gap={3}>
             <LoadingIcon boxSize={6} className="animate-spin" color="primary.700" />
