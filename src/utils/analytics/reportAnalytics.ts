@@ -2,7 +2,13 @@ import { EntityFullDto } from "@/connections/Entity";
 import { FormModelType } from "@/connections/Form";
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { EntityName } from "@/types/common";
-import { Ga4EventParams, ReportEventName, trackReportEvent } from "@/utils/ga4";
+import {
+  FormAnalyticsEntity,
+  Ga4EventParams,
+  getFormAnalyticsContext,
+  ReportEventName,
+  trackReportEvent
+} from "@/utils/ga4";
 
 import { toAnalyticsSectionName } from "./formSectionAnalytics";
 import { PageContext } from "./pageContext";
@@ -97,6 +103,7 @@ export const resolveReportSectionName = (fieldsProvider: FormFieldsProvider, ste
 };
 
 type ReportAnalyticsContext = {
+  entity?: FormAnalyticsEntity;
   entityType: ReportEntityType;
   entityId: string;
   userRole?: ReportUserRole;
@@ -104,7 +111,7 @@ type ReportAnalyticsContext = {
 
 export const trackReportAnalyticsEvent = (
   eventName: ReportEventName,
-  { entityType, entityId, userRole, ...params }: ReportAnalyticsContext & Ga4EventParams
+  { entity, entityType, entityId, userRole, ...params }: ReportAnalyticsContext & Ga4EventParams
 ): void => {
   if (entityId == null || entityId === "") return;
 
@@ -112,6 +119,7 @@ export const trackReportAnalyticsEvent = (
     entity_type: entityType,
     entity_id: entityId,
     user_role: userRole,
-    ...params
+    ...params,
+    ...(eventName === "accordion_expanded" ? {} : getFormAnalyticsContext("report", entityId, entity))
   });
 };

@@ -24,6 +24,7 @@ import { useEntityFormSetup } from "@/hooks/useEntityFormSetup";
 import { useFormUpdate } from "@/hooks/useFormUpdate";
 import { useOnUnmount } from "@/hooks/useOnMount";
 import { useProjectOrgFormData } from "@/hooks/useProjectOrgFormData";
+import { useReportEditOpened } from "@/hooks/useReportEditOpened";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
@@ -37,12 +38,6 @@ import {
   PAGE_CONTEXT_SITE_EDIT,
   PageContext
 } from "@/utils/analytics/pageContext";
-import {
-  getAnalyticsUserRole,
-  isReportReopened,
-  resolveReportEntityTypeFromEntityName,
-  trackReportAnalyticsEvent
-} from "@/utils/analytics/reportAnalytics";
 import Log from "@/utils/log";
 
 interface EditEntityFormProps {
@@ -70,7 +65,6 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
   const entityDetailHref = withReportOrigin(getEntityDetailPageLink(entityName, entityUUID), router.query);
   const { openToast } = useToastContext();
   const loadFailureHandled = useRef(false);
-  const reportOpenTracked = useRef(false);
   const pendingApprovalRedirected = useRef(false);
   /** Only navigate to /confirm after an explicit Submit, not any future entity PATCH. */
   const pendingSubmissionConfirmationRef = useRef(false);
@@ -211,27 +205,11 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
 
   const hasLoadFailure = loadFailure != null || formLoadFailure != null;
 
-  useEffect(() => {
-    if (!entityLoaded || entity == null || entity.status === PENDING_APPROVAL || !isReport || reportOpenTracked.current)
-      return;
-
-    const reportEntityType = resolveReportEntityTypeFromEntityName(entityName);
-    if (reportEntityType == null) return;
-
-    reportOpenTracked.current = true;
-    const analyticsContext = {
-      entityType: reportEntityType,
-      entityId: entityUUID,
-      userRole: getAnalyticsUserRole(),
-      page_context: PAGE_CONTEXT_REPORT_EDIT
-    };
-
-    trackReportAnalyticsEvent("report_opened", analyticsContext);
-
-    if (isReportReopened(entity)) {
-      trackReportAnalyticsEvent("report_reopened", analyticsContext);
-    }
-  }, [entity, entityLoaded, entityName, entityUUID, isReport]);
+  useReportEditOpened(
+    entityName,
+    entityUUID,
+    entityLoaded && isReport && entity?.status !== PENDING_APPROVAL ? entity : null
+  );
 
   useEffect(() => {
     if (!hasLoadFailure || loadFailureHandled.current) return;

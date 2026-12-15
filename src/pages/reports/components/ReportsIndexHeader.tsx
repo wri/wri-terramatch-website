@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { uniqBy } from "lodash";
@@ -6,12 +6,16 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
+import { useReportingFramework } from "@/connections/ReportingFramework";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
+import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
+import Tooltip from "@/redesignComponents/actions/Tooltip/Tooltip";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
 import type { HighLevelSelectorItem } from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector.types";
@@ -22,7 +26,7 @@ import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigat
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { useRouter } from "@/router/useRouter";
-import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
+import { IndexFilterValues, trackIndexSearchUsed } from "@/utils/analytics/reportsIndexAnalytics";
 
 import {
   ALL_PROJECTS_VIEW_VALUE,
@@ -53,6 +57,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
+  /** True while the reports for the current search and filters are loading, so `reportCount` isn't final yet. */
+  loading: boolean;
   /** The reports in view that need action, with the current search and filters other than the statuses. */
   needsAction: NeedsActionSummary;
   viewValue: string;
@@ -66,8 +72,52 @@ type ReportsIndexHeaderProps = {
   entityProfile?: boolean;
   availableReportTypes?: ReportTypeOption[];
   showSearchInput?: boolean;
-  addDisturbanceReportDisabled?: boolean;
+  isAllProjectsView?: boolean;
   showViewSelector?: boolean;
+};
+
+type DisturbanceReportActionProps = {
+  frameworkKey: string | null;
+  isAllProjectsView: boolean;
+  onClick: () => void;
+};
+
+const DisturbanceReportAction: FC<DisturbanceReportActionProps> = ({ frameworkKey, isAllProjectsView, onClick }) => {
+  const t = useT();
+  const [, { data: reportingFramework }] = useReportingFramework({ frameworkKey: frameworkKey ?? undefined });
+  const hasForm = reportingFramework?.disturbanceReportFormUuid != null;
+  const disabled = isAllProjectsView || !hasForm;
+
+  let disabledMessage: string | undefined;
+  if (isAllProjectsView) {
+    disabledMessage = t(
+      "You're viewing more than one project. Please select one project in “View” to add a disturbance report"
+    );
+  } else if (reportingFramework != null && !hasForm) {
+    disabledMessage = t("This project's reporting framework doesn't have a disturbance report form yet.");
+  }
+
+  const button = (
+    <Button
+      className={classNames({ "pointer-events-none": disabledMessage != null })}
+      size="small"
+      leftIcon={<PlusIcon boxSize="0.625rem" />}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {t("Add Disturbance Report")}
+    </Button>
+  );
+
+  if (disabledMessage == null) return button;
+
+  return (
+    <Tooltip content={disabledMessage} position="top">
+      <Flex as="span" className="cursor-not-allowed">
+        {button}
+      </Flex>
+    </Tooltip>
+  );
 };
 
 const joinSorted = (values: string[]) => [...values].sort().join(",");
@@ -89,6 +139,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
+  loading,
   needsAction,
   viewValue,
   viewItems,
@@ -100,7 +151,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   entityProfile = false,
   availableReportTypes,
   showSearchInput = false,
-  addDisturbanceReportDisabled = false,
+  isAllProjectsView = false,
   showViewSelector = true
 }) => {
   const t = useT();
@@ -108,7 +159,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const { format } = useDate();
   const { setFiltersByTab } = useReportsContext();
   const { filters, setFilters } = useReportsTabFilters(activeTab);
-  const { trackFiltersChanged, trackSearchQueryChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
+  const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
 
@@ -143,12 +194,19 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [reportResults]
   );
 
+  const trackSearchUsed = useCallback(
+    (resultCount: number) =>
+      trackIndexSearchUsed({ searchScope: isAdditionalTab ? "project" : "profile_name", resultCount }),
+    [isAdditionalTab]
+  );
+  const { trackSearchQueryChanged } = useSearchTracking(trackSearchUsed, { resultCount: reportCount, loading });
+
   const handleQueryChange = useCallback(
     (query: string) => {
       onQueryChange?.(query);
-      trackSearchQueryChanged(query, activeTab === "additional-reports" ? "project" : "profile_name");
+      trackSearchQueryChanged(query);
     },
-    [activeTab, onQueryChange, trackSearchQueryChanged]
+    [onQueryChange, trackSearchQueryChanged]
   );
 
   // The search clears its input right after a pick, which reports an empty query. That query is only an echo of
@@ -180,20 +238,28 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const statusOptions = useMemo(() => getReportStatusOptions(t), [t]);
   const updateStatusOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
 
+  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses, selectedFilters.updateStatuses);
+  const { getNeedsActionChange, resetNeedsAction } = useNeedsActionTracking(needsActionActive, activeTab);
+
   // Every filter change the user makes (drawer Apply, chip removal, Clear all) goes through here. The
   // filters the page sets up itself call setFilters directly, so they aren't reported as filter usage.
   const updateActiveFilters = useCallback(
-    (next: ReportFilterState, clearedAll = false) => {
+    (next: ReportFilterState, changeSource: FilterChangeSource = "filters") => {
+      const nextSelected = entityProfile ? next : getFiltersForReportsTab(next, activeTab);
       trackFiltersChanged({
         previous: toIndexFilterValues(selectedFilters, format),
-        next: toIndexFilterValues(entityProfile ? next : getFiltersForReportsTab(next, activeTab), format),
+        next: toIndexFilterValues(nextSelected, format),
         dateDimension:
           getReportPeriodControl(activeTab, next.reportTypes) === "date-range" ? "disturbance_date" : "due_date",
-        clearedAll
+        clearedAll: changeSource === "clearAll",
+        needsAction: getNeedsActionChange(
+          changeSource,
+          isReportsNeedsActionSelection(nextSelected.statuses, nextSelected.updateStatuses)
+        )
       });
       setFilters(next);
     },
-    [activeTab, entityProfile, format, selectedFilters, setFilters, trackFiltersChanged]
+    [activeTab, entityProfile, format, getNeedsActionChange, selectedFilters, setFilters, trackFiltersChanged]
   );
 
   const initialFiltersSourceRef = useRef<string | undefined>(undefined);
@@ -202,23 +268,24 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     if (reportTypeFromQuery == null && initialFiltersSourceRef.current === filtersSource) return;
     initialFiltersSourceRef.current = filtersSource;
     const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
+    resetNeedsAction();
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
+  }, [reportTypeFromQuery, resetNeedsAction, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
     if (projectFrameworkKey == null) return;
+    trackDisturbanceReportClicked();
     void router.push(
       withReportsIndexReturn(
         `/entity/disturbance-reports/create/${projectFrameworkKey}?parent_uuid=${projectUuid}`,
         indexHref
       )
     );
-  }, [indexHref, projectFrameworkKey, projectUuid, router]);
+  }, [indexHref, projectFrameworkKey, projectUuid, router, trackDisturbanceReportClicked]);
 
   // "Needs Action" is on while the ticked statuses and update statuses only select reports that need action. It sets
   // both, so turning it off (or removing either chip) clears both.
-  const needsActionActive = isReportsNeedsActionSelection(selectedFilters.statuses, selectedFilters.updateStatuses);
   const clearNeedsActionFilters = useMemo(
     () => ({ ...selectedFilters, statuses: [], updateStatuses: [] }),
     [selectedFilters]
@@ -294,7 +361,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       updateActiveFilters(
         needsActionActive
           ? clearNeedsActionFilters
-          : { ...selectedFilters, statuses: needsAction.statuses, updateStatuses: needsAction.updateStatuses }
+          : { ...selectedFilters, statuses: needsAction.statuses, updateStatuses: needsAction.updateStatuses },
+        "quickFilter"
       ),
     [clearNeedsActionFilters, needsAction, needsActionActive, selectedFilters, updateActiveFilters]
   );
@@ -302,7 +370,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const needsActionCount = needsActionActive ? reportCount : needsAction.count;
 
   const clearFilters = useCallback(() => {
-    updateActiveFilters(EMPTY_REPORT_FILTERS, true);
+    updateActiveFilters(EMPTY_REPORT_FILTERS, "clearAll");
     // On an entity profile tab the filters are local; never navigate away to the reports index.
     if (entityProfile) return;
     if (source === "project") {
@@ -339,26 +407,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         />
       )}
 
-      {/* Disturbance reports belong to the project, so they aren't offered from a site / nursery profile. */}
-      {!entityProfile && (
-        <PageHeader
-          className="!bg-theme-neutral-100 !px-6"
-          title={!entityProfile ? t("Reports") : null}
-          actions={
-            <Button
-              size="small"
-              leftIcon={<PlusIcon boxSize="0.625rem" />}
-              disabled={addDisturbanceReportDisabled || projectFrameworkKey == null}
-              onClick={() => {
-                trackDisturbanceReportClicked();
-                openDisturbanceReportIntro();
-              }}
-            >
-              {t("Add Disturbance Report")}
-            </Button>
-          }
-        />
-      )}
+      {!entityProfile && <PageHeader className="!bg-theme-neutral-100 !px-6" title={t("Reports")} />}
       <Box className={classNames("sticky z-10", entityProfile ? "top-[5.5625rem] mobile:top-[7.8125rem]" : "top-11")}>
         {!entityProfile && (
           <Toolbar
@@ -427,19 +476,15 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           showClearFilters={activeFilterLabels.length > 0}
           onClickFilterButton={() => setIsFilterDrawerOpen(true)}
           onClearFilters={clearFilters}
-          button={
-            !entityProfile || source !== "project"
-              ? undefined
-              : {
-                  size: "small",
-                  leftIcon: <PlusIcon boxSize="0.625rem" />,
-                  disabled: addDisturbanceReportDisabled || projectFrameworkKey == null,
-                  onClick: () => {
-                    trackDisturbanceReportClicked();
-                    openDisturbanceReportIntro();
-                  },
-                  children: t("Add Disturbance Report")
-                }
+          actions={
+            // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
+            source === "project" ? (
+              <DisturbanceReportAction
+                frameworkKey={projectFrameworkKey}
+                isAllProjectsView={isAllProjectsView}
+                onClick={openDisturbanceReportIntro}
+              />
+            ) : undefined
           }
         />
       </Box>

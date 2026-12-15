@@ -91,6 +91,7 @@ const SiteIndexPageContent: FC = () => {
       <ResponsiveTypography />
       <SiteIndexHeader
         siteCount={siteTotal}
+        loading={loading}
         selectedProject={selectedProject}
         viewProjects={projects}
         statusFilters={statusFilters}

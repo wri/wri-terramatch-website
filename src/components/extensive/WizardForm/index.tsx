@@ -57,6 +57,8 @@ export type WizardFormEntity = {
   siteUuid?: string | null;
   uuid?: string | null;
   frameworkKey?: string | null;
+  analyticsFrameworkKey?: string | null;
+  cohort?: string | null;
   dueAt?: string | null;
   status?: string | null;
   title?: string | null;
@@ -178,6 +180,7 @@ function WizardForm(props: WizardFormProps) {
     )
   );
   const { trackSectionCompleted, trackSectionError } = useFormSectionAnalytics({
+    entity,
     models,
     steps,
     selectedStepIndex,
@@ -231,6 +234,7 @@ function WizardForm(props: WizardFormProps) {
   );
 
   const reportAnalytics = useReportAnalytics({
+    entity,
     models: models,
     steps,
     selectedStepIndex,

@@ -3,13 +3,12 @@ import { FC, PropsWithChildren } from "react";
 
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
-import MultiActionButton, {
-  IMultiActionButtonProps
-} from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
+import MultiActionButton from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
 import { DownloadIcon, PlusIcon, UploadIcon } from "@/redesignComponents/foundations/Icons";
 
 import { SITE_POLYGON_TAB_HEADER_ID } from "../constants/sitePolygonMapSizing";
 import type { PolygonDownloadFormat } from "../hooks/useSitePolygonBulkActions";
+import { buildPolygonDownloadMenuOptions } from "./polygonDownloadMenuOptions";
 
 type SitePolygonsHeaderProps = {
   isAdmin: boolean;
@@ -23,8 +22,6 @@ type SitePolygonsHeaderProps = {
   onDrawPolygon: () => void;
   onUpload: () => void;
 };
-
-type DownloadMenuOption = IMultiActionButtonProps["otherActions"][number];
 
 /** "Polygons" title with Download All, Upload Monitoring Plots and Add actions; children render below it. */
 const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
@@ -43,33 +40,18 @@ const SitePolygonsHeader: FC<PropsWithChildren<SitePolygonsHeaderProps>> = ({
   const t = useT();
   const isTableLocked = usePolygonTableLockLabel() != null;
 
-  // Section titles are disabled options so they read as headers and can't be clicked.
-  const downloadOptions: DownloadMenuOption[] = [
+  const downloadOptions = buildPolygonDownloadMenuOptions(t, [
     {
-      label: (
-        <span className="polygon-download-section-title font-bold text-theme-neutral-900">
-          {t("Current view {count} polygons", { count: currentViewCount })}
-        </span>
-      ),
-      value: "current-header",
-      disabled: true,
-      onClick: () => {}
+      value: "current",
+      title: t("Current view {count} polygons", { count: currentViewCount }),
+      onDownload: onDownloadCurrentView
     },
-    { label: t("Attributes (.csv)"), value: "current-csv", onClick: () => onDownloadCurrentView("csv") },
-    { label: t("Polygons (.geojson)"), value: "current-geojson", onClick: () => onDownloadCurrentView("geojson") },
     {
-      label: (
-        <span className="polygon-download-section-title font-bold text-theme-neutral-900">
-          {t("Whole site {count} polygons", { count: wholeEntityCount })}
-        </span>
-      ),
-      value: "whole-header",
-      disabled: true,
-      onClick: () => {}
-    },
-    { label: t("Attributes (.csv)"), value: "whole-csv", onClick: () => onDownloadWholeEntity("csv") },
-    { label: t("Polygons (.geojson)"), value: "whole-geojson", onClick: () => onDownloadWholeEntity("geojson") }
-  ];
+      value: "whole",
+      title: t("Whole site {count} polygons", { count: wholeEntityCount }),
+      onDownload: onDownloadWholeEntity
+    }
+  ]);
 
   return (
     <PageItem

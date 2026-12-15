@@ -54,7 +54,7 @@ export const disturbanceReportTitle = (report: DisturbanceReportFullDto | Distur
 
 const DisturbanceReportContent: FC<DisturbanceReportContentProps> = ({ disturbanceReport }) => {
   const t = useT();
-  useReportOverviewOpened("disturbance-report", disturbanceReport.uuid);
+  useReportOverviewOpened("disturbance-report", disturbanceReport);
   const router = useRouter();
   const disturbanceReportUUID = disturbanceReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

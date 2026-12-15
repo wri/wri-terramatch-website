@@ -86,7 +86,7 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadingMore,
     loadMore
   } = useInfinitePages(projectReportsMetaIndexConnection, { filter: reportsQuery, enabled }, PROJECTS_PAGE_SIZE);
-  const [, { data: loadedReportCounts }] = useReportCounts(reportsQuery, enabled);
+  const [reportCountsLoaded, { data: loadedReportCounts }] = useReportCounts(reportsQuery, enabled);
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
   const needsActionQuery = useMemo(
     () => ({ ...reportsQuery, statuses: undefined, updateRequestStatuses: undefined, needsAction: true }),
@@ -125,6 +125,8 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadingMore,
     loadMore,
     reportCount: reportCounts?.totalReports ?? 0,
+    // The last count stays in reportCount while the count for the current search and filters loads.
+    reportCountLoading: !reportCountsLoaded,
     needsAction,
     reportingPeriods
   };

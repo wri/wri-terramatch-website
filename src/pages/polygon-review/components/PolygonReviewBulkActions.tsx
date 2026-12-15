@@ -28,6 +28,7 @@ type PolygonReviewBulkActionsProps = {
   projectUuid: string | null;
   polygons: SitePolygonLightDto[];
   selectedRows: PolygonTableRow[];
+  selectedCount: number;
   visible: boolean;
 };
 
@@ -36,6 +37,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   projectUuid,
   polygons,
   selectedRows,
+  selectedCount: toolbarSelectedCount,
   visible
 }) => {
   const t = useT();
@@ -99,7 +101,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
       />
       <PolygonBulkActionToolbar
         visible={visible}
-        itemCount={selectedRows.length}
+        itemCount={toolbarSelectedCount}
         isBulkEditDrawerOpen={bulkActions.showBulkEditDrawer}
         isAdminReview
         submitLabel={t("Approve")}

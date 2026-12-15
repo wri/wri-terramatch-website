@@ -38,7 +38,7 @@ type FinancialReportContentProps = {
 
 const FinancialReportContent: FC<FinancialReportContentProps> = ({ financialReport, taskDueAt }) => {
   const t = useT();
-  useReportOverviewOpened("financial-report", financialReport.uuid);
+  useReportOverviewOpened("financial-report", financialReport);
   const router = useRouter();
   const financialReportUUID = financialReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

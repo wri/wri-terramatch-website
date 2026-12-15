@@ -42,7 +42,7 @@ type NurseryReportContentProps = {
 
 const NurseryReportContent: FC<NurseryReportContentProps> = ({ nurseryReport, nursery, taskDueAt }) => {
   const t = useT();
-  useReportOverviewOpened("nursery-report", nurseryReport.uuid);
+  useReportOverviewOpened("nursery-report", nurseryReport);
   const router = useRouter();
   const nurseryReportUUID = nurseryReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";
