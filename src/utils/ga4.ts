@@ -89,6 +89,7 @@ const GA4_PARAM_KEYS = [
   "attention_count",
   "breadcrumb_level",
   "card_type",
+  "cohort",
   "country_facet_used",
   "current_form_step_id",
   "current_section",
@@ -106,6 +107,7 @@ const GA4_PARAM_KEYS = [
   "filter_type",
   "filter_value",
   "form_step_id",
+  "form_type",
   "framework",
   "framework_facet_used",
   "from_status",
@@ -210,6 +212,28 @@ export const getPolygonAnalyticsContext = ({
   entity_type: toPolygonEntityType(entityType),
   entity_id: entityId
 });
+
+export type Ga4FormType = "report" | "profile";
+
+export type FormAnalyticsEntity = {
+  uuid?: string | null;
+  analyticsFrameworkKey?: string | null;
+  frameworkKey?: string | null;
+  cohort?: string | null;
+};
+
+export const getFormAnalyticsContext = (
+  formType: Ga4FormType,
+  entityId: string | null | undefined,
+  entity?: FormAnalyticsEntity
+) => {
+  const current = entityId == null || entity?.uuid === entityId ? entity : undefined;
+  return {
+    form_type: formType,
+    framework: current?.frameworkKey ?? current?.analyticsFrameworkKey ?? undefined,
+    cohort: current?.cohort ?? undefined
+  };
+};
 
 export const getFormSectionAnalyticsContext = ({
   entityType,

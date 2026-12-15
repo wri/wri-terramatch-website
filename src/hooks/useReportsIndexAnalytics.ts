@@ -70,10 +70,6 @@ export const useReportsIndexAnalytics = () => {
     []
   );
 
-  const trackReportOpened = useCallback((params: { entityType: ReportEntityType; entityId: string }) => {
-    trackReportsIndexReportOpened(params);
-  }, []);
-
   const trackAccordionExpanded = useCallback((params: { entityType: ReportEntityType; entityId: string }) => {
     trackReportsIndexAccordionExpanded(params);
   }, []);
@@ -94,7 +90,7 @@ export const useReportsIndexAnalytics = () => {
       trackRowActionClicked,
       trackSelectionChanged,
       trackBulkActionSubmitted,
-      trackReportOpened,
+      trackReportOpened: trackReportsIndexReportOpened,
       trackAccordionExpanded,
       trackAttentionDisplayed,
       trackDisturbanceReportClicked
@@ -105,7 +101,6 @@ export const useReportsIndexAnalytics = () => {
       trackBulkActionSubmitted,
       trackDisturbanceReportClicked,
       trackFiltersChanged,
-      trackReportOpened,
       trackRowActionClicked,
       trackSearchQueryChanged,
       trackSelectionChanged,

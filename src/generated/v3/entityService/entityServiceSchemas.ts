@@ -2211,6 +2211,14 @@ export type SiteFullDto = {
    */
   projectUuid: string | null;
   /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
+  /**
    * When true, report generation is paused for this site. Independent of project archival.
    */
   isArchived: boolean;
@@ -2333,6 +2341,14 @@ export type NurseryFullDto = {
   projectUuid: string | null;
   feedback: string | null;
   /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
+  /**
    * When true, report generation is paused for this nursery. Independent of project archival.
    */
   isArchived: boolean;
@@ -2401,6 +2417,14 @@ export type ProjectReportFullDto = {
   updatedAt: string;
   pctSurvivalToDate: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   feedbackFields: string[] | null;
   localEngagementDescription: string | null;
   equitableOpportunities: string | null;
@@ -2563,6 +2587,14 @@ export type NurseryReportFullDto = {
   nothingToReport: boolean | null;
   seedlingsYoungTrees: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   projectReportTitle: string | null;
   feedbackFields: string[] | null;
   interestingFacts: string | null;
@@ -2653,6 +2685,14 @@ export type SiteReportFullDto = {
   totalTreesRegeneratingSpeciesCount: number | null;
   numTreesRegenerating: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   projectReportTitle: string | null;
   feedbackFields: string[] | null;
   title: string | null;
@@ -2835,6 +2875,10 @@ export type FinancialReportFullDto = {
    */
   updatedAt: string;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
   title: string | null;
   completion: number | null;
   nothingToReport: boolean | null;
@@ -2908,6 +2952,14 @@ export type DisturbanceReportFullDto = {
    */
   disturbanceEndDate: string | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   title: string | null;
   /**
    * @format date-time
@@ -2981,6 +3033,14 @@ export type SrpReportFullDto = {
    */
   submittedAt: string | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   title: string | null;
   nothingToReport: boolean | null;
   frameworkKey: string | null;

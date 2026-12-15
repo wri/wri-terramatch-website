@@ -56,7 +56,7 @@ const SiteReportContent: FC<SiteReportContentProps> = ({
   workdaysTotal
 }) => {
   const t = useT();
-  useReportOverviewOpened("site-report", siteReport.uuid);
+  useReportOverviewOpened("site-report", siteReport);
   const router = useRouter();
   const { framework } = useFrameworkContext();
   const siteReportUUID = siteReport.uuid;

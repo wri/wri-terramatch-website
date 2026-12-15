@@ -37,7 +37,7 @@ type SrpReportContentProps = {
 
 const SrpReportContent: FC<SrpReportContentProps> = ({ srpReport, taskDueAt }) => {
   const t = useT();
-  useReportOverviewOpened("srp-report", srpReport.uuid);
+  useReportOverviewOpened("srp-report", srpReport);
   const router = useRouter();
   const srpReportUUID = srpReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";
