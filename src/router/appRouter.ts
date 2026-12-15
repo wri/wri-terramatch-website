@@ -1,10 +1,8 @@
 import { createBrowserRouter } from "react-router-dom";
 
 import { storeLocale } from "@/context/locale.provider";
+import { stripLegacyLocale } from "@/router/legacyLocale";
 import { ROUTES } from "@/router/routes";
-
-/** Locales the Next router used to put at the start of the path. */
-const LEGACY_URL_LOCALES = ["en", "en-US", "es", "es-MX", "fr-FR", "pt-BR"];
 
 /**
  * Rewrites URLs from before the app used react-router, before the router reads the location:
@@ -13,15 +11,10 @@ const LEGACY_URL_LOCALES = ["en", "en-US", "es", "es-MX", "fr-FR", "pt-BR"];
  *   BE, so they're converted to the path ("/admin/project/...").
  */
 const normalizeInitialUrl = () => {
-  let { pathname } = window.location;
   const { search, hash } = window.location;
 
-  const [, firstSegment] = pathname.split("/");
-  if (LEGACY_URL_LOCALES.includes(firstSegment)) {
-    storeLocale(firstSegment);
-    pathname = pathname.slice(firstSegment.length + 1);
-    if (pathname === "") pathname = "/";
-  }
+  const { pathname, locale } = stripLegacyLocale(window.location.pathname);
+  if (locale != null) storeLocale(locale);
 
   let url = `${pathname}${search}${hash}`;
   if (/^\/admin\/?$/.test(pathname) && hash.startsWith("#/")) {
