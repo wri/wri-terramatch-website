@@ -73,7 +73,6 @@ type ReportsIndexHeaderProps = {
   showSearchInput?: boolean;
   isAllProjectsView?: boolean;
   showViewSelector?: boolean;
-  /** The selected project's periods that can take a tree species CSV; omit while they are loading. */
   treeSpeciesUploadPeriods?: TreeSpeciesUploadPeriod[];
 };
 
@@ -472,7 +471,6 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           onClearFilters={clearFilters}
           actions={
             // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
-            // Tree species are uploaded to the site reports of a progress report period.
             source === "project" ? (
               <Flex gap={2} alignItems="center">
                 {activeTab === "progress-reports" && (

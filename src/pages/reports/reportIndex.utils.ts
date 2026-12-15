@@ -546,14 +546,17 @@ export const findAdditionalReportLocation = (
 
 const TREE_SPECIES_UPLOAD_STATUSES: ReadonlySet<TagSubmissionState> = new Set(["due", "draft"]);
 
-/**
- * The reporting periods of a project that can take a bulk tree species CSV: those with at least one site report
- * that is still due or in draft. They keep the section's order, so the most recent period comes first.
- */
-export const getTreeSpeciesUploadPeriods = (section: ReportsIndexProjectSection): TreeSpeciesUploadPeriod[] =>
-  section.periods.flatMap(({ taskUuid, dueAt, frameworkKey, reports }) =>
-    taskUuid != null &&
-    reports.some(({ type, status }) => type === "site-report" && TREE_SPECIES_UPLOAD_STATUSES.has(status))
-      ? [{ taskUuid, dueAt, frameworkKey }]
-      : []
+export const getTreeSpeciesUploadPeriods = (
+  sections: ReportsIndexProjectSection[],
+  projectUuid: string
+): TreeSpeciesUploadPeriod[] =>
+  (sections.find(({ id }) => id === projectUuid)?.periods ?? []).flatMap(
+    ({ taskUuid, dueAt, frameworkKey, reports }) => {
+      const siteReportUuids = reports
+        .filter(({ type, status }) => type === "site-report" && TREE_SPECIES_UPLOAD_STATUSES.has(status))
+        .map(({ id }) => id);
+      return taskUuid == null || siteReportUuids.length === 0
+        ? []
+        : [{ taskUuid, dueAt, frameworkKey, siteReportUuids }];
+    }
   );
