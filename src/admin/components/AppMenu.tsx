@@ -2,7 +2,7 @@ import DefaultIcon from "@mui/icons-material/ViewList";
 import classNames from "classnames";
 import { isEmpty } from "lodash";
 import { createElement, FC } from "react";
-import { Menu, useGetResourceLabel, useResourceDefinitions } from "react-admin";
+import { Menu, useBasename, useGetResourceLabel, useResourceDefinitions } from "react-admin";
 
 import { useAdminPathname } from "@/admin/hooks/useAdminPathname";
 import { PolygonsIcon } from "@/redesignComponents/foundations/Icons";
@@ -13,6 +13,7 @@ import modules from "../modules";
 const FilterClearMenuItem: FC<{ resourceName: string }> = ({ resourceName }) => {
   const resources = useResourceDefinitions();
   const getResourceLabel = useGetResourceLabel();
+  const basename = useBasename();
   const resource = resources?.[resourceName];
   if (resource == null) {
     if (!isEmpty(resources)) {
@@ -23,7 +24,7 @@ const FilterClearMenuItem: FC<{ resourceName: string }> = ({ resourceName }) => 
 
   return (
     <Menu.Item
-      to={`/${resourceName}?filter=%7B%7D`}
+      to={`${basename}/${resourceName}?filter=%7B%7D`}
       primaryText={getResourceLabel(resourceName, 2)}
       leftIcon={resource.icon ? createElement(resource.icon) : <DefaultIcon />}
     />
@@ -31,6 +32,7 @@ const FilterClearMenuItem: FC<{ resourceName: string }> = ({ resourceName }) => 
 };
 
 const AppMenu = () => {
+  const basename = useBasename();
   const hash = useAdminPathname().split("/")[1];
   return (
     <Menu className="!w-full">
@@ -59,7 +61,7 @@ const AppMenu = () => {
         <FilterClearMenuItem resourceName={modules.site.ResourceName} />
       </div>
       <div className={classNames({ "Sidebar-active": hash === "polygons" })}>
-        <Menu.Item to="/polygons" primaryText="Polygons" leftIcon={<PolygonsIcon boxSize={6} />} />
+        <Menu.Item to={`${basename}/polygons`} primaryText="Polygons" leftIcon={<PolygonsIcon boxSize={6} />} />
       </div>
       <div className={classNames({ "Sidebar-active": hash === "nursery" })}>
         <FilterClearMenuItem resourceName={modules.nursery.ResourceName} />

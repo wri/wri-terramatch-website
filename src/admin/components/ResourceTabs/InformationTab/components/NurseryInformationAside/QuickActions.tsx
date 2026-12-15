@@ -1,12 +1,13 @@
 import { Box, Button, Card, Divider, Stack, SxProps, Theme, Typography } from "@mui/material";
 import { FC } from "react";
-import { Labeled, Link, NumberField, useCreatePath, useShowContext } from "react-admin";
+import { Labeled, Link, NumberField, useBasename, useCreatePath, useShowContext } from "react-admin";
 import { useNavigate } from "react-router";
 
 import modules from "@/admin/modules";
 
 const NuseryQuickActions: FC = () => {
   const { record } = useShowContext();
+  const basename = useBasename();
   const createPath = useCreatePath();
 
   const navigate = useNavigate();
@@ -23,7 +24,7 @@ const NuseryQuickActions: FC = () => {
       sort: "id"
     }).toString();
 
-    navigate(`/${view}?${queryParams}`);
+    navigate(`${basename}/${view}?${queryParams}`);
   };
 
   const inlineLabelSx: SxProps<Theme> = {
