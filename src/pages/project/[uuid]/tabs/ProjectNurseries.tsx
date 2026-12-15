@@ -79,6 +79,7 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
       <NurseriesIndexHeader
         embeddedInProject
         nurseryCount={nurseryTotal}
+        loading={loading}
         viewValue={project.uuid}
         viewItems={[]}
         statuses={statuses}

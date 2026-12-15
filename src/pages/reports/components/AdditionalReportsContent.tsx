@@ -27,7 +27,6 @@ type AdditionalReportsContentProps = {
   hasActiveSearch?: boolean;
   openResetKey?: string;
   openFirstSection?: boolean;
-  /** Off when every section holds a single report type, so its table sits right under the section header. */
   showGroupHeaders?: boolean;
   indexHref?: string;
   restoreGroupId?: string;

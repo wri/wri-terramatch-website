@@ -39,7 +39,7 @@ type ProjectReportContentProps = {
 
 const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, task }) => {
   const t = useT();
-  useReportOverviewOpened("project-report", projectReport.uuid);
+  useReportOverviewOpened("project-report", projectReport);
   const router = useRouter();
   const { framework } = useFrameworkContext();
   const [, { data: project }] = useFullProject({ id: projectReport.projectUuid! });

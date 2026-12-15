@@ -14,8 +14,10 @@ import {
   REVIEW_SECTION_NAME,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
+import { FormAnalyticsEntity } from "@/utils/ga4";
 
 type UseReportAnalyticsProps = {
+  entity?: FormAnalyticsEntity;
   models: FormModelsDefinition;
   steps: FormStepWithValidation[];
   selectedStepIndex: number;
@@ -29,6 +31,7 @@ type UseReportAnalyticsProps = {
 const getFormModel = (models: FormModelsDefinition) => (Array.isArray(models) ? models[0] : models);
 
 export const useReportAnalytics = ({
+  entity,
   models,
   steps,
   selectedStepIndex,
@@ -63,12 +66,13 @@ export const useReportAnalytics = ({
     () =>
       isTrackingEnabled
         ? {
+            entity,
             entityType: reportEntityType as ReportEntityType,
             entityId: entityId as string,
             userRole: getAnalyticsUserRole()
           }
         : null,
-    [entityId, isTrackingEnabled, reportEntityType]
+    [entity, entityId, isTrackingEnabled, reportEntityType]
   );
 
   const trackFormNavClicked = useCallback(

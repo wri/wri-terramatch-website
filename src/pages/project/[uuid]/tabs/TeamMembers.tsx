@@ -69,12 +69,11 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [deletePartnerData, setDeletePartnerData] = useState<RowData | null>(null);
 
-  const [, { data: associatedUsers }] = useUserAssociations({
+  const [associatedUsersLoaded, { data: associatedUsers }] = useUserAssociations({
     uuid: project.uuid,
     model: "projects"
   });
 
-  const { trackSearchQueryChanged } = useSearchTracking(analytics.trackSearchUsed);
   const ignoreClearAfterPickRef = useRef(false);
 
   const handleInvite = () => setShowInviteModal(true);
@@ -85,36 +84,6 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
       setSelectedRole(role);
     },
     [selectedRole]
-  );
-
-  const applySearchQuery = useCallback(
-    (query: string) => {
-      setSearchQuery(query);
-      trackSearchQueryChanged(query);
-    },
-    [trackSearchQueryChanged]
-  );
-
-  const handleQueryChange = useCallback(
-    (query: string) => {
-      // The search clears its input right after a pick, which reports an empty query: that is only an echo of the pick.
-      if (query === "" && ignoreClearAfterPickRef.current) {
-        ignoreClearAfterPickRef.current = false;
-        return;
-      }
-      ignoreClearAfterPickRef.current = false;
-      setSuggestionQuery(query);
-      if (query.trim() === "") applySearchQuery(query);
-    },
-    [applySearchQuery]
-  );
-
-  const handleSuggestionSelect = useCallback(
-    (option: ListItemProps) => {
-      ignoreClearAfterPickRef.current = true;
-      applySearchQuery(option.label);
-    },
-    [applySearchQuery]
   );
 
   const handleCloseDeleteModal = useCallback(() => {
@@ -171,6 +140,41 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
       );
     });
   }, [associatedUsers, selectedRole, searchQuery]);
+
+  const { trackSearchQueryChanged } = useSearchTracking(analytics.trackSearchUsed, {
+    resultCount: teamMembers.length,
+    loading: !associatedUsersLoaded
+  });
+
+  const applySearchQuery = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      trackSearchQueryChanged(query);
+    },
+    [trackSearchQueryChanged]
+  );
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      // The search clears its input right after a pick, which reports an empty query: that is only an echo of the pick.
+      if (query === "" && ignoreClearAfterPickRef.current) {
+        ignoreClearAfterPickRef.current = false;
+        return;
+      }
+      ignoreClearAfterPickRef.current = false;
+      setSuggestionQuery(query);
+      if (query.trim() === "") applySearchQuery(query);
+    },
+    [applySearchQuery]
+  );
+
+  const handleSuggestionSelect = useCallback(
+    (option: ListItemProps) => {
+      ignoreClearAfterPickRef.current = true;
+      applySearchQuery(option.label);
+    },
+    [applySearchQuery]
+  );
 
   const suggestionOptions = useMemo<ListItemProps[]>(
     () => getTeamMemberSuggestions(associatedUsers, suggestionQuery),

@@ -166,10 +166,6 @@ const toProjectSection = (draft: ProjectSectionDraft): AdditionalReportsEntitySe
 const byYearDescending = (a: AdditionalFinancialReport, b: AdditionalFinancialReport) =>
   Number(b.year ?? 0) - Number(a.year ?? 0);
 
-/**
- * Financial reports belong to the organisation: one section per organisation, its reports listed one
- * per reporting year, newest first. Without an organisation, every organisation the user can see is loaded.
- */
 export const useFinancialReportsData = (
   organisationUuid: string | null,
   organisationName: string | null = null
@@ -210,13 +206,6 @@ export const useFinancialReportsData = (
   return { loading: !loaded, sections, error: failure != null };
 };
 
-/**
- * Additional Reports are the project-level reports (SRP and disturbance), grouped by project inside
- * each organisation. Financial reports belong to the organisation and have their own tab
- * (see useFinancialReportsData).
- *
- * With the "project" scope (a project profile), only that project's reports are loaded.
- */
 export const useAdditionalReportsData = (
   project: ProjectLightDto,
   enabled: boolean,

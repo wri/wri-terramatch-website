@@ -121,6 +121,7 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount + additionalReportCount}
+        loading={loading}
         needsAction={projectNeedsAction}
         viewValue="project"
         viewItems={[]}

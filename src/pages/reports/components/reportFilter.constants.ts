@@ -93,7 +93,6 @@ export const clearReportPeriodFilters = (filters: ReportFilterState): ReportFilt
 const PROGRESS_REPORT_TYPES: ReportTypeOption[] = ["project-report", "site-report", "nursery-report"];
 const ADDITIONAL_REPORT_TYPES: ReportTypeOption[] = ["srp-report", "disturbance-report"];
 
-// Financial reports are the only report type on their tab, so it offers no report type filter.
 const REPORT_TYPES_BY_TAB: Record<string, ReportTypeOption[]> = {
   "additional-reports": ADDITIONAL_REPORT_TYPES,
   "financial-reports": []
@@ -156,7 +155,7 @@ export const getEntityProfileReportTypeOptions = (t: typeof useT): ReportTypeSel
 
 /**
  * On a site or nursery profile the reports are already scoped to that entity's report type, so the
- * report type filter is not offered. Neither is it on the Financial Reports tab, which holds a single type.
+ * report type filter is not offered.
  */
 export const hasReportTypeFilter = (
   source: "project" | "site" | "nursery",

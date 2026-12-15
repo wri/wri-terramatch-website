@@ -71,8 +71,6 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (isSingleProject && viewValue !== project.uuid) setViewValue(project.uuid);
   }, [isSingleProject, project.uuid, viewValue]);
   const projectUuidsInOrder = useMemo(() => (projects ?? []).map(item => item.uuid), [projects]);
-  // Financial reports belong to the organisation. They are loaded on every tab, as the Financial Reports tab
-  // is only offered when there are some.
   const {
     sections: financialSections,
     loading: financialLoading,
@@ -115,6 +113,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     loading: allProjectsLoading,
     error: allProjectsError,
     reportCount: allProjectsReportCount,
+    reportCountLoading: allProjectsReportCountLoading,
     needsAction: allProjectsNeedsAction,
     reportingPeriods: allProjectsReportingPeriods,
     hasMore: allProjectsHasMore,
@@ -250,6 +249,12 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       : isAllProjectsView
       ? allProjectsReportCount
       : progressReportCount;
+  const reportCountLoading =
+    activeTab === "additional-reports"
+      ? additionalLoading
+      : isAllProjectsView
+      ? allProjectsReportCountLoading
+      : progressLoading;
   const needsAction =
     activeTab === "financial-reports"
       ? financialNeedsAction
@@ -390,8 +395,6 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const handleTabChange = useCallback(
     (tab: string) => {
       clearSelection();
-      // The project filter holds between Progress and Additional Reports. Organisation views only exist in
-      // Financial Reports, which opens on all organisations.
       const nextView =
         tab === "financial-reports"
           ? ALL_PROJECTS_VIEW_VALUE
@@ -416,7 +419,6 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     [clearSelection, isOrganisationView, project.uuid, router, viewValue]
   );
 
-  // The Financial Reports tab is hidden when there are none, so a link to it falls back to Progress Reports.
   useEffect(() => {
     if (activeTab === "financial-reports" && !financialLoading && !financialError && !hasFinancialReports) {
       handleTabChange("progress-reports");
@@ -431,6 +433,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         projectUuid={(selectedAdditionalProject ?? project).uuid}
         projectFrameworkKey={(selectedAdditionalProject ?? project).frameworkKey}
         reportCount={reportCount}
+        loading={reportCountLoading}
         needsAction={needsAction}
         viewValue={headerViewValue}
         viewItems={viewItems}
@@ -439,7 +442,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         onViewChange={handleViewChange}
         onQueryChange={setQuery}
         indexHref={indexHref}
-        addDisturbanceReportDisabled={isAllProjectsView}
+        isAllProjectsView={isAllProjectsView}
         showViewSelector={activeTab === "financial-reports" ? organisationViewItems.length > 1 : !isSingleProject}
         showFinancialTab={hasFinancialReports || activeTab === "financial-reports"}
       />

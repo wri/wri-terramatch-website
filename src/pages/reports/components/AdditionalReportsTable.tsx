@@ -140,7 +140,6 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
     (report: AdditionalReport, context?: TableRenderRowContext) => {
       const isSelected = isReportSelected(report);
       const reportDate = report.type === "disturbance-report" ? report.dateOfDisturbance : report.dueAt;
-      // A financial report is named after the year it reports on.
       const reportName =
         report.type === "financial-report"
           ? report.year == null
