@@ -155,9 +155,16 @@ export const trackIndexSortApplied = ({
   });
 };
 
-export const trackIndexSearchUsed = ({ searchScope }: { searchScope: IndexSearchScope }): void => {
+export const trackIndexSearchUsed = ({
+  searchScope,
+  resultCount
+}: {
+  searchScope: IndexSearchScope;
+  resultCount: number;
+}): void => {
   trackReportsIndexAnalyticsEvent("index_search_used", {
-    search_scope: searchScope
+    search_scope: searchScope,
+    result_count: resultCount
   });
 };
 

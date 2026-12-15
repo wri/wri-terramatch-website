@@ -14,6 +14,7 @@ import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
 import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import Tooltip from "@/redesignComponents/actions/Tooltip/Tooltip";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
@@ -25,7 +26,7 @@ import Toolbar from "@/redesignComponents/navigation/Toolbar/Toolbar";
 import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
-import { IndexFilterValues } from "@/utils/analytics/reportsIndexAnalytics";
+import { IndexFilterValues, trackIndexSearchUsed } from "@/utils/analytics/reportsIndexAnalytics";
 
 import {
   ALL_PROJECTS_VIEW_VALUE,
@@ -56,6 +57,8 @@ type ReportsIndexHeaderProps = {
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
+  /** True while the reports for the current search and filters are loading, so `reportCount` isn't final yet. */
+  loading: boolean;
   /** The reports in view that need action, with the current search and filters other than the statuses. */
   needsAction: NeedsActionSummary;
   viewValue: string;
@@ -136,6 +139,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   projectUuid,
   projectFrameworkKey,
   reportCount,
+  loading,
   needsAction,
   viewValue,
   viewItems,
@@ -155,7 +159,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const { format } = useDate();
   const { setFiltersByTab } = useReportsContext();
   const { filters, setFilters } = useReportsTabFilters(activeTab);
-  const { trackFiltersChanged, trackSearchQueryChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
+  const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
 
@@ -190,12 +194,19 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [reportResults]
   );
 
+  const trackSearchUsed = useCallback(
+    (resultCount: number) =>
+      trackIndexSearchUsed({ searchScope: isAdditionalTab ? "project" : "profile_name", resultCount }),
+    [isAdditionalTab]
+  );
+  const { trackSearchQueryChanged } = useSearchTracking(trackSearchUsed, { resultCount: reportCount, loading });
+
   const handleQueryChange = useCallback(
     (query: string) => {
       onQueryChange?.(query);
-      trackSearchQueryChanged(query, activeTab === "additional-reports" ? "project" : "profile_name");
+      trackSearchQueryChanged(query);
     },
-    [activeTab, onQueryChange, trackSearchQueryChanged]
+    [onQueryChange, trackSearchQueryChanged]
   );
 
   // The search clears its input right after a pick, which reports an empty query. That query is only an echo of
@@ -400,7 +411,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       <Box className={classNames("sticky z-10", entityProfile ? "top-[5.5625rem] mobile:top-[7.8125rem]" : "top-11")}>
         {!entityProfile && (
           <Toolbar
-            className="border-theme-neutral-200 bg-theme-neutral-100 items-end border-b !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
+            className="items-end border-b border-theme-neutral-200 bg-theme-neutral-100 !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
             classNameContentLeft="min-w-0 mobile:flex-shrink"
             classNameContentRight="mt-[-1.25rem] mobile:mt-0 mobile:w-full mobile:flex-shrink"
             contentLeft={

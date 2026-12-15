@@ -89,6 +89,7 @@ const NurseriesIndexContent: FC = () => {
     <>
       <NurseriesIndexHeader
         nurseryCount={nurseryCount}
+        loading={loading}
         viewValue={viewValue}
         viewItems={viewItems}
         statuses={statuses}
