@@ -1,4 +1,4 @@
-import { Flex, Text } from "@chakra-ui/react";
+import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
 import { useRouter } from "next/router";
@@ -15,7 +15,7 @@ import { useRequestSuccess } from "@/hooks/useConnectionUpdate";
 import { useFormSubmission } from "@/hooks/useFormGet";
 import { useSubmissionUpdate } from "@/hooks/useFormUpdate";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { WarningIcon } from "@/redesignComponents/foundations/Icons/Function/WarningIcon";
+import ModalWarningContent from "@/redesignComponents/containers/Modal/ModalWarningContent";
 
 const SubmissionPage = () => {
   const t = useT();
@@ -106,15 +106,15 @@ const SubmissionPage = () => {
         open={isSubmitModalOpen}
         onOpenChange={setIsSubmitModalOpen}
         title={t("Are you ready to submit your application?")}
+        contentLayout="custom"
         content={
-          <Flex flexDirection="column" gap={2} alignItems="center">
-            <WarningIcon boxSize={10} color="warning.500" />
-            <Text textStyle="400" color="neutral.900" textAlign="center">
+          <ModalWarningContent>
+            <Text textStyle="400" color="neutral.900" whiteSpace="pre-line">
               {t(
                 'If you are ready to submit your application for review, please confirm by pressing the "Submit" button. You will not be able to edit your application after submission, unless the review team reopens it with a request for more information.\n\nIf you are not ready to submit your application, press "Cancel" to return to your draft.'
               )}
             </Text>
-          </Flex>
+          </ModalWarningContent>
         }
         buttonsPrimary={[
           {
