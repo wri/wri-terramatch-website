@@ -1,5 +1,5 @@
 import cn from "classnames";
-import _ from "lodash";
+import { unescape } from "lodash";
 import { type JSX, ForwardedRef, forwardRef, HTMLProps, LegacyRef, ReactElement, ReactNode } from "react";
 
 import { TextVariants } from "@/types/common";
@@ -33,7 +33,7 @@ function Text<T>(props: TextProps<T>, ref: ForwardedRef<T>): JSX.Element {
 
   return (
     <Component {...rest} ref={ref} data-testid="txt" className={cn(className, variant, { capitalize })}>
-      {typeof children === "string" ? _.unescape(children) : children}
+      {typeof children === "string" ? unescape(children) : children}
     </Component>
   );
 }

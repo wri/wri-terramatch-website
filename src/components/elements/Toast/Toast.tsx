@@ -1,10 +1,10 @@
 import { Transition } from "@headlessui/react";
 import classNames from "classnames";
-import Lottie from "lottie-react";
 import { FC, HTMLAttributes } from "react";
 
 import ErrorLottie from "@/assets/animations/error.json";
 import TickLottie from "@/assets/animations/tick.json";
+import Lottie from "@/components/elements/Lottie/Lottie";
 import Text from "@/components/elements/Text/Text";
 import PageSection from "@/components/extensive/PageElements/Section/PageSection";
 import { ToastType, useToastContext } from "@/context/toast.provider";

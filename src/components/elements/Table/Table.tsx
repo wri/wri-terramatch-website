@@ -13,11 +13,11 @@ import {
 } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import Lottie from "lottie-react";
 import { DetailedHTMLProps, PropsWithChildren, TableHTMLAttributes, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge as tw } from "tailwind-merge";
 
 import SpinnerLottie from "@/assets/animations/spinner.json";
+import Lottie from "@/components/elements/Lottie/Lottie";
 import TableFilter, { ColumnFilter, FilterValue } from "@/components/elements/TableFilters/TableFilter";
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";

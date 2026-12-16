@@ -1,8 +1,8 @@
 import { Theme } from "@mui/material";
-import _ from "lodash";
+import { merge } from "lodash";
 import { defaultTheme, RaThemeOptions } from "react-admin";
 
-export const theme = _.merge<RaThemeOptions, RaThemeOptions>(defaultTheme, {
+export const theme = merge<RaThemeOptions, RaThemeOptions>(defaultTheme, {
   components: {
     MuiInputBase: {
       styleOverrides: {

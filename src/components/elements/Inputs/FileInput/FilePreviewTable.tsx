@@ -1,10 +1,10 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
-import Lottie from "lottie-react";
 import { FC, useCallback, useMemo } from "react";
 import { UseFormReturn } from "react-hook-form";
 
 import SpinnerLottie from "@/assets/animations/spinner.json";
+import Lottie from "@/components/elements/Lottie/Lottie";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { ModalId } from "@/components/extensive/Modal/ModalConst";
 import ModalImageDetails from "@/components/extensive/Modal/ModalImageDetails";

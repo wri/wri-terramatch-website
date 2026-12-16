@@ -1,5 +1,5 @@
 import { AccessorKeyColumnDef, ColumnDef, RowData } from "@tanstack/react-table";
-import _ from "lodash";
+import { remove } from "lodash";
 import { useCallback, useMemo } from "react";
 import { v4 as uuidv4 } from "uuid";
 
@@ -103,7 +103,7 @@ const DataTable = <TData extends RowData & { uuid: string }>(props: DataTablePro
   const onDeleteEntry = useCallback(
     (uuid: string) => {
       const _tmp = [...value];
-      _.remove(_tmp, item => item.uuid === uuid);
+      remove(_tmp, item => item.uuid === uuid);
       //@ts-ignore
       handleDelete?.(uuid);
       onChange?.(_tmp);

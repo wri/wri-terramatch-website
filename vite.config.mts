@@ -30,16 +30,41 @@ export default defineConfig(({ mode }) => {
           ])
     ],
     resolve: {
-      alias: {
-        "@": path.resolve(import.meta.dirname, "src")
-      }
+      alias: [
+        { find: "@", replacement: path.resolve(import.meta.dirname, "src") },
+        // lodash's CJS build can't be tree-shaken, so `import { get } from "lodash"` bundles all of it. lodash-es is
+        // the same code as ES modules. Only the bare specifier is aliased; deep imports ("lodash/get") are unaffected.
+        { find: /^lodash$/, replacement: "lodash-es" }
+      ]
     },
     server: {
       port: 3000
     },
     build: {
       // Generated for the Sentry upload only (see above).
-      sourcemap: sentryAuthToken == null || sentryAuthToken === "" ? false : "hidden"
+      sourcemap: sentryAuthToken == null || sentryAuthToken === "" ? false : "hidden",
+      rolldownOptions: {
+        output: {
+          // Large libraries that change less often than the app get their own chunks, so a deploy doesn't make
+          // browsers download them again. Any page that needs one module from a group loads that group's whole
+          // chunk, so each group only holds libraries that every page already loads (or, for mapbox, a library
+          // that is only ever loaded as a whole).
+          codeSplitting: {
+            groups: [
+              {
+                name: "react",
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run[\\/]router)[\\/]/
+              },
+              {
+                name: "design-system",
+                test: /node_modules[\\/](@worldresources[\\/]wri-design-systems|@chakra-ui|@ark-ui|@zag-js|@emotion)[\\/]/
+              },
+              { name: "sentry", test: /node_modules[\\/]@sentry(-internal)?[\\/]/ },
+              { name: "mapbox", test: /node_modules[\\/](mapbox-gl|@mapbox[\\/]mapbox-gl-draw)[\\/]/ }
+            ]
+          }
+        }
+      }
     },
     test: {
       globals: true,
