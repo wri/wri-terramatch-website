@@ -16,7 +16,7 @@ export const isPolygonReviewPath = (path: string) => POLYGON_REVIEW_PATH_PATTERN
 
 const useRedirect = () => {
   const router = useRouter();
-  const [loaded, { user, isAdmin, isFunderOrGovernment }] = useMyUser();
+  const [loaded, { user, isAdmin, isProjectManager, isFunderOrGovernment }] = useMyUser();
   const [orgLoaded, { organisation, organisationId, userStatus }] = useMyOrg();
 
   // Users that have not joined an organisation yet are restricted to the org assign / pending screens,
@@ -66,6 +66,9 @@ const useRedirect = () => {
       // Let admins reach the standalone polygon review pages without being forced back to the RA
       // panel; the pages themselves enforce admin access.
       matcher.when(isPolygonReviewPath(router.asPath))?.allow();
+
+      // Project managers reach My Account from the RA panel's user menu.
+      matcher.when(isProjectManager)?.exact("/account")?.allow();
 
       matcher.when(isAdmin)?.ensure("/admin");
 
