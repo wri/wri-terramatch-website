@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { FC } from "react";
 import Twemoji from "react-twemoji";
 
@@ -14,6 +13,7 @@ import {
 } from "@/redesignComponents/content/Images/ProfileImage/profileImagePosition";
 import { OrganizationIcon } from "@/redesignComponents/foundations/Icons";
 import EllipsisDivider from "@/redesignComponents/miscellaneous/Dividers/EllipsisDivider";
+import Link from "@/router/Link";
 import { formatOptionsList } from "@/utils/options";
 
 const LOGO_SIZE = "3.5rem";

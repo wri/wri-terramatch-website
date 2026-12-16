@@ -1,6 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback } from "react";
 
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -8,6 +7,7 @@ import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler"
 import { useGetExportEntityHandler } from "@/hooks/entity/useGetExportEntityHandler";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { DownloadIcon, EditIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 import DateRange from "./DateRange";
 import DescriptionHeader from "./DescriptionHeader";

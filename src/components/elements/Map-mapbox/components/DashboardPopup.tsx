@@ -1,4 +1,3 @@
-import { useRouter } from "next/router";
 import { Provider as ReduxProvider } from "react-redux";
 
 import { LAYERS_NAMES } from "@/constants/layers";
@@ -6,6 +5,7 @@ import { CountriesProps } from "@/context/dashboard.provider";
 import { useModalContext } from "@/context/modal.provider";
 import TooltipGridMap from "@/pages/dashboard/components/TooltipGridMap";
 import { usePopupData } from "@/pages/dashboard/hooks/usePopupsData";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 
 import type { PopupComponentProps } from "../Map.d";

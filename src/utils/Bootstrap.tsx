@@ -1,5 +1,3 @@
-import { normalizeLocale, tx } from "@transifex/native";
-import { useRouter } from "next/router";
 import { PropsWithChildren, useEffect, useMemo } from "react";
 import { io } from "socket.io-client";
 
@@ -7,6 +5,7 @@ import { getAccessToken } from "@/admin/apiProvider/utils/token";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
 import { websocketUrl } from "@/constants/environment";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice, { JsonApiDocument } from "@/store/apiSlice";
 import Log from "@/utils/log";
 import { PathMatcher, Redirect } from "@/utils/PathMatcher";
@@ -114,26 +113,6 @@ const useRedirect = () => {
   }, [loaded, orgLoaded, organisation, organisationId, user, userStatus, restrictedPath]);
 };
 
-const useLanguageTransition = () => {
-  const [, { user }] = useMyUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    // make sure our route contains the appropriate locale if not english.
-    if (user?.locale != null && router.locale !== user.locale) {
-      router.push({ pathname: router.pathname, query: router.query }, router.asPath, { locale: user.locale });
-    }
-  }, [router, user?.locale]);
-
-  useEffect(() => {
-    const routerLocale = normalizeLocale(router.locale ?? "en");
-    if (tx.getCurrentLocale() !== routerLocale) {
-      Log.info("Updating in-browser locale", { normalized: routerLocale, locale: router.locale });
-      tx.setCurrentLocale(routerLocale);
-    }
-  }, [router.locale]);
-};
-
 // For now, the socket is only used to receive model updates pushed by the server, so the socket
 // is not exposed to external consumers. If we end up using it for two way communications, the socket
 // should be exposed through a react context.
@@ -183,7 +162,6 @@ const Bootstrap = ({ children }: PropsWithChildren) => {
   const router = useRouter();
   const [loaded] = useMyUser();
 
-  useLanguageTransition();
   const redirectingFrom = useRedirect();
   useWebsocket();
 

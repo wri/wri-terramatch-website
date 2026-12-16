@@ -1,6 +1,5 @@
 import { Box, Flex, Spinner, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
@@ -13,6 +12,7 @@ import {
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { ChevronRightIcon, InfoIcon } from "@/redesignComponents/foundations/Icons";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
+import { useRouter } from "@/router/useRouter";
 
 import { FOCUS_FIELD_QUERY_PARAM, getOrganisationEditUrl, ORGANISATION_PROJECTS_URL } from "../organisationUrls";
 import { useOrganisationFormSections } from "../useOrganisationFormSections";

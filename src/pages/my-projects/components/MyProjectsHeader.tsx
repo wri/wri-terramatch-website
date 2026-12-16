@@ -1,7 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { uniqBy } from "lodash";
-import { useRouter } from "next/router";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
@@ -12,6 +11,7 @@ import { PlusIcon, ProjectIcon } from "@/redesignComponents/foundations/Icons";
 import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
+import { useRouter } from "@/router/useRouter";
 
 import {
   EMPTY_MY_PROJECTS_FILTERS,

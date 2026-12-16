@@ -1,6 +1,5 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -9,6 +8,7 @@ import { useLogin } from "@/connections/Login";
 import { ToastType, useToastContext } from "@/context/toast.provider";
 import { useSetInviteToken } from "@/hooks/useInviteToken";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { useRouter } from "@/router/useRouter";
 
 import LoginLayout from "../layout";
 import LoginForm from "./components/LoginForm";

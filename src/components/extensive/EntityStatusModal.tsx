@@ -1,7 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { kebabCase } from "lodash";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import { IconNames } from "@/components/extensive/Icon/Icon";
@@ -10,6 +9,7 @@ import { FormEntity } from "@/connections/Form";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import { InformationRequiredIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 export type StatusProps = { title: string; icon: IconNames; className: string };
 

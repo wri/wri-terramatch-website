@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import { isEmpty, last } from "lodash";
-import Link from "next/link";
 import { FC, useMemo } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -10,6 +9,7 @@ import Text from "@/components/elements/Text/Text";
 import { applicationsConnection } from "@/connections/Application";
 import { useAllPages } from "@/hooks/useConnection";
 import { useDate } from "@/hooks/useDate";
+import Link from "@/router/Link";
 import { isNotNull } from "@/utils/array";
 
 export type DraftApplicationsTableProps = {

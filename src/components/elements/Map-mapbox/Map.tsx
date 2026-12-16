@@ -3,7 +3,6 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import { Map as MapboxMap, Marker } from "mapbox-gl";
-import { useRouter } from "next/router";
 import React, {
   createContext,
   DetailedHTMLProps,
@@ -29,6 +28,7 @@ import { useNotificationContext } from "@/context/notification.provider";
 import { useSitePolygonData } from "@/context/sitePolygon.provider";
 import { SitePolygonLightDto, SitePolygonMapEntryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useOnMount } from "@/hooks/useOnMount";
+import { useRouter } from "@/router/useRouter";
 
 import { addOrUpdateMarkerAndZoom } from "./adapters/camera";
 import { ChampionsMapProvider, useChampionsMap } from "./championsMap.context";

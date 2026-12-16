@@ -1,8 +1,9 @@
-import { AppBar as RaAppBar, AppBarProps, Link, Logout, MenuItemLink, UserMenu } from "react-admin";
+import { AppBar as RaAppBar, AppBarProps, Link, Logout, MenuItemLink, useBasename, UserMenu } from "react-admin";
 
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 
 export const AppBar = (props: AppBarProps) => {
+  const basename = useBasename();
   const CustomUserMenu = (props: any) => (
     <UserMenu {...props}>
       <MenuItemLink
@@ -20,7 +21,7 @@ export const AppBar = (props: AppBarProps) => {
   return (
     <RaAppBar {...props} userMenu={<CustomUserMenu />}>
       <div className="logo-header">
-        <Link to="/" title="Homepage" aria-label="Homepage">
+        <Link to={`${basename}/`} title="Homepage" aria-label="Homepage">
           <div className="ic-header" />
         </Link>
       </div>

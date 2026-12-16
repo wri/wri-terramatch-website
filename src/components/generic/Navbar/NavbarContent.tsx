@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { DetailedHTMLProps, Fragment, HTMLAttributes } from "react";
 
 import LanguagesDropdown from "@/components/elements/Inputs/LanguageDropdown/LanguagesDropdown";
@@ -9,8 +8,10 @@ import { IconNames } from "@/components/extensive/Icon/Icon";
 import List from "@/components/extensive/List/List";
 import { useLogin } from "@/connections/Login";
 import { useMyOrg } from "@/connections/Organisation";
-import { useMyUser, ValidLocale } from "@/connections/User";
+import { ValidLocale } from "@/connections/User";
+import { useLocale } from "@/context/locale.provider";
 import { useNavbarContext } from "@/context/navbar.provider";
+import { useRouter } from "@/router/useRouter";
 
 import NavbarItem from "./NavbarItem";
 import { getNavbarItems } from "./navbarItems";
@@ -23,7 +24,7 @@ const NavbarContent = ({ handleClose, ...rest }: NavbarContentProps) => {
   const [, { data: login }] = useLogin({});
   const router = useRouter();
   const t = useT();
-  const [, { setLocale }] = useMyUser();
+  const { setLocale } = useLocale();
   const [, myOrg] = useMyOrg();
   const { private: privateNavItems, public: publicNavItems } = getNavbarItems(t, myOrg);
 
@@ -32,15 +33,7 @@ const NavbarContent = ({ handleClose, ...rest }: NavbarContentProps) => {
   const { linksDisabled } = useNavbarContext();
 
   const changeLanguageHandler = (lang: string) => {
-    if (setLocale != null) {
-      // In this case, the Bootstrap component will notice the changed user locale and update our URL for us
-      // after the server round trip. We don't want to do it here because then it's a race condition
-      // that can cause the URL locale to flicker.
-      setLocale(lang as ValidLocale);
-    } else {
-      // In this case we don't have a user to store the locale on, so just go ahead and directly change the URL.
-      router.push({ pathname: router.pathname, query: router.query }, router.asPath, { locale: lang.toString() });
-    }
+    setLocale(lang as ValidLocale);
 
     handleClose?.();
   };

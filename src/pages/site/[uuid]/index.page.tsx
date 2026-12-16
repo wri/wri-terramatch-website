@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import EntityGalleryTab from "@/components/extensive/EntityGallery/EntityGalleryTab";
@@ -11,6 +10,7 @@ import { getSiteDetailUrl, SITE_INDEX_ORIGIN } from "@/pages/site/components/sit
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import SiteBanner from "@/redesignComponents/content/Banner/SiteBanner/SiteBanner";
 import { ProjectIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 import { PAGE_CONTEXT_SITE_OVERVIEW } from "@/utils/analytics/pageContext";
 
 import SitePageProviders from "./components/SitePageProviders";

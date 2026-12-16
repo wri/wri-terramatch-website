@@ -1,6 +1,5 @@
 import { Cell, Row } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import React, {
   forwardRef,
   PropsWithChildren,
@@ -29,6 +28,7 @@ import { isTranslatableError } from "@/generated/v3/utils";
 import { normalizedFormData } from "@/helpers/customForms";
 import { useFiles } from "@/hooks/useFiles";
 import { useFormUpdate, useSubmissionUpdate } from "@/hooks/useFormUpdate";
+import { useRouter } from "@/router/useRouter";
 import { UploadedFile } from "@/types/common";
 import { toArray } from "@/utils/array";
 import { getErrorMessages } from "@/utils/errors";

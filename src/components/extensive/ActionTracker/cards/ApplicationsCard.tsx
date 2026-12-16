@@ -1,10 +1,10 @@
 import { useT } from "@transifex/react";
 import { last } from "lodash";
-import Link from "next/link";
 import { useMemo } from "react";
 
 import { ApplicationDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useDate } from "@/hooks/useDate";
+import Link from "@/router/Link";
 import { isNotNull } from "@/utils/array";
 
 import { IconNames } from "../../Icon/Icon";

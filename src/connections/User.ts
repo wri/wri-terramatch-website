@@ -20,7 +20,7 @@ import { selectorCache } from "@/utils/selectorCache";
 import { deleterAsync } from "./util/resourceDeleter";
 import { resourceCreator, resourceUpdater } from "./util/resourceMutator";
 
-export type ValidLocale = Exclude<UserUpdateAttributes["locale"], null>;
+export type ValidLocale = NonNullable<UserUpdateAttributes["locale"]>;
 
 export type UserConnection = {
   user?: UserDto;

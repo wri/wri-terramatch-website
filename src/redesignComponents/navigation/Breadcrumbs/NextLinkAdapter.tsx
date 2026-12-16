@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { ComponentProps, createContext, forwardRef, MouseEvent, useCallback, useContext } from "react";
+
+import Link from "@/router/Link";
 
 type NextLinkAdapterProps = Omit<ComponentProps<typeof Link>, "href"> & { to: string };
 

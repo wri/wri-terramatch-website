@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { DetailedHTMLProps, FC, HTMLAttributes } from "react";
 import ReactDOM from "react-dom";
 import { twMerge as tw } from "tailwind-merge";
 
 import IconButton from "@/components/elements/IconButton/IconButton";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
+import Link from "@/router/Link";
 
 import ImageWithPlaceholder from "../ImageWithPlaceholder/ImageWithPlaceholder";
 import { ImageGalleryItemData } from "./ImageGalleryItem";

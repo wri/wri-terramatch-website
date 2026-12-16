@@ -1,6 +1,7 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { FC } from "react";
+import { useNavigate } from "react-router-dom";
 
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { useEntityScope } from "@/context/entityScope.provider";
@@ -20,6 +21,7 @@ const ViewImageGalleryButton: FC<ViewGalleryButtonProps> = ({ imageGalleryRef, c
   const t = useT();
   const { entityType: entityTypeFromScope, entityUuid: entityUuidFromScope } = useEntityScope();
   const { editPolygon } = useMapAreaContext();
+  const navigate = useNavigate();
 
   const scrollToGalleryElement = () => {
     if (imageGalleryRef?.current) {
@@ -35,10 +37,8 @@ const ViewImageGalleryButton: FC<ViewGalleryButtonProps> = ({ imageGalleryRef, c
   const scrollToElement = () => {
     let route = window.location.href;
     if (route.includes("admin")) {
-      if (window.location.hash.includes("show")) {
-        const newUrl = window.location.hash.replace(/show\/\d+/, "show/2");
-        window.location.hash = newUrl;
-      }
+      const { pathname } = window.location;
+      if (pathname.includes("show")) navigate(pathname.replace(/show\/\d+/, "show/2"));
       return;
     }
 
