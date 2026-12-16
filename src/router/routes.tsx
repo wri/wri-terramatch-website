@@ -2,6 +2,7 @@ import { ComponentType, lazy, ReactElement } from "react";
 import { Navigate, RouteObject } from "react-router-dom";
 
 import AppShell from "@/router/AppShell";
+import NotFound from "@/router/NotFound";
 import { ParamRedirect, TabRedirect } from "@/router/Redirects";
 import RouteErrorBoundary from "@/router/RouteErrorBoundary";
 
@@ -136,6 +137,6 @@ export const ROUTES: RouteObject[] = [
   {
     element: <AppShell />,
     errorElement: <RouteErrorBoundary />,
-    children: [...PAGES, ...REDIRECTS, { path: "*", element: <Navigate to="/" replace /> }]
+    children: [...PAGES, ...REDIRECTS, { path: "*", element: <NotFound /> }]
   }
 ];
