@@ -11,7 +11,8 @@ import { ProjectReportFullDto, TaskFullDto } from "@/generated/v3/entityService/
 import { useReportBreadcrumbs } from "@/hooks/useReportBreadcrumbs";
 import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { useValueChanged } from "@/hooks/useValueChanged";
-import { getReportsIndexUrl, withReportOrigin } from "@/pages/reports/reportIndex.utils";
+import { getProjectReportsTabUrl, withReportOrigin } from "@/pages/reports/reportIndex.utils";
+import { getReportingPeriod } from "@/pages/reports/reportPeriodFilter";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
@@ -52,17 +53,21 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
     { project: { uuid: projectReport.projectUuid, name: projectReport.projectName } }
   );
 
+  const reportingPeriod = getReportingPeriod(task?.dueAt ?? projectReport.dueAt);
+  const getLinkedReportsUrl = (reportType: "site-report" | "nursery-report") =>
+    projectReport.projectUuid == null
+      ? undefined
+      : getProjectReportsTabUrl(projectReport.projectUuid, reportType, reportingPeriod);
+  const siteReportsUrl = getLinkedReportsUrl("site-report");
+  const nurseryReportsUrl = getLinkedReportsUrl("nursery-report");
+
   const isRedirectingToReportsIndex = currentTab === "site-reports" || currentTab === "nursery-reports";
 
   useEffect(() => {
-    if (projectReport.projectUuid == null) return;
-    if (currentTab === "site-reports") {
-      void router.replace(getReportsIndexUrl("project", projectReport.projectUuid, { reportType: "site-report" }));
-    }
-    if (currentTab === "nursery-reports") {
-      void router.replace(getReportsIndexUrl("project", projectReport.projectUuid, { reportType: "nursery-report" }));
-    }
-  }, [currentTab, projectReport.projectUuid, router]);
+    const url =
+      currentTab === "site-reports" ? siteReportsUrl : currentTab === "nursery-reports" ? nurseryReportsUrl : undefined;
+    if (url != null) void router.replace(url);
+  }, [currentTab, nurseryReportsUrl, router, siteReportsUrl]);
 
   const tabItems = useMemo<TabItem[]>(
     () => [
@@ -154,10 +159,7 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
                 size="small"
                 className="underline underline-offset-2"
                 onClick={() => {
-                  if (projectReport.projectUuid == null) return;
-                  void router.push(
-                    getReportsIndexUrl("project", projectReport.projectUuid, { reportType: "site-report" })
-                  );
+                  if (siteReportsUrl != null) void router.push(siteReportsUrl);
                 }}
               >
                 {t("Site Reports")}
@@ -170,10 +172,7 @@ const ProjectReportContent: FC<ProjectReportContentProps> = ({ projectReport, ta
                     size="small"
                     className="underline underline-offset-2"
                     onClick={() => {
-                      if (projectReport.projectUuid == null) return;
-                      void router.push(
-                        getReportsIndexUrl("project", projectReport.projectUuid, { reportType: "nursery-report" })
-                      );
+                      if (nurseryReportsUrl != null) void router.push(nurseryReportsUrl);
                     }}
                   >
                     {t("Nursery Reports")}

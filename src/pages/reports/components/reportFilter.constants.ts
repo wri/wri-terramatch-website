@@ -1,5 +1,7 @@
 import type { useT } from "@transifex/react";
 
+import type { ReportPeriod } from "@/pages/reports/reportPeriodFilter";
+
 export type ReportTypeOption =
   | "project-report"
   | "site-report"
@@ -57,12 +59,13 @@ const isReportTypeOption = (value: string | undefined): value is ReportTypeOptio
 
 export const getInitialReportFilters = (
   source: "project" | "site" | "nursery",
-  reportType?: string
+  reportType?: string,
+  period?: ReportPeriod
 ): ReportFilterState => {
-  if (isReportTypeOption(reportType)) {
-    return { ...EMPTY_REPORT_FILTERS, reportTypes: [reportType] };
-  }
-  return getDefaultProgressFiltersForSource(source);
+  const filters = isReportTypeOption(reportType)
+    ? { ...EMPTY_REPORT_FILTERS, reportTypes: [reportType] }
+    : getDefaultProgressFiltersForSource(source);
+  return period == null ? filters : { ...filters, dueMonth: period.month, dueYear: period.year };
 };
 
 export const formatDueDateRangeLabel = (from: string, to: string) => {
