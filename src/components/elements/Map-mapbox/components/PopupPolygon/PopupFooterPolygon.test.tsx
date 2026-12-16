@@ -6,14 +6,14 @@ import { system } from "@/lib/theme";
 import PopupFooterPolygon from "./PopupFooterPolygon";
 
 // The map utils pull in mapbox-gl, which can't load in jsdom; the download helpers aren't under test here.
-jest.mock("@/components/elements/Map-mapbox/utils", () => ({
-  downloadPolygonGeoJson: jest.fn(),
-  formatFileName: jest.fn()
+vi.mock("@/components/elements/Map-mapbox/utils", () => ({
+  downloadPolygonGeoJson: vi.fn(),
+  formatFileName: vi.fn()
 }));
 
 const renderAdminFooter = (props: Partial<Parameters<typeof PopupFooterPolygon>[0]> = {}) => {
-  const onApprove = jest.fn();
-  const onRequestInformation = jest.fn();
+  const onApprove = vi.fn();
+  const onRequestInformation = vi.fn();
   render(
     <ChakraProvider value={system}>
       <PopupFooterPolygon

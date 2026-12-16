@@ -1,5 +1,5 @@
 import { Flex } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import ProfileItem from "@/redesignComponents/containers/Cards/ProfileListCard/ProfileItem";
 

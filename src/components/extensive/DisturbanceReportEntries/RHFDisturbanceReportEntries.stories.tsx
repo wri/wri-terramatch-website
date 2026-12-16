@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useForm, UseFormReturn } from "react-hook-form";
 
 import { RHFDisturbanceReportEntries } from "@/components/elements/Inputs/DataTable/RHFDisturbanceReportEntries";

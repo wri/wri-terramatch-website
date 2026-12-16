@@ -1,5 +1,5 @@
 import { Flex } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { PlaceholderIcon } from "../../foundations/Icons";
 import DonutChart from "./DonutChart";

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import Checkbox from "@/redesignComponents/Forms/Actions/Checkbox/Checkbox";
 import CheckboxList from "@/redesignComponents/Forms/Inputs/CheckboxList";

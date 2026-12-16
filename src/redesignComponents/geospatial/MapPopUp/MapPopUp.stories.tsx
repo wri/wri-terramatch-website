@@ -1,7 +1,7 @@
 import { Flex, Text } from "@chakra-ui/react";
-import { action } from "@storybook/addon-actions";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { createRef, useRef, useState } from "react";
+import { action } from "storybook/actions";
 
 import { getThemedColor } from "@/lib/theme";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";

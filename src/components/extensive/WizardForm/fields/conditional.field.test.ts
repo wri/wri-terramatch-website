@@ -5,13 +5,13 @@ import { ConditionalField } from "./conditional.field";
 
 // These modules aren't needed to compute default values, and importing them pulls in the API store
 // and Mapbox.
-jest.mock("@/components/extensive/WizardForm/fields", () => ({
+vi.mock("@/components/extensive/WizardForm/fields", () => ({
   FormFieldFactories: { "long-text": {}, treeSpecies: {} }
 }));
-jest.mock("@/components/extensive/WizardForm/utils", () => ({}));
-jest.mock("@/components/extensive/WizardForm/FormSummaryRow/getFormEntries", () => ({}));
-jest.mock("@/components/elements/Inputs/ConditionalInput/ConditionalInput", () => ({}));
-jest.mock("@/admin/modules/form/components/FormBuilder/AdditionalOptions/ConditionalAdditionalOptions", () => ({}));
+vi.mock("@/components/extensive/WizardForm/utils", () => ({}));
+vi.mock("@/components/extensive/WizardForm/FormSummaryRow/getFormEntries", () => ({}));
+vi.mock("@/components/elements/Inputs/ConditionalInput/ConditionalInput", () => ({}));
+vi.mock("@/admin/modules/form/components/FormBuilder/AdditionalOptions/ConditionalAdditionalOptions", () => ({}));
 
 const CONDITIONAL: FieldDefinition = {
   name: "maintenance",

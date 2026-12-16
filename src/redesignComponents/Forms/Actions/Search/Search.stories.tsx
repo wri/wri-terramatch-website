@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { PlaceholderIcon } from "@/redesignComponents/foundations/Icons/Function/PlaceholderIcon";
 

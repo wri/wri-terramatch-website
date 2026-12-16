@@ -1,12 +1,10 @@
+import "quill/dist/quill.snow.css";
+
 import { Box, FormHelperText, styled } from "@mui/material";
 import classNames from "classnames";
+import Quill from "quill";
 import React, { FC, useEffect, useLayoutEffect, useRef } from "react";
 import { InputProps, useInput } from "react-admin";
-
-const Quill = typeof window === "undefined" ? undefined : require("quill").default;
-if (Quill != null) {
-  require("quill/dist/quill.snow.css");
-}
 
 type SemanticHtmlInputProps = {
   source: string;

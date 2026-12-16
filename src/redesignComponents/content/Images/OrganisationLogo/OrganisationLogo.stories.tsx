@@ -1,6 +1,6 @@
 import { Flex } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
-import { fn } from "@storybook/test";
+import { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 
 import OrganisationLogo, { OrganisationLogoProps } from "./OrganisationLogo";
 

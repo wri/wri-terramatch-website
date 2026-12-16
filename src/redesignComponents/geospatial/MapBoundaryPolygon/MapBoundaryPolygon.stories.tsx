@@ -1,8 +1,7 @@
 import { Box, Grid, Text } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
-import type { ComponentType, SVGProps } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import * as BoundaryPolygonModule from "./BoundaryPolygon.svg";
+import BoundaryPolygon from "./BoundaryPolygon.svg?react";
 import {
   type BoundaryStatus,
   type PolygonStyle,
@@ -13,12 +12,6 @@ import {
   STATUS_COLORS,
   STYLES
 } from "./MapBoundaryPolygon.constants";
-
-const BoundaryPolygon = (
-  BoundaryPolygonModule as unknown as {
-    ReactComponent: ComponentType<SVGProps<SVGSVGElement>>;
-  }
-).ReactComponent;
 
 type MapBoundaryPolygonProps = {
   style?: PolygonStyle;

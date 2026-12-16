@@ -1,15 +1,16 @@
 import { renderHook } from "@testing-library/react";
+import type { Mock } from "vitest";
 
 import { wait } from "@/utils/test-utils";
 
 import { useDebounce } from "./useDebounce";
 
 describe("Test useDebounce hook", () => {
-  let func: jest.Mock;
+  let func: Mock;
   let debouncedFunc: Function;
 
   beforeEach(() => {
-    func = jest.fn();
+    func = vi.fn();
     debouncedFunc = renderHook(() => useDebounce(func, 500)).result.current;
   });
 

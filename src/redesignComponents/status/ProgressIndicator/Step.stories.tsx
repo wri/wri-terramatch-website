@@ -1,5 +1,5 @@
 import { Box, Flex, SimpleGrid, Text } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Step } from "./Step";
 

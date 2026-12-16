@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { useMemo } from "react";
 
 import { getDisturbanceTableQuestions } from "@/components/elements/Inputs/DataTable/RHFDisturbanceTable";

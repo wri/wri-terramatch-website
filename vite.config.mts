@@ -1,0 +1,70 @@
+/// <reference types="vitest/config" />
+import { sentryVitePlugin } from "@sentry/vite-plugin";
+import react from "@vitejs/plugin-react";
+import path from "path";
+import { defineConfig, loadEnv } from "vite";
+import svgr from "vite-plugin-svgr";
+
+export default defineConfig(({ mode }) => {
+  // Build-only settings (no VITE_ prefix) are read here, in Node; they are never exposed to the browser bundle.
+  const env = loadEnv(mode, process.cwd(), "");
+  const sentryAuthToken = env.SENTRY_AUTH_TOKEN;
+
+  return {
+    plugins: [
+      react(),
+      svgr(),
+      // Uploads source maps and creates the release. Skipped in local builds that have no auth token.
+      ...(sentryAuthToken == null || sentryAuthToken === ""
+        ? []
+        : [
+            sentryVitePlugin({
+              org: env.SENTRY_ORG ?? "world-resources-institute-data-lab",
+              project: env.SENTRY_PROJECT ?? "terramatch-frontend",
+              authToken: sentryAuthToken,
+              release: { deploy: { env: env.VITE_TARGET_ENV ?? "local" } },
+              // The maps are only for Sentry; don't publish them with the site.
+              sourcemaps: { filesToDeleteAfterUpload: ["dist/**/*.map"] },
+              telemetry: false
+            })
+          ])
+    ],
+    resolve: {
+      alias: {
+        "@": path.resolve(import.meta.dirname, "src")
+      }
+    },
+    server: {
+      port: 3000
+    },
+    build: {
+      // Generated for the Sentry upload only (see above).
+      sourcemap: sentryAuthToken == null || sentryAuthToken === "" ? false : "hidden"
+    },
+    test: {
+      globals: true,
+      environment: "jsdom",
+      setupFiles: ["vitest-canvas-mock"],
+      // This package only publishes `main` (CJS) and `module` (ESM) fields, and tests resolve `main`. Its CJS build
+      // loads a second copy of Chakra, whose context the ESM ChakraProvider in tests doesn't provide. Its ESM build is
+      // plain `.js` in a package without `"type": "module"`, so Vite must transform it rather than leave it to Node.
+      alias: [
+        {
+          find: /^@worldresources\/wri-design-systems$/,
+          replacement: "@worldresources/wri-design-systems/dist/index.esm.js"
+        }
+      ],
+      server: { deps: { inline: ["@worldresources/wri-design-systems"] } },
+      coverage: {
+        include: ["src/**/*.{js,jsx,ts,tsx}"],
+        exclude: ["src/yup.locale.ts", "src/types/**", "src/assets/**"],
+        thresholds: {
+          statements: 14,
+          branches: 9,
+          functions: 6,
+          lines: 15
+        }
+      }
+    }
+  };
+});

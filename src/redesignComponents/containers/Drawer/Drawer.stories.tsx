@@ -1,5 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { Tag } from "@worldresources/wri-design-systems";
 
 import { TranslatedText } from "@/i18n/types";

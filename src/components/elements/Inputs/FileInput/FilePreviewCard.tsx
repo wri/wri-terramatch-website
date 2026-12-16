@@ -1,6 +1,6 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import dynamic from "next/dynamic";
+import Lottie from "lottie-react";
 import { FC, useCallback } from "react";
 import { twMerge as tw } from "tailwind-merge";
 
@@ -17,8 +17,6 @@ import { SUBTITLE_MAP_ON_FAILED } from "./constants/subtitleMapOnFailed";
 import { SUBTITLE_MAP_ON_UPLOADED } from "./constants/subtitleMapOnUploaded";
 import { SUBTITLE_MAP_ON_UPLOADING } from "./constants/subtitleMapOnUploading";
 import { FilePreviewCardVariant, VARIANT_FILE_PREVIEW_CARD_DEFAULT } from "./FileInputVariants";
-
-const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 
 export interface FilePreviewCardProps {
   file: Partial<UploadedFile>;

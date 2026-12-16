@@ -2,7 +2,7 @@
 
 ## About this document
 
-This document is a synthesis of ~2,466 of Nathan Curtis's (`roguenet`, tech lead) real GitHub code-review comments across the three TerraMatch repositories — `wri-terramatch-website` (Next.js/React/TypeScript frontend), `terramatch-microservices` (NestJS/TypeScript backend, Sequelize, the **active** backend), and `wri-terramatch-api` (the legacy PHP/Laravel monolith, being deprecated) — spanning 2023-09 through 2026-09. It is intended as standing instructions for AI coding agents writing or modifying TerraMatch code, so that the code they produce reads the way Nathan would write and review it.
+This document is a synthesis of ~2,466 of Nathan Curtis's (`roguenet`, tech lead) real GitHub code-review comments across the three TerraMatch repositories — `wri-terramatch-website` (React/TypeScript single-page app built with Vite; formerly Next.js), `terramatch-microservices` (NestJS/TypeScript backend, Sequelize, the **active** backend), and `wri-terramatch-api` (the legacy PHP/Laravel monolith, being deprecated) — spanning 2023-09 through 2026-09. It is intended as standing instructions for AI coding agents writing or modifying TerraMatch code, so that the code they produce reads the way Nathan would write and review it.
 
 This version has been through an **adversarial verification pass** (completed 2026-09-15): every cited quote was checked against the raw corpus, permalinks were re-resolved, frequency claims were re-counted, and the raw comments were independently re-scanned for high-frequency themes the synthesis missed. Every rule below traces to Nathan's actual words; quotes are verbatim and link to the source PR comment. Frequencies are approximate aggregate counts across the analyzed corpus, not exact totals, and convey relative emphasis, not precision — where a headline number is a sum across several sub-rules, that is stated. Config-file "Tooling" notes are corroboration only — no rule here is invented from config; every rule is grounded in something Nathan actually said.
 
@@ -610,7 +610,7 @@ defaults toward `https://geoserver-prod.wri-restoration-marketplace-api.com` unl
 
 - Applies to: both
 - Frequency: architecture addendum
-- Tooling: website `.env` / `.env.local` (`NEXT_PUBLIC_GEOSERVER_*`); microservices `.env` /
+- Tooling: website `.env` / `.env.local` (`VITE_GEOSERVER_*`); microservices `.env` /
   `.env.local.sample` (`GEOSERVER_*`); deploy injects `GEOSERVER_PASSWORD` from GitHub
   secrets — never commit it.
 
@@ -618,8 +618,8 @@ defaults toward `https://geoserver-prod.wri-restoration-marketplace-api.com` unl
 
 **Do:** state in the PR which GeoServer was exercised (**local Docker** vs **hosted**), which
 workspace was used, and whether dashboard mode’s `${geoserverWorkspace}_db` suffix
-applied. Use local overrides (`NEXT_PUBLIC_GEOSERVER_URL=http://localhost:8081`,
-`NEXT_PUBLIC_GEOSERVER_WORKSPACE=wri`, matching BE `GEOSERVER_*`) for Docker
+applied. Use local overrides (`VITE_GEOSERVER_URL=http://localhost:8081`,
+`VITE_GEOSERVER_WORKSPACE=wri`, matching BE `GEOSERVER_*`) for Docker
 compose on host port `8081`; use env-appropriate hosted workspaces (`wri_test` /
 `wri_staging` / `wri_prod` from `defaultGeoserverWorkspace` unless explicitly overridden).
 **Don't:** claim “GeoServer works” after only local verification when the change affects hosted
@@ -1406,7 +1406,7 @@ Flaky tests teach the team to ignore a red CI. Google reported that about 16% of
 The website and the services deploy independently, so for a while an older client talks to a newer API, and the reverse.
 
 - Source: martinfowler.com — Parallel Change — https://martinfowler.com/bliki/ParallelChange.html ; oasdiff — breaking-change GitHub Action — https://github.com/oasdiff/oasdiff-action
-- TerraMatch today: the website's `build` script regenerates the v3 clients from Swagger (`yarn generate:services && next build`), and no CI step flags breaking OpenAPI changes. Proposal: add the oasdiff breaking-change check to microservices PRs.
+- TerraMatch today: the website's `build` script regenerates the v3 clients from Swagger (`yarn generate:services && tsc --noEmit && vite build`), and no CI step flags breaking OpenAPI changes. Proposal: add the oasdiff breaking-change check to microservices PRs.
 - Applies to: microservices (contract), website (consumer)
 
 ### Schema changes are split across releases

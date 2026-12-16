@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { useT } from "@transifex/react";
 import { useMemo, useState } from "react";
 

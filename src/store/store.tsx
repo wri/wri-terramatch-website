@@ -37,8 +37,7 @@ export const makeStore = () => {
       dataApi: dataApiSlice.reducer
     },
     middleware: getDefaultMiddleware => {
-      const includeLogger =
-        typeof window !== "undefined" && process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== "test";
+      const includeLogger = import.meta.env.DEV && import.meta.env.MODE !== "test";
 
       if (includeLogger) {
         // Most of our actions include a URL, and it's useful to have that in the top level visible

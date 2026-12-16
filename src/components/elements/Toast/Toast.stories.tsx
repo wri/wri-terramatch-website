@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import ToastProvider, { ToastType, useToastContext } from "@/context/toast.provider";
 

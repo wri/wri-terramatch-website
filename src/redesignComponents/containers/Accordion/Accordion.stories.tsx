@@ -1,5 +1,5 @@
 import { Flex } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";

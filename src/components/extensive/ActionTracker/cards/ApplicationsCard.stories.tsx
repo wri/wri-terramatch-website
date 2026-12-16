@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ApplicationDto, EmbeddedSubmissionDto } from "@/generated/v3/entityService/entityServiceSchemas";
 

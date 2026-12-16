@@ -16,7 +16,7 @@ import {
 } from "./reportAnalytics";
 
 describe("reportAnalytics", () => {
-  const gtag = jest.fn();
+  const gtag = vi.fn();
   const dataLayer: Record<string, unknown>[] = [];
 
   beforeEach(() => {

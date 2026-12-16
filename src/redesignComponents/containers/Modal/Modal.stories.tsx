@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { MediaDto } from "@/generated/v3/entityService/entityServiceSchemas";

@@ -57,7 +57,7 @@ async function fetchDataSet(
   const actionPayload = { url };
   DataApiSlice.dataSetFetchStarting(actionPayload);
 
-  const dataApiKey = process.env.NEXT_PUBLIC_DATA_API_KEY;
+  const dataApiKey = import.meta.env.VITE_DATA_API_KEY;
   if (dataApiKey == null) {
     throw new Error("Data API Key not found in env");
   }

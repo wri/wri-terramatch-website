@@ -10,7 +10,7 @@ export const setAccessToken = (token: string) => {
   localStorage.setItem(TOKEN_STORAGE_KEY, token);
   setCookie(null, COOKIE_STORAGE_KEY, token, {
     maxAge: 60 * 60 * 12, // 12 hours
-    secure: process.env.NODE_ENV !== "development",
+    secure: !import.meta.env.DEV,
     path: "/"
   });
 };

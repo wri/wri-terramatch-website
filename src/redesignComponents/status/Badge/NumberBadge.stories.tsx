@@ -1,5 +1,5 @@
 import { Grid, Text } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import NumberBadge from "./NumberBadge";
 

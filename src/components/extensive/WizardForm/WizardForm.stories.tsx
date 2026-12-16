@@ -1,6 +1,6 @@
 import "@/yup.locale";
 
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { createLocalStepsProvider } from "@/context/wizardForm.provider";
 import { FileType } from "@/types/common";

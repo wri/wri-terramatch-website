@@ -5,7 +5,7 @@ import { FormSectionEventName } from "@/utils/ga4";
 import { extractErrorType, resolveFormSectionEntityType, trackFormSectionAnalyticsEvent } from "./formSectionAnalytics";
 
 describe("formSectionAnalytics", () => {
-  const gtag = jest.fn();
+  const gtag = vi.fn();
   const dataLayer: Record<string, unknown>[] = [];
 
   beforeEach(() => {

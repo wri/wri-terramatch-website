@@ -1,5 +1,5 @@
 import { Flex } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { getThemedColor } from "@/lib/theme";
 

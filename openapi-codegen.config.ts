@@ -62,17 +62,17 @@ const ENVIRONMENTS: { [Property in EnvironmentName]: Environment } = {
   }
 };
 
-const declaredEnv = (process.env.NEXT_PUBLIC_TARGET_ENV ?? "local") as EnvironmentName;
+const declaredEnv = (process.env.VITE_TARGET_ENV ?? "local") as EnvironmentName;
 if (!ENVIRONMENT_NAMES.includes(declaredEnv as EnvironmentName)) {
   throw `Environment name is not valid! [${declaredEnv}]`;
 }
 
 const DEFAULTS = ENVIRONMENTS[declaredEnv];
-const userServiceUrl = process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? DEFAULTS.userServiceUrl;
-const jobServiceUrl = process.env.NEXT_PUBLIC_JOB_SERVICE_URL ?? DEFAULTS.jobServiceUrl;
-const researchServiceUrl = process.env.NEXT_PUBLIC_RESEARCH_SERVICE_URL ?? DEFAULTS.researchServiceUrl;
-const entityServiceUrl = process.env.NEXT_PUBLIC_ENTITY_SERVICE_URL ?? DEFAULTS.entityServiceUrl;
-const dashboardServiceUrl = process.env.NEXT_PUBLIC_DASHBOARD_SERVICE_URL ?? DEFAULTS.dashboardServiceUrl;
+const userServiceUrl = process.env.VITE_USER_SERVICE_URL ?? DEFAULTS.userServiceUrl;
+const jobServiceUrl = process.env.VITE_JOB_SERVICE_URL ?? DEFAULTS.jobServiceUrl;
+const researchServiceUrl = process.env.VITE_RESEARCH_SERVICE_URL ?? DEFAULTS.researchServiceUrl;
+const entityServiceUrl = process.env.VITE_ENTITY_SERVICE_URL ?? DEFAULTS.entityServiceUrl;
+const dashboardServiceUrl = process.env.VITE_DASHBOARD_SERVICE_URL ?? DEFAULTS.dashboardServiceUrl;
 
 // The services defined in the v3 Node BE codebase. Although the URL path for APIs in the v3 space
 // are namespaced by feature set rather than service (a service may contain multiple namespaces), we

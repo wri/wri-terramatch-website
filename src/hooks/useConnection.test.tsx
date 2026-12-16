@@ -16,7 +16,7 @@ const StoreWrapper = ({ children }: { children: ReactNode }) => {
 
 describe("Test useConnection hook", () => {
   test("isLoaded", async () => {
-    const load = jest.fn();
+    const load = vi.fn();
     let selected = { connectionLoaded: false };
     const connection = {
       selector: () => selected,
@@ -40,8 +40,8 @@ describe("Test useConnection hook", () => {
   });
 
   test("selector efficiency", () => {
-    const selector = jest.fn(({ logins }: ApiDataStore) => logins);
-    const payloadCreator = jest.fn(logins => {
+    const selector = vi.fn(({ logins }: ApiDataStore) => logins);
+    const payloadCreator = vi.fn(logins => {
       const values = Object.values(logins);
       return { login: values.length < 1 ? null : values[0] };
     });

@@ -1,11 +1,7 @@
+import "quill/dist/quill.snow.css";
+
+import Quill from "quill";
 import React, { Component, createRef } from "react";
-
-let Quill: any = null;
-
-if (typeof window !== "undefined") {
-  Quill = require("quill").default;
-  require("quill/dist/quill.snow.css");
-}
 
 interface QuillEditorProps {
   value?: string;
@@ -17,9 +13,7 @@ class QuillEditor extends Component<QuillEditorProps> {
   private quill?: any;
 
   componentDidMount() {
-    if (typeof window !== "undefined" && Quill) {
-      this.initializeQuill();
-    }
+    this.initializeQuill();
   }
 
   componentDidUpdate(prevProps: QuillEditorProps) {
@@ -29,7 +23,7 @@ class QuillEditor extends Component<QuillEditorProps> {
   }
 
   initializeQuill() {
-    if (this.editorRef.current && !this.quill && Quill) {
+    if (this.editorRef.current && !this.quill) {
       this.quill = new Quill(this.editorRef.current, {
         theme: "snow",
         modules: {
