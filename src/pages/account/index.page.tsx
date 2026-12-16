@@ -2,6 +2,7 @@ import { Flex, Grid } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC } from "react";
 
+import ContactSupport from "@/components/extensive/PageElements/ContactSupport/ContactSupport";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
@@ -32,6 +33,10 @@ const MyAccountPage: FC = () => {
                   <AccountOrganisation organisation={organisation} />
                 )}
                 <AccountProjects />
+                <ContactSupport
+                  message={t("If you need any help with your account, contact")}
+                  subject="Support Request for My Account"
+                />
               </Flex>
             </Grid>
           </PageContent>
