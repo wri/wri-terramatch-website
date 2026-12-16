@@ -152,6 +152,8 @@ export const useSitePolygonValidationPoll = ({
   t
 }: UseSitePolygonValidationPollParams) => {
   const pendingValidationResultsModalWhileDrawerOpenRef = useRef(false);
+  // The polling effect can restart while a resolved run is still refetching, so each run is tracked only once.
+  const trackedValidationRunKeyRef = useRef("");
   // A ref, so reloading the polygons doesn't restart the polling effect.
   const getAnalyticsEntityRef = useLatestRef(usePolygonsAnalyticsEntity(entityName, entityUuid, polygonsData));
 
@@ -215,26 +217,31 @@ export const useSitePolygonValidationPoll = ({
               return Array.from(byPolygonUuid.values());
             });
 
-            fetchedValidations.forEach(validation => {
-              const polygonUuid = validation.polygonUuid;
-              if (polygonUuid == null || polygonUuid === "") {
-                return;
+            const runKey = `${validationRunStartedAtRef.current}:${polygonUuids.join(",")}`;
+            if (trackedValidationRunKeyRef.current !== runKey) {
+              trackedValidationRunKeyRef.current = runKey;
+
+              fetchedValidations.forEach(validation => {
+                const polygonUuid = validation.polygonUuid;
+                if (polygonUuid == null || polygonUuid === "") {
+                  return;
+                }
+
+                trackPolygonValidationResults({
+                  ...getAnalyticsEntityRef.current([polygonUuid]),
+                  polygonId: polygonUuid,
+                  validation,
+                  priorValidationStatus: priorValidationStatusRef.current.get(polygonUuid)
+                });
+              });
+
+              if (pendingValidationTrackBulkRef.current) {
+                trackBulkActionCompleted({
+                  ...getAnalyticsEntityRef.current(polygonUuids),
+                  actionType: "run_validation",
+                  polygonCount: polygonUuids.length
+                });
               }
-
-              trackPolygonValidationResults({
-                ...getAnalyticsEntityRef.current([polygonUuid]),
-                polygonId: polygonUuid,
-                validation,
-                priorValidationStatus: priorValidationStatusRef.current.get(polygonUuid)
-              });
-            });
-
-            if (pendingValidationTrackBulkRef.current) {
-              trackBulkActionCompleted({
-                ...getAnalyticsEntityRef.current(polygonUuids),
-                actionType: "run_validation",
-                polygonCount: polygonUuids.length
-              });
             }
 
             await refetchPolygons();

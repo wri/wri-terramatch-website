@@ -7,6 +7,7 @@ import { useLoading } from "@/context/loaderAdmin.provider";
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import { useNotificationContext } from "@/context/notification.provider";
 import { useSitePolygonData } from "@/context/sitePolygon.provider";
+import { isValidCriteriaData } from "@/helpers/polygonValidation";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import ApiSlice from "@/store/apiSlice";
 import { OVERLAPPING_CRITERIA_ID } from "@/types/validation";
@@ -32,16 +33,12 @@ export const useSiteValidation = ({ siteUuid, setIsLoadingDelayedJob, setAlertTi
 
   const { allValidations: overlapValidations, fetchAllValidationPages: fetchOverlapValidations } =
     useAllSiteValidations(siteUuid ?? "", OVERLAPPING_CRITERIA_ID);
+  const { fetchAllValidationPages: fetchAllSiteValidations } = useAllSiteValidations(siteUuid ?? "");
 
   const runSiteValidation = useCallback(async () => {
     if (!siteUuid) return;
 
     try {
-      trackPolygonEvent("polygon_validation_run", {
-        ...getPolygonAnalyticsContext({ entityType: "site", entityId: siteUuid }),
-        polygon_id: "bulk",
-        validation_result: "pending"
-      });
       showLoader();
       await triggerSiteValidation(siteUuid);
       setPendingSiteValidation(true);
@@ -56,11 +53,36 @@ export const useSiteValidation = ({ siteUuid, setIsLoadingDelayedJob, setAlertTi
     }
   }, [siteUuid, showLoader, hideLoader, setIsLoadingDelayedJob, openNotification, t]);
 
+  // A finished job only says the run ended, so a pass also needs every check of every polygon to pass.
+  const trackSiteValidationResult = useCallback(
+    async (jobResult: "pass" | "fail", overlapValidationsRefresh: Promise<unknown>) => {
+      if (siteUuid == null) return;
+
+      let validationResult = jobResult;
+      if (jobResult === "pass") {
+        // Both reads clear the validations cache, so they must not overlap.
+        await overlapValidationsRefresh;
+        const validations = await fetchAllSiteValidations(true);
+        // Without the validations there is no result to report.
+        if (validations == null || validations.length === 0) return;
+        validationResult = validations.every(validation => isValidCriteriaData(validation)) ? "pass" : "fail";
+      }
+
+      trackPolygonEvent("polygon_validation_run", {
+        ...getPolygonAnalyticsContext({ entityType: "site", entityId: siteUuid }),
+        polygon_id: "bulk",
+        validation_result: validationResult
+      });
+    },
+    [siteUuid, fetchAllSiteValidations]
+  );
+
   const handleSiteValidationComplete = useCallback(
     (result: "pass" | "fail") => {
       if (!siteUuid) return;
 
-      fetchOverlapValidations(true);
+      const overlapValidationsRefresh = fetchOverlapValidations(true);
+      void trackSiteValidationResult(result, overlapValidationsRefresh);
       setShouldRefetchValidation(true);
       ApiSlice.pruneCache("sitePolygons");
 
@@ -78,11 +100,6 @@ export const useSiteValidation = ({ siteUuid, setIsLoadingDelayedJob, setAlertTi
         t("Please update and re-run if any polygons fail."),
         t("Success! TerraMatch reviewed all polygons")
       );
-      trackPolygonEvent("polygon_validation_run", {
-        ...getPolygonAnalyticsContext({ entityType: "site", entityId: siteUuid }),
-        polygon_id: "bulk",
-        validation_result: result
-      });
 
       setIsLoadingDelayedJob?.(false);
       setPendingSiteValidation(false);
@@ -90,6 +107,7 @@ export const useSiteValidation = ({ siteUuid, setIsLoadingDelayedJob, setAlertTi
     [
       siteUuid,
       fetchOverlapValidations,
+      trackSiteValidationResult,
       setShouldRefetchValidation,
       sitePolygonData,
       openNotification,
