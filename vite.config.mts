@@ -34,7 +34,11 @@ export default defineConfig(({ mode }) => {
         { find: "@", replacement: path.resolve(import.meta.dirname, "src") },
         // lodash's CJS build can't be tree-shaken, so `import { get } from "lodash"` bundles all of it. lodash-es is
         // the same code as ES modules. Only the bare specifier is aliased; deep imports ("lodash/get") are unaffected.
-        { find: /^lodash$/, replacement: "lodash-es" }
+        { find: /^lodash$/, replacement: "lodash-es" },
+        // lottie-react imports the full lottie-web player, which runs After Effects expressions with `eval`. The light
+        // build is the same player without expression support and only the SVG renderer (lottie's default); our
+        // animations in src/assets/animations don't use expressions. Animations that need them won't play with this.
+        { find: /^lottie-web$/, replacement: "lottie-web/build/player/lottie_light" }
       ]
     },
     server: {
