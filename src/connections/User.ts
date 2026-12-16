@@ -27,6 +27,7 @@ export type UserConnection = {
   userLoadFailed: boolean;
   isAdmin: boolean;
   hasAdminRole: boolean;
+  isProjectManager: boolean;
   isFunderOrGovernment: boolean;
 
   userUpdateFailed: boolean;
@@ -56,6 +57,7 @@ const selectMeUpdateFailure = (store: ApiDataStore) => {
 const isAdmin = (user?: UserDto) =>
   user?.roles.some(role => role === "project-manager" || role.includes("admin")) ?? false;
 const hasAdminRole = (user?: UserDto) => user?.roles.some(role => role.startsWith("admin")) ?? false;
+const isProjectManager = (user?: UserDto) => user?.roles.includes("project-manager") ?? false;
 const isFunderOrGovernment = (user?: UserDto) =>
   user?.roles.some(role => role === "funder" || role === "government") ?? false;
 
@@ -80,6 +82,7 @@ const myUserConnection: Connection<UserConnection> = {
       isLoggedIn: login?.token != null,
       isAdmin: isAdmin(resource?.attributes),
       hasAdminRole: hasAdminRole(resource?.attributes),
+      isProjectManager: isProjectManager(resource?.attributes),
       isFunderOrGovernment: isFunderOrGovernment(resource?.attributes),
       userUpdateFailed: userUpdateFailure != null,
 
