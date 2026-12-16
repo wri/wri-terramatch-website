@@ -9,6 +9,7 @@ import { useContext, useMemo } from "react";
 import { Location, Params, UNSAFE_DataRouterContext, useLocation, useMatches, useParams } from "react-router-dom";
 
 import { getAppRouter } from "@/router/appRouter";
+import { isExternalUrl } from "@/router/externalUrl";
 
 export type Query = Record<string, string | string[] | undefined>;
 
@@ -98,6 +99,13 @@ const createRouter = (state: RouterState, dataRouter: DataRouter): AppRouter => 
   const { pathname, search, hash } = state.location;
   // Like the Next router, navigation is always asynchronous, so it's safe to start during render.
   const go = (replace: boolean) => (url: Url, _as?: undefined, options?: NavigateOptions) => {
+    if (typeof url === "string" && isExternalUrl(url)) {
+      // Like the Next router, leave the app with a full page load.
+      if (replace) window.location.replace(url);
+      else window.location.assign(url);
+      return Promise.resolve(true);
+    }
+
     const to = resolveUrl(url, state);
     return Promise.resolve()
       .then(() => dataRouter.navigate(to, { replace, preventScrollReset: options?.scroll === false }))
