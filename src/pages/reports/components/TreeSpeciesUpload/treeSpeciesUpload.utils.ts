@@ -63,10 +63,14 @@ export const useSiteReportTreeCollections = (frameworkKey: string | null) => {
   );
 };
 
-const toColumnLetter = (column: number): string => {
+const COLUMN_LETTER_COUNT = 26;
+
+const FIRST_COLUMN_LETTER_CODE = "A".charCodeAt(0);
+
+const toColumnLetter = (column: number, letterCount = COLUMN_LETTER_COUNT): string => {
   let letters = "";
-  for (let remaining = column; remaining > 0; remaining = Math.floor((remaining - 1) / 26)) {
-    letters = String.fromCharCode(65 + ((remaining - 1) % 26)) + letters;
+  for (let remaining = column; remaining > 0; remaining = Math.floor((remaining - 1) / letterCount)) {
+    letters = String.fromCharCode(FIRST_COLUMN_LETTER_CODE + ((remaining - 1) % letterCount)) + letters;
   }
   return letters;
 };
