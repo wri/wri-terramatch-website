@@ -1,7 +1,6 @@
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import React, { FC, useEffect, useState } from "react";
 
 import LanguagesDropdown from "@/components/elements/Inputs/LanguageDropdown/LanguagesDropdown";
@@ -12,8 +11,10 @@ import Text from "@/components/elements/Text/Text";
 import Tooltip from "@/components/elements/Tooltip/Tooltip";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { useLogin } from "@/connections/Login";
-import { useMyUser, ValidLocale } from "@/connections/User";
+import { ValidLocale } from "@/connections/User";
+import { useLocale } from "@/context/locale.provider";
 import { logout } from "@/generated/v3/utils";
+import { useRouter } from "@/router/useRouter";
 
 type NavItem = {
   path: string;
@@ -25,7 +26,7 @@ type NavItem = {
 const Sidebar: FC = () => {
   const router = useRouter();
   const [, { data: login }] = useLogin({});
-  const [, { setLocale }] = useMyUser();
+  const { setLocale } = useLocale();
   const t = useT();
 
   const isMobile = useMediaQuery("(max-width: 1200px)");
@@ -63,13 +64,7 @@ const Sidebar: FC = () => {
       label: t("Learn More")
     }
   ];
-  const changeLanguageHandler = (lang: string) => {
-    if (setLocale != null) {
-      setLocale(lang as ValidLocale);
-    } else {
-      router.push({ pathname: router.pathname, query: router.query }, router.asPath, { locale: lang });
-    }
-  };
+  const changeLanguageHandler = (lang: string) => setLocale(lang as ValidLocale);
 
   useEffect(() => {
     if (!isMobile) setIsOpen(true);

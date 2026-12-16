@@ -2,6 +2,7 @@ import { Flex, Grid } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC } from "react";
 
+import ContactSupport from "@/components/extensive/PageElements/ContactSupport/ContactSupport";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
@@ -27,11 +28,15 @@ const MyAccountPage: FC = () => {
           <PageContent heightFull={false} className="flex-1">
             <Grid templateColumns={{ base: "1fr", sm: "1fr 1fr" }} gap={7}>
               <AccountSettings user={user} />
-              <Flex direction="column" gap={7}>
+              <Flex direction="column" gap={7} alignSelf="start">
                 {organisation != null && userStatus === "approved" && (
                   <AccountOrganisation organisation={organisation} />
                 )}
                 <AccountProjects />
+                <ContactSupport
+                  message={t("If you need any help with your account, contact")}
+                  subject="Support Request for My Account"
+                />
               </Flex>
             </Grid>
           </PageContent>

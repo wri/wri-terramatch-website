@@ -1,7 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { FC, useCallback, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -12,6 +11,7 @@ import ButtonGroup from "@/redesignComponents/actions/Buttons/ButtonGroup/Button
 import Modal from "@/redesignComponents/containers/Modal/Modal";
 import Password from "@/redesignComponents/Forms/Inputs/Password";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import Link from "@/router/Link";
 
 // Matches the password rules enforced by the BE (IsValidPassword in the user service).
 const PASSWORD_MIN_LENGTH = 8;

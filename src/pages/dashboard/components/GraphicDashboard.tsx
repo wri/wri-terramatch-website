@@ -1,8 +1,8 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 
 import Text from "@/components/elements/Text/Text";
+import { useRouter } from "@/router/useRouter";
 
 import { DashboardTableDataProps } from "../index.page";
 

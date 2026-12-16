@@ -1,8 +1,6 @@
 import { useT } from "@transifex/react";
 import cn from "classnames";
 import { last } from "lodash";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useCallback, useMemo } from "react";
 
 import Button, { IButtonProps } from "@/components/elements/Button/Button";
@@ -16,6 +14,8 @@ import { useReportingFramework } from "@/connections/ReportingFramework";
 import { useModalContext } from "@/context/modal.provider";
 import { ApplicationDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useRequestSuccess } from "@/hooks/useConnectionUpdate";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import { Colors } from "@/types/common";
 import Log from "@/utils/log";
 

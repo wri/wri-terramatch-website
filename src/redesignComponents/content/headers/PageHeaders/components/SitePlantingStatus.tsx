@@ -1,6 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import router from "next/router";
 import { FC, ReactNode } from "react";
 
 import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
@@ -24,6 +23,7 @@ import {
   WetlandIcon,
   WoodlotIcon
 } from "@/redesignComponents/foundations/Icons";
+import { router } from "@/router/useRouter";
 
 type SiteTypeConfig = { icon: ReactNode; label: string; tooltip?: string };
 

@@ -1,7 +1,6 @@
 import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC, Fragment, PropsWithChildren, useEffect } from "react";
 
 import { useFinancialReportIndex } from "@/connections/Entity";
@@ -9,6 +8,7 @@ import { useMyOrg } from "@/connections/Organisation";
 import { useReportingFrameworks } from "@/connections/ReportingFramework";
 import { useMyUser } from "@/connections/User";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useRouter } from "@/router/useRouter";
 import LayoutChromeScale from "@/styles/LayoutChromeScale";
 import { toSideNavState, trackSideNavDisplayedOnce } from "@/utils/analytics/sideNavigationAnalytics";
 import { getSidebarCollapsed, setSidebarCollapsed } from "@/utils/sidebarCollapsedState";
@@ -80,7 +80,7 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
     {
       navItem: "organization",
       href: isAdmin
-        ? "/admin#/organisation"
+        ? "/admin/organisation"
         : myOrg?.organisationId != null
         ? `/organization/${myOrg.organisationId}`
         : "/",
@@ -103,7 +103,7 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
       ? [
           {
             navItem: "sites" as const,
-            href: isAdmin ? "/admin#/site" : "/site",
+            href: isAdmin ? "/admin/site" : "/site",
             activePaths: profileOpenedFromProject ? [] : undefined,
             icon: <SiteIcon boxSize={4} />,
             label: "Sites"
@@ -124,7 +124,7 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
       ? [
           {
             navItem: "nurseries" as const,
-            href: isAdmin ? "/admin#/nursery" : "/nursery",
+            href: isAdmin ? "/admin/nursery" : "/nursery",
             activePaths: nurseryOpenedFromProject ? [] : undefined,
             icon: <NurseryIcon boxSize={4} />,
             label: "Nurseries"
@@ -135,7 +135,7 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
       ? [
           {
             navItem: "reports" as const,
-            href: isAdmin ? "/admin#/projectReport" : "/reports?view=all",
+            href: isAdmin ? "/admin/projectReport" : "/reports?view=all",
             activePaths: isAdmin ? undefined : ["/reports"],
             icon: <ReportsIcon boxSize={4} />,
             label: "Reports"

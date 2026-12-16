@@ -1,6 +1,13 @@
 import { Chip } from "@mui/material";
 import { FC } from "react";
-import { Link, useGetRecordRepresentation, useRecordContext, useResourceContext, useShowContext } from "react-admin";
+import {
+  Link,
+  useCreatePath,
+  useGetRecordRepresentation,
+  useRecordContext,
+  useResourceContext,
+  useShowContext
+} from "react-admin";
 
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
@@ -14,6 +21,7 @@ const ShowTitle: FC<ShowTitleProps> = props => {
   const { isLoading } = useShowContext();
   const resource = useResourceContext();
   const titleGetter = useGetRecordRepresentation(resource);
+  const createPath = useCreatePath();
 
   const title = (
     <>
@@ -40,7 +48,7 @@ const ShowTitle: FC<ShowTitleProps> = props => {
       )}
       {title != null && hasResourceLink ? (
         <Text variant="text-36-bold" className="flex items-center">
-          <Link to={`/${resource}`}>
+          <Link to={createPath({ resource, type: "list" })}>
             <Icon name={IconNames.CHEVRON_LEFT_PA} className="mr-2 h-10 w-9" />
           </Link>
           {title}
