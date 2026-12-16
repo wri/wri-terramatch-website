@@ -31,7 +31,7 @@ import {
   resetMapDrawingCursor,
   updatePolygonProjectGeometry
 } from "../interactions/draw";
-import { removePopups } from "../interactions/popups";
+import { removePopups } from "../interactions/popupCoordinator";
 import { DashboardGetProjectsData, PolygonFromMapState } from "../Map.d";
 import { applyMapDrawStatusStyles, isPolygonDrawStatus } from "../mapStyle";
 import { applyPolygonNeighborDimming } from "./polygonEditFocusStyle";

@@ -12,8 +12,7 @@ import { createRoot, Root } from "react-dom/client";
 
 import MediaPopupCard from "../components/PopupMedia/MediaPopupCard";
 import PopupProviders from "../components/PopupProviders";
-import { clearActivePopup, setActivePopup } from "../interactions/popupCoordinator";
-import { registerPopup, removePopups } from "../interactions/popups";
+import { clearActivePopup, registerPopup, removePopups, setActivePopup } from "../interactions/popupCoordinator";
 import { findMediaPhotoAt, MEDIA_PHOTO_BASE_LAYER_ID, MEDIA_PHOTO_SOURCE_ID } from "./mediaPhotoHitTest";
 import {
   addMediaPhotoImages,

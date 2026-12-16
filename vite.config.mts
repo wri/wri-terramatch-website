@@ -60,7 +60,10 @@ export default defineConfig(({ mode }) => {
                 test: /node_modules[\\/](@worldresources[\\/]wri-design-systems|@chakra-ui|@ark-ui|@zag-js|@emotion)[\\/]/
               },
               { name: "sentry", test: /node_modules[\\/]@sentry(-internal)?[\\/]/ },
-              { name: "mapbox", test: /node_modules[\\/](mapbox-gl|@mapbox[\\/]mapbox-gl-draw)[\\/]/ }
+              { name: "mapbox", test: /node_modules[\\/](mapbox-gl|@mapbox[\\/]mapbox-gl-draw)[\\/]/ },
+              // A group also takes in the libraries its modules import. App code outside the map uses @turf too, so it
+              // gets its own small chunk first; otherwise those pages would load the mapbox chunk to get it.
+              { name: "turf", test: /node_modules[\\/]@turf[\\/]/, priority: 1 }
             ]
           }
         }

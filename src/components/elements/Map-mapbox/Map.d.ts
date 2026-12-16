@@ -5,6 +5,7 @@ import { MutableRefObject, RefObject } from "react";
 import { CountriesProps, DashboardFilters } from "@/context/dashboard.provider";
 import { SitePolygonLightDto, SitePolygonMapEntryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 
+import type { MapboxModules } from "./hooks/useBaseMap";
 import { MapStyle } from "./MapControls/types";
 
 type LayerStyle = { [key: string]: unknown; metadata?: unknown };
@@ -105,7 +106,12 @@ export interface MapFunctions {
   mapContainer: RefObject<HTMLDivElement | null>;
   draw: MutableRefObject<MapboxDraw | null>;
   onCancel: (parsedPolygonData: Record<string, string[]> | undefined) => void;
-  initMap: (useDashboardStyle?: boolean, initialStyle?: MapStyle, compactAttribution?: boolean) => void;
+  initMap: (
+    mapbox: MapboxModules,
+    useDashboardStyle?: boolean,
+    initialStyle?: MapStyle,
+    compactAttribution?: boolean
+  ) => void;
   /** @deprecated */
   setStyleLoaded: (value: boolean) => void;
   handleTrashDelete: () => void;

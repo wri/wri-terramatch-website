@@ -6,8 +6,7 @@ import { createRoot } from "react-dom/client";
 import { LAYERS_NAMES } from "@/constants/layers";
 
 import { MediaPopup } from "../components/MediaPopup";
-import { clearActivePopup, setActivePopup } from "../interactions/popupCoordinator";
-import { registerPopup, removePopups } from "../interactions/popups";
+import { clearActivePopup, registerPopup, removePopups, setActivePopup } from "../interactions/popupCoordinator";
 import { getPulsingDot } from "../pulsing.dot";
 import { MapMedia, MediaCallbacks } from "./mediaTypes";
 import { isStyleAlive } from "./styleGuards";

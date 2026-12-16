@@ -11,10 +11,11 @@ import Button from "@/components/elements/Button/Button";
 import { BBox } from "@/components/elements/Map-mapbox/GeoJSON";
 import { useBaseMap } from "@/components/elements/Map-mapbox/hooks/useBaseMap";
 import { computePolygonFingerprint } from "@/components/elements/Map-mapbox/hooks/useMapLayers";
+import { getCurrentMapStyle } from "@/components/elements/Map-mapbox/layers/overlayLayers";
+import { getMapTileVersion } from "@/components/elements/Map-mapbox/layers/polygonLayers";
 import { DashboardGetProjectsData, MapContainer } from "@/components/elements/Map-mapbox/Map";
 import { MapStyle } from "@/components/elements/Map-mapbox/MapControls/types";
 import { buildDashboardMapProps } from "@/components/elements/Map-mapbox/mapProps.builders";
-import { getCurrentMapStyle, getMapTileVersion } from "@/components/elements/Map-mapbox/utils";
 import Table from "@/components/elements/Table/Table";
 import {
   VARIANT_TABLE_DASHBOARD_COUNTRIES,

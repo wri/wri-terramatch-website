@@ -16,15 +16,10 @@ import { useMapEditFocus } from "../hooks/useMapEditFocus";
 import {
   closeAllPopups,
   disableBackgroundClickClose,
-  enableBackgroundClickClose
+  enableBackgroundClickClose,
+  removePopups
 } from "../interactions/popupCoordinator";
-import {
-  addPopupsToMap,
-  openPolygonPopup,
-  PopupHandlerOptions,
-  removePopups,
-  teardownPopupsFromMap
-} from "../interactions/popups";
+import { addPopupsToMap, openPolygonPopup, PopupHandlerOptions, teardownPopupsFromMap } from "../interactions/popups";
 import type {
   DashboardPopupContext,
   EditPolygonState,

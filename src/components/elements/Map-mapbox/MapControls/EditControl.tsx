@@ -6,7 +6,7 @@ import { useOnUnmount } from "@/hooks/useOnMount";
 
 import Button from "../../Button/Button";
 import Text from "../../Text/Text";
-import { MapEditingContext } from "../Map";
+import { MapEditingContext } from "../MapContainer";
 
 const EditControl = ({ onClick, onSave, onCancel }: { onClick?: any; onSave?: any; onCancel?: any }) => {
   const t = useT();

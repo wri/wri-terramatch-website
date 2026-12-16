@@ -29,18 +29,7 @@ import type {
   SetPolygonFromMap,
   TooltipType
 } from "../Map.d";
-import { clearActivePopup, setActivePopup } from "./popupCoordinator";
-
-type MapboxPopup = InstanceType<typeof Popup>;
-
-const popupRegistries = new WeakMap<MapboxMap, Record<"POLYGON" | "MEDIA", MapboxPopup[]>>();
-
-function getPopupRegistry(map: MapboxMap): Record<"POLYGON" | "MEDIA", MapboxPopup[]> {
-  if (!popupRegistries.has(map)) {
-    popupRegistries.set(map, { POLYGON: [], MEDIA: [] });
-  }
-  return popupRegistries.get(map)!;
-}
+import { clearActivePopup, registerPopup, removePopups, setActivePopup } from "./popupCoordinator";
 
 type MapLayerInteractionEvent = MapMouseEvent | MapTouchEvent;
 
@@ -174,7 +163,7 @@ export const openPolygonPopup = (
   });
 
   newPopup.addTo(map);
-  getPopupRegistry(map)["POLYGON"].push(newPopup);
+  registerPopup(map, "POLYGON", newPopup);
   setActivePopup(map, "POLYGON", () => removePopups(map, "POLYGON"));
 
   root.render(
@@ -247,17 +236,6 @@ const handleLayerClick = (
   }
 
   openPolygonPopup(map, PopupComponent, { feature, lngLat, layerName }, options);
-};
-
-export const registerPopup = (map: MapboxMap, key: "POLYGON" | "MEDIA", popup: MapboxPopup): void => {
-  getPopupRegistry(map)[key].push(popup);
-};
-
-export const removePopups = (map: MapboxMap, key: "POLYGON" | "MEDIA"): void => {
-  const registry = getPopupRegistry(map);
-  if (registry[key] == null) return;
-  registry[key].forEach(popup => popup.remove());
-  registry[key] = [];
 };
 
 export const addPopupsToMap = (

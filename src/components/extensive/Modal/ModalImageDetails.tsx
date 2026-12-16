@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { LngLat } from "mapbox-gl";
 import React, { FC, useState } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -313,7 +312,7 @@ const ModalImageDetails: FC<ModalImageDetailProps> = ({
               {...buildReadOnlyMapProps({
                 mapFunctions,
                 className: "h-[240px] flex-1",
-                location: new LngLat(lng ?? 0, lat ?? 0)
+                location: { lng: lng ?? 0, lat: lat ?? 0 }
               })}
             />
           )}
