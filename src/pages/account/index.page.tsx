@@ -27,7 +27,7 @@ const MyAccountPage: FC = () => {
           <PageContent heightFull={false} className="flex-1">
             <Grid templateColumns={{ base: "1fr", sm: "1fr 1fr" }} gap={7}>
               <AccountSettings user={user} />
-              <Flex direction="column" gap={7}>
+              <Flex direction="column" gap={7} alignSelf="start">
                 {organisation != null && userStatus === "approved" && (
                   <AccountOrganisation organisation={organisation} />
                 )}
