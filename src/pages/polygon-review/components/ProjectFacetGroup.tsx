@@ -19,7 +19,6 @@ type ProjectFacetGroupProps = {
   label: string;
   options: FacetOption[];
   selected: string[];
-  disabled: boolean;
   search?: FacetSearch;
   getLabel: (value: string) => string;
   onChange: (values: string[]) => void;
@@ -30,15 +29,7 @@ const toggleValue = (values: string[], value: string, checked: boolean) => {
   return checked ? [...others, value] : others;
 };
 
-const ProjectFacetGroup: FC<ProjectFacetGroupProps> = ({
-  label,
-  options,
-  selected,
-  disabled,
-  search,
-  getLabel,
-  onChange
-}) => {
+const ProjectFacetGroup: FC<ProjectFacetGroupProps> = ({ label, options, selected, search, getLabel, onChange }) => {
   const t = useT();
 
   const items = useMemo(
@@ -62,21 +53,18 @@ const ProjectFacetGroup: FC<ProjectFacetGroupProps> = ({
             <ProjectFacetChip
               key={value}
               label={getLabel(value)}
-              disabled={disabled}
               onRemove={() => onChange(toggleValue(selected, value, false))}
             />
           ))}
-          {!disabled && (
-            <Combobox
-              placeholder={selected.length === 0 ? search.placeholder : search.addPlaceholder}
-              size="small"
-              noMarginBottom
-              multiple
-              items={items}
-              value={selected}
-              onChange={onChange}
-            />
-          )}
+          <Combobox
+            placeholder={selected.length === 0 ? search.placeholder : search.addPlaceholder}
+            size="small"
+            noMarginBottom
+            multiple
+            items={items}
+            value={selected}
+            onChange={onChange}
+          />
         </>
       ) : (
         items.map(({ value, label }) => (
@@ -85,7 +73,6 @@ const ProjectFacetGroup: FC<ProjectFacetGroupProps> = ({
             name={`project-context-${value}`}
             value={value}
             checked={selected.includes(value)}
-            disabled={disabled}
             onCheckedChange={({ checked }) => onChange(toggleValue(selected, value, checked === true))}
           >
             {label}
