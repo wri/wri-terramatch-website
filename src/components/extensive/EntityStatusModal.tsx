@@ -1,4 +1,4 @@
-import { Flex, Text } from "@chakra-ui/react";
+import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { kebabCase } from "lodash";
 import { FC } from "react";
@@ -8,7 +8,7 @@ import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavig
 import { FormEntity } from "@/connections/Form";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { InformationRequiredIcon } from "@/redesignComponents/foundations/Icons";
+import ModalWarningContent from "@/redesignComponents/containers/Modal/ModalWarningContent";
 import { useRouter } from "@/router/useRouter";
 
 export type StatusProps = { title: string; icon: IconNames; className: string };
@@ -58,13 +58,13 @@ const EntityStatusModal: FC<EntityStatusModalProps> = ({
       open={open}
       onOpenChange={open => !open && handleClose()}
       title={statusProps?.title ?? ""}
+      contentLayout="custom"
       content={
-        <Flex direction="column" align="center" gap={3}>
-          <InformationRequiredIcon color="warning.500" boxSize={"2rem"} />
+        <ModalWarningContent>
           <Text textStyle="400" color="neutral.900">
             {feedback ?? t("No feedback provided")}
           </Text>
-        </Flex>
+        </ModalWarningContent>
       }
       buttonsPrimary={
         shouldShowProvideFeedback
