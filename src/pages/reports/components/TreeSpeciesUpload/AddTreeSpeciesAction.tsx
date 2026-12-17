@@ -9,6 +9,9 @@ import { PlusIcon } from "@/redesignComponents/foundations/Icons";
 import { TreeSpeciesUploadPeriod } from "../../reportIndex.types";
 import TreeSpeciesUploadModal from "./TreeSpeciesUploadModal";
 
+export const REPORT_ACTION_DISABLED_CLASS =
+  "disabled:!border-theme-neutral-300 disabled:!bg-theme-neutral-100 disabled:!text-theme-neutral-500";
+
 type AddTreeSpeciesActionProps = {
   isAllProjectsView: boolean;
   periods?: TreeSpeciesUploadPeriod[];
@@ -39,6 +42,7 @@ const AddTreeSpeciesAction: FC<AddTreeSpeciesActionProps> = ({ isAllProjectsView
       leftIcon={<PlusIcon boxSize="0.625rem" />}
       disabled={disabled}
       onClick={openModal}
+      className={REPORT_ACTION_DISABLED_CLASS}
     >
       {t("Add Tree Species")}
     </Button>
