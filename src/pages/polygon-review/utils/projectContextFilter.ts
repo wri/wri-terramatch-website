@@ -71,10 +71,16 @@ export const getFacetOptions = (options: FacetOption[], selected: string[]): Fac
 
 const toFilterValues = (value: string | null) => (value == null ? [] : [value]);
 
-/** Once a project is picked, its own facet values become the (locked) filter context. */
-export const getProjectFacetFilters = (project: ProjectContextEntry): ProjectContextFilters => ({
+/**
+ * The filters applied when a project is picked: its own facet values, which stay editable afterwards. The map index
+ * does not include the project's organisation, so the organisations already selected are kept.
+ */
+export const getProjectFacetFilters = (
+  project: ProjectContextEntry,
+  currentFilters: ProjectContextFilters
+): ProjectContextFilters => ({
   frameworkKey: toFilterValues(getFacetValue(project, "frameworkKey")),
   country: toFilterValues(getFacetValue(project, "country")),
-  organisation: toFilterValues(getFacetValue(project, "organisation")),
+  organisation: currentFilters.organisation,
   cohort: toFilterValues(getFacetValue(project, "cohort"))
 });

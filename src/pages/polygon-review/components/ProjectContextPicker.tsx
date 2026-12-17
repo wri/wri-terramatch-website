@@ -4,7 +4,6 @@ import { FC, useCallback, useMemo } from "react";
 
 import type {
   ProjectFilterOptionsDto,
-  ProjectFilterOrganisationOptionDto,
   ProjectMapEntryDto
 } from "@/generated/v3/researchService/researchServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -17,7 +16,6 @@ import {
   FacetOption,
   getFacetOptions,
   getFacetValue,
-  getProjectFacetFilters,
   PROJECT_CONTEXT_FACETS,
   ProjectContextEntry,
   ProjectContextFacet,
@@ -25,8 +23,6 @@ import {
 } from "../utils/projectContextFilter";
 import ProjectFacetGroup, { FacetSearch } from "./ProjectFacetGroup";
 import ProjectPickerList from "./ProjectPickerList";
-
-const NO_ORGANISATIONS: ProjectFilterOrganisationOptionDto[] = [];
 
 type ProjectContextPickerContentProps = {
   projects: ProjectMapEntryDto[];
@@ -90,15 +86,8 @@ const ProjectContextPickerContent: FC<
   onClear
 }) => {
   const t = useT();
-  const isLocked = selectedProject != null;
-  const canClear = isLocked || filtersSummary.length > 0;
+  const canClear = selectedProject != null || filtersSummary.length > 0;
 
-  const facetFilters = useMemo(
-    () => (selectedProject != null ? getProjectFacetFilters(selectedProject) : filters),
-    [filters, selectedProject]
-  );
-
-  const listFiltersSummary = useMemo(() => getFiltersSummary(facetFilters, getLabel, t), [facetFilters, getLabel, t]);
   const getRowSubtitle = useCallback(
     (project: ProjectContextEntry) => getProjectSubtitle(project, ROW_SUBTITLE_FACETS, getLabel),
     [getLabel]
@@ -129,11 +118,11 @@ const ProjectContextPickerContent: FC<
         { facet: "organisation", label: t("Organization"), search: organisationSearch }
       ] as const
     ).map(({ facet, label, ...group }) => {
-      const options = getFacetOptions(serverOptions[facet], facetFilters[facet]);
+      const options = getFacetOptions(serverOptions[facet], filters[facet]);
       const search = "search" in group && options.length > MAX_CHECKBOX_OPTIONS ? group.search : undefined;
       return { facet, label, options, search };
     });
-  }, [facetFilters, filterOptions, t]);
+  }, [filterOptions, filters, t]);
 
   const setFacetValues = useCallback(
     (facet: ProjectContextFacet, values: string[]) => onFiltersChange({ ...filters, [facet]: values }),
@@ -149,8 +138,7 @@ const ProjectContextPickerContent: FC<
               key={facet}
               label={label}
               options={options}
-              selected={facetFilters[facet]}
-              disabled={isLocked}
+              selected={filters[facet]}
               search={search}
               getLabel={value => getLabel(facet, value)}
               onChange={values => setFacetValues(facet, values)}
@@ -160,7 +148,7 @@ const ProjectContextPickerContent: FC<
         <Flex flex={1} minWidth={0} padding={4} overflowY="auto">
           <ProjectPickerList
             projects={projects}
-            filtersSummary={listFiltersSummary}
+            filtersSummary={filtersSummary}
             selectedProject={selectedProject}
             getSubtitle={getRowSubtitle}
             onSelect={onSelectProject}
@@ -178,9 +166,7 @@ const ProjectContextPickerContent: FC<
         borderColor="neutral.300"
       >
         <Text textStyle="300" color="neutral.700">
-          {isLocked
-            ? t("Clear filters to pick a project with a different framework, country or organization.")
-            : t("Choose a framework, country or organization to narrow your list of projects.")}
+          {t("Choose a framework, country or organization to narrow your list of projects.")}
         </Text>
         <Button variant="borderless" size="small" disabled={!canClear} onClick={onClear}>
           {t("Clear filters")}
@@ -192,8 +178,8 @@ const ProjectContextPickerContent: FC<
 
 const ProjectContextPicker: FC<ProjectContextPickerProps> = ({ open, onOpenChange, ...contentProps }) => {
   const t = useT();
-  const { filters, filterOptions, selectedProject } = contentProps;
-  const getLabel = useProjectFacetLabels(filterOptions?.organisations ?? NO_ORGANISATIONS);
+  const { filters, selectedProject } = contentProps;
+  const getLabel = useProjectFacetLabels();
   const filtersSummary = useMemo(() => getFiltersSummary(filters, getLabel, t), [filters, getLabel, t]);
 
   const subtitle = useMemo(() => {
