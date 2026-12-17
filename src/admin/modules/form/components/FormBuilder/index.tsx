@@ -118,9 +118,20 @@ export const FormBuilderForm = () => {
                   isRequired={true}
                   accept={["image/png", "image/svg+xml", "image/jpeg"]}
                   placeholder={
-                    <Box paddingY={2}>
+                    <Box
+                      sx={{
+                        paddingY: 2
+                      }}
+                    >
                       <UploadFile color="primary" />
-                      <Typography variant="subtitle1" color="primary" marginBottom={0.5} marginTop={2}>
+                      <Typography
+                        variant="subtitle1"
+                        color="primary"
+                        sx={{
+                          marginBottom: 0.5,
+                          marginTop: 2
+                        }}
+                      >
                         Click to upload or drag and drop
                       </Typography>
                       <Typography variant="caption">

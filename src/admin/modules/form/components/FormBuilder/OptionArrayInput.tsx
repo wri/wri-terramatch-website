@@ -34,14 +34,21 @@ export const OptionArrayInput = ({
     <ArrayInput {...arrayInputProps}>
       <SimpleFormIterator sx={SimpleFormIteratorStyles}>
         <FormDataConsumer>
-          {({ scopedFormData, getSource }: FormDataConsumerRenderParams) => {
-            if (!scopedFormData || !getSource) return null;
-            const { field } = useInput({ source: getSource("") });
+          {({ scopedFormData }: FormDataConsumerRenderParams) => {
+            if (!scopedFormData) return null;
+            const { field } = useInput({ source: "" });
 
             const imageSrc = scopedFormData.image?.src || scopedFormData.image?.url || scopedFormData.imageUrl;
 
             return (
-              <Box flexDirection="row" gap={2} display="flex" alignItems="center">
+              <Box
+                sx={{
+                  flexDirection: "row",
+                  gap: 2,
+                  display: "flex",
+                  alignItems: "center"
+                }}
+              >
                 {imageSrc && (
                   <div className="relative hover:[&>button]:opacity-100">
                     <img src={imageSrc} height={100} width={100} alt="" role="presentation" />
@@ -61,9 +68,9 @@ export const OptionArrayInput = ({
           }}
         </FormDataConsumer>
         <FormDataConsumer>
-          {({ scopedFormData, getSource }: FormDataConsumerRenderParams) => {
-            if (!scopedFormData || !getSource || !!scopedFormData.label) return null;
-            const { field } = useInput({ source: getSource("") });
+          {({ scopedFormData }: FormDataConsumerRenderParams) => {
+            if (!scopedFormData || !!scopedFormData.label) return null;
+            const { field } = useInput({ source: "" });
 
             return (
               <AutocompleteInput
@@ -84,11 +91,10 @@ export const OptionArrayInput = ({
           }}
         </FormDataConsumer>
         <FormDataConsumer>
-          {({ scopedFormData, getSource }: FormDataConsumerRenderParams) => {
+          {({ scopedFormData }: FormDataConsumerRenderParams) => {
             if (
               !allowImages ||
               scopedFormData == null ||
-              getSource == null ||
               !isEmpty(scopedFormData.image) ||
               !isEmpty(scopedFormData.imageUrl)
             ) {
@@ -97,16 +103,27 @@ export const OptionArrayInput = ({
 
             return (
               <FileUploadInput
-                source={getSource("image")}
+                source="image"
                 label="Option Icon"
                 validate={[required(), maxFileSize(1)]}
                 isRequired
                 fullWidth
                 accept={["image/png", "image/svg+xml", "image/jpeg"]}
                 placeholder={
-                  <Box paddingY={2}>
+                  <Box
+                    sx={{
+                      paddingY: 2
+                    }}
+                  >
                     <UploadFile color="primary" />
-                    <Typography variant="subtitle1" color="primary" marginBottom={0.5} marginTop={2}>
+                    <Typography
+                      variant="subtitle1"
+                      color="primary"
+                      sx={{
+                        marginBottom: 0.5,
+                        marginTop: 2
+                      }}
+                    >
                       Click to upload or drag and drop
                     </Typography>
                     <Typography variant="caption">

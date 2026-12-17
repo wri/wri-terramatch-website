@@ -111,8 +111,8 @@ export const FinancialIndicatorsField: FormFieldFactory = {
     });
   },
 
-  formBuilderAdditionalOptions: ({ field, selectRef, getSource }) => (
-    <FinancialIndicatorsAdditionalOptions {...{ selectRef, getSource }} collection={field.collection} />
+  formBuilderAdditionalOptions: ({ field, selectRef }) => (
+    <FinancialIndicatorsAdditionalOptions {...{ selectRef }} collection={field.collection} />
   ),
 
   formBuilderDefaults: ({ collection }) => ({ collection })

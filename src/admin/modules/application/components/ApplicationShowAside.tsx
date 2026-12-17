@@ -26,13 +26,19 @@ const ApplicationShowAside = () => {
   return (
     <>
       <Aside title="Overview">
-        <Grid container spacing={2} marginY={2}>
-          <Grid item xs={6}>
+        <Grid
+          container
+          spacing={2}
+          sx={{
+            marginY: 2
+          }}
+        >
+          <Grid size={6}>
             <Labeled label="Organisation">
               <TextField source="organisationName" />
             </Labeled>
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Labeled>
               <FunctionField
                 label="Status"
@@ -45,15 +51,26 @@ const ApplicationShowAside = () => {
               />
             </Labeled>
           </Grid>
-          <Grid item xs={12}>
+          <Grid size={12}>
             <Labeled label="Stage">
               <TextField source="currentSubmission.stageName" />
             </Labeled>
           </Grid>
         </Grid>
         <Divider />
-        <Box pt={2}>
-          <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+        <Box
+          sx={{
+            pt: 2
+          }}
+        >
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap"
+            }}
+          >
             <Button
               variant="contained"
               onClick={() => setShouldRequestMessageWithStatus("approved")}

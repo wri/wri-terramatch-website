@@ -30,7 +30,14 @@ export const PolygonOptionalAttributes: FC = () => {
   return (
     <Box className="p-6">
       <Paper elevation={0} className="mb-6 p-6">
-        <Stack direction="row" alignItems="center" spacing={2} className="mb-6">
+        <Stack
+          direction="row"
+          spacing={2}
+          className="mb-6"
+          sx={{
+            alignItems: "center"
+          }}
+        >
           <IconButton onClick={handleBack} aria-label="Back">
             <ArrowBackIcon />
           </IconButton>
@@ -39,7 +46,13 @@ export const PolygonOptionalAttributes: FC = () => {
           </Typography>
         </Stack>
 
-        <Typography variant="subtitle1" className="mb-2" color="text.secondary">
+        <Typography
+          variant="subtitle1"
+          className="mb-2"
+          sx={{
+            color: "text.secondary"
+          }}
+        >
           Framework
         </Typography>
         <Typography variant="body1" className="mb-6">

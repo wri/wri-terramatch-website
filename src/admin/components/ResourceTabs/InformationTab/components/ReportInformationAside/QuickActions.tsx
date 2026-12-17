@@ -45,14 +45,29 @@ const ReportQuickActions: FC<QuickActionsProps> = ({ type }) => {
 
   return (
     <Card>
-      <Box paddingX={3.75} paddingY={2}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
         <Typography variant="h5">Quick Actions</Typography>
       </Box>
 
       <Divider />
 
-      <Box paddingX={3.75} paddingTop={2} paddingBottom={3}>
-        <Stack gap={3}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingTop: 2,
+          paddingBottom: 3
+        }}
+      >
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           {type !== "disturbance-reports" && taskUuid != null && (
             <Button
               variant="outlined"

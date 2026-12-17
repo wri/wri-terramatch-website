@@ -29,7 +29,11 @@ const AppLayout: FC<LayoutProps> = props => {
       <Layout {...props} appBar={AppBar} menu={AppMenu}>
         <AdminEntityScopeBridge>
           {isDetailPage && (
-            <Box marginTop={2}>
+            <Box
+              sx={{
+                marginTop: 2
+              }}
+            >
               <BackButton />
             </Box>
           )}

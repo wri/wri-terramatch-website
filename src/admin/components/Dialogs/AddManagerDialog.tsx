@@ -46,7 +46,7 @@ export const AddManagerDialog = ({ handleClose, ...props }: AddManagerDialogProp
   } = useForm<FormValues>({ resolver: yupResolver(schema) });
 
   const [, { isCreating, createFailure, create: createUserAssociation }] = useUserAssociationCreation({
-    uuid: record.id as string,
+    uuid: record?.id as string,
     model: "projects"
   });
 
@@ -96,7 +96,13 @@ export const AddManagerDialog = ({ handleClose, ...props }: AddManagerDialogProp
             </FormHelperText>
           </FormControl>
           <DialogActions>
-            <Stack direction="row" gap={4} padding={2}>
+            <Stack
+              direction="row"
+              sx={{
+                gap: 4,
+                padding: 2
+              }}
+            >
               <Button onClick={handleClose}>Close</Button>
               <Button variant="contained" type="submit">
                 Add

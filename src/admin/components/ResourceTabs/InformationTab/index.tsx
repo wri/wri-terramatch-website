@@ -150,7 +150,7 @@ const InformationTab: FC<IProps> = props => {
   return isLoading ? null : (
     <TabbedShowLayout.Tab label={tabTitle} {...props}>
       <Grid spacing={2} container>
-        <Grid xs={8} item>
+        <Grid size={8}>
           {record.nothingToReport ? (
             <Card sx={{ padding: 4 }}>
               <Typography variant="h5" component="h3" sx={{ marginBottom: 2 }}>
@@ -224,7 +224,11 @@ const InformationTab: FC<IProps> = props => {
               })}
             </div>
           ) : (
-            <Stack gap={4}>
+            <Stack
+              sx={{
+                gap: 4
+              }}
+            >
               <Card sx={{ padding: 4 }} className="!shadow-none">
                 <WizardFormProvider fieldsProvider={fieldsProvider} models={model} orgDetails={orgDetails}>
                   <List
@@ -422,7 +426,7 @@ const InformationTab: FC<IProps> = props => {
             </Stack>
           )}
         </Grid>
-        <Grid xs={4} item>
+        <Grid size={4}>
           <InformationAside type={props.type} />
         </Grid>
       </Grid>

@@ -66,7 +66,7 @@ export const SelectField: FormFieldFactory = {
     return value != null && value !== "" ? formatSelectValue(value) : value;
   },
 
-  formBuilderAdditionalOptions: ({ field, getSource }) => <SelectAdditionalOptions {...{ field, getSource }} />,
+  formBuilderAdditionalOptions: ({ field }) => <SelectAdditionalOptions {...{ field }} />,
 
   formBuilderDefaults: ({ optionListKey, multiChoice }) => ({
     optionsList: optionListKey,

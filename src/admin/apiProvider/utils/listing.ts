@@ -53,12 +53,12 @@ export const raConnectionProps = <FilterType, SideloadType>(params: GetListParam
   }
 
   const queryParams: PaginatedConnectionProps & FilterProp<FilterType> & SideloadsProp<SideloadType> = {
-    pageSize: params.pagination.perPage,
-    pageNumber: params.pagination.page,
+    pageSize: params.pagination?.perPage,
+    pageNumber: params.pagination?.page,
     filter: filter as FilterType
   };
 
-  if (params.sort.field != null) {
+  if (params.sort?.field != null) {
     queryParams.sortField = params.sort.field;
     queryParams.sortDirection = (params.sort.order as "ASC" | "DESC") ?? "ASC";
   }
@@ -71,6 +71,8 @@ export const raConnectionProps = <FilterType, SideloadType>(params: GetListParam
 
 /** Client-side page slice for data providers that load the full index in one request. */
 export const sliceRaListPage = (items: RaRecord[], params: GetListParams): GetListResult => {
+  if (params.pagination == null) return { data: items, total: items.length };
+
   const { page, perPage } = params.pagination;
   const start = (page - 1) * perPage;
 
@@ -87,15 +89,16 @@ export const raListParamsToQueryParams = (
   sortReplaceList: { key: string; replaceWith: string }[] = [],
   extraParams: Record<string, unknown> | null = null
 ) => {
+  const { sort } = params;
   const queryParams: ListQueryParams = {
-    per_page: params.pagination.perPage,
-    page: params.pagination.page
+    per_page: params.pagination?.perPage,
+    page: params.pagination?.page
   };
 
-  if (params.sort.field) {
-    params.sort.field = getFilterKey(
-      params.sort.field.replace(".", "_"),
-      sortReplaceList.find(item => item.key === params.sort.field)
+  if (sort?.field) {
+    sort.field = getFilterKey(
+      sort.field.replace(".", "_"),
+      sortReplaceList.find(item => item.key === sort.field)
     );
   }
 
@@ -112,10 +115,8 @@ export const raListParamsToQueryParams = (
   const search = params.filter.search || params.filter.q;
   if (search) queryParams.search = search;
 
-  if (sortableList && sortableList.includes(params.sort.field)) {
-    queryParams.sort = `${params.sort.order === "DESC" ? "-" : ""}${params.sort.field}`;
-  } else if (!sortableList) {
-    queryParams.sort = `${params.sort.order === "DESC" ? "-" : ""}${params.sort.field}`;
+  if (sort != null && (sortableList == null || sortableList.includes(sort.field))) {
+    queryParams.sort = `${sort.order === "DESC" ? "-" : ""}${sort.field}`;
   }
 
   if (extraParams != null) {

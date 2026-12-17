@@ -4,7 +4,7 @@ import { getRoleData, useGetUserRole } from "./useGetUserRole";
 
 export const userCanEdit = (
   record: any,
-  resource: string,
+  resource: string | undefined,
   { roles, isSuperAdmin, isFrameworkAdmin }: ReturnType<typeof getRoleData>
 ) => {
   if (resource === "user") {
@@ -26,7 +26,7 @@ export const userCanEdit = (
   return record != null;
 };
 
-export const useCanUserEdit = (record: any, resource: string) => {
+export const useCanUserEdit = (record: any, resource: string | undefined) => {
   const roleData = useGetUserRole();
   return useMemo(() => userCanEdit(record, resource, roleData), [record, resource, roleData]);
 };

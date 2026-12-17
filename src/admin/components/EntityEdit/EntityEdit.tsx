@@ -24,7 +24,8 @@ import Log from "@/utils/log";
 
 const EntityEditDisplay = () => {
   const { id } = useParams<"id">();
-  const resource = useResourceContext();
+  // This component is only rendered within a resource route.
+  const resource = useResourceContext() as string;
   const { refetch } = useEditContext();
   const navigate = useNavigate();
   const createPath = useCreatePath();

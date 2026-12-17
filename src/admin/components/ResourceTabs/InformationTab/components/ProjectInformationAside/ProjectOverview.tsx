@@ -17,36 +17,47 @@ const ProjectOverview: FC = () => {
   return (
     <>
       <Card sx={{ padding: 3.75 }}>
-        <Typography variant="h5" marginBottom={3.75}>
+        <Typography
+          variant="h5"
+          sx={{
+            marginBottom: 3.75
+          }}
+        >
           Project Overview
         </Typography>
 
-        <Grid spacing={2} marginBottom={2} container>
-          <Grid item xs={8}>
+        <Grid
+          spacing={2}
+          container
+          sx={{
+            marginBottom: 2
+          }}
+        >
+          <Grid size={8}>
             <Labeled label="Organisation">
               <TextField source="organisationName" />
             </Labeled>
           </Grid>
 
-          <Grid xs={4} item>
+          <Grid size={4}>
             <Labeled label="Status">
               <ReadableStatusField prop="status" />
             </Labeled>
           </Grid>
 
-          <Grid xs={4} item>
+          <Grid size={4}>
             <Labeled label="Framework">
               <FrameworkField prop="frameworkKey" />
             </Labeled>
           </Grid>
 
-          <Grid xs={4} item>
+          <Grid size={4}>
             <Labeled label="Change Request Status">
               <ReadableStatusField prop="updateRequestStatus" />
             </Labeled>
           </Grid>
 
-          <Grid xs={4} item>
+          <Grid size={4}>
             <Labeled label="Planting Status">
               <ReadablePlantingStatusField prop="plantingStatus" />
             </Labeled>
@@ -55,9 +66,24 @@ const ProjectOverview: FC = () => {
 
         <Divider />
 
-        <Box pt={2}>
-          <Stack gap={2}>
-            <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+        <Box
+          sx={{
+            pt: 2
+          }}
+        >
+          <Stack
+            sx={{
+              gap: 2
+            }}
+          >
+            <Stack
+              direction="row"
+              sx={{
+                alignItems: "center",
+                gap: 2,
+                flexWrap: "wrap"
+              }}
+            >
               <Button
                 variant="outlined"
                 disabled={

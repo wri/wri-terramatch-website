@@ -119,14 +119,28 @@ const HighLevelMetrics: FC = () => {
 
   return (
     <Card>
-      <Box paddingX={3.75} paddingY={2}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
         <Typography variant="h5">High Level Metrics</Typography>
       </Box>
 
       <Divider />
 
-      <Box paddingX={3.75} paddingY={2}>
-        <Stack gap={3}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           <ContextCondition frameworksHide={ALL_TF}>
             {record.taskTotalWorkdays == null ? (
               <DemographicsTotalField

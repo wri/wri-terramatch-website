@@ -1,5 +1,6 @@
 import { AddOutlined, PreviewOutlined } from "@mui/icons-material";
 import { IconButton } from "@mui/material";
+import clsx from "clsx";
 import { get } from "lodash";
 import * as React from "react";
 import { Button, ButtonProps, useSimpleFormIterator, useSimpleFormIteratorItem } from "react-admin";
@@ -7,10 +8,19 @@ import { useFormContext } from "react-hook-form";
 
 import { ConfirmationDialog } from "@/admin/components/Dialogs/ConfirmationDialog";
 
-export const AddItemButton = (props: ButtonProps) => {
-  const { add } = useSimpleFormIterator();
+export const AddItemButton = ({ className, ...props }: ButtonProps) => {
+  const { add, source } = useSimpleFormIterator();
 
-  return <Button onClick={() => add()} color="primary" {...props} alignIcon="left" startIcon={<AddOutlined />} />;
+  return (
+    <Button
+      onClick={() => add()}
+      color="primary"
+      {...props}
+      className={clsx("button-add", `button-add-${source}`, className)}
+      alignIcon="left"
+      startIcon={<AddOutlined />}
+    />
+  );
 };
 
 interface RemoveItemButtonProps extends ButtonProps {
@@ -19,7 +29,13 @@ interface RemoveItemButtonProps extends ButtonProps {
   modalContent: string;
 }
 
-export const RemoveItemButton = ({ onDelete, modalContent, modalTitle, ...props }: RemoveItemButtonProps) => {
+export const RemoveItemButton = ({
+  onDelete,
+  modalContent,
+  modalTitle,
+  className,
+  ...props
+}: RemoveItemButtonProps) => {
   const [openDeleteModal, setOpenDeleteModal] = React.useState(false);
   const { remove, index } = useSimpleFormIteratorItem();
   const { source } = useSimpleFormIterator();
@@ -28,6 +44,7 @@ export const RemoveItemButton = ({ onDelete, modalContent, modalTitle, ...props 
     <>
       <Button
         {...props}
+        className={clsx("button-remove", `button-remove-${source}-${index}`, className)}
         type="button"
         //@ts-ignore
         color="error"

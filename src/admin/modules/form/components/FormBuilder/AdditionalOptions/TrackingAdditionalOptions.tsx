@@ -2,7 +2,7 @@ import { Delete as DeleteIcon } from "@mui/icons-material";
 import { Button } from "@mui/material";
 import { get } from "lodash";
 import { FC, useCallback, useState } from "react";
-import { ArrayInput, BooleanInput, FormDataConsumerRenderParams, minLength, required, TextInput } from "react-admin";
+import { ArrayInput, BooleanInput, minLength, required, TextInput, useWrappedSource } from "react-admin";
 import { useFormContext } from "react-hook-form";
 
 import { AccordionFormIterator } from "@/admin/components/AccordionFormIterator/AccordionFormIterator";
@@ -19,12 +19,11 @@ import { useValueChanged } from "@/hooks/useValueChanged";
 type TrackingAdditionalOptionsProps = {
   type: TrackingType;
   domain: TrackingDomain;
-  getSource: NonNullable<FormDataConsumerRenderParams["getSource"]>;
 };
 
-const TrackingAdditionalOptions: FC<TrackingAdditionalOptionsProps> = ({ type, domain, getSource }) => {
+const TrackingAdditionalOptions: FC<TrackingAdditionalOptionsProps> = ({ type, domain }) => {
   const { framework } = useFrameworkContext();
-  const source = getSource("additionalProps.entryConfigs");
+  const source = useWrappedSource("additionalProps.entryConfigs");
   const form = useFormContext();
 
   const currentValue = get(form.getValues(), source);
@@ -54,7 +53,7 @@ const TrackingAdditionalOptions: FC<TrackingAdditionalOptionsProps> = ({ type, d
             Reset Tracking Entries to Platform Default
           </Button>
           <ArrayInput
-            source={source}
+            source="additionalProps.entryConfigs"
             label="Tracking Entry Configurations"
             validate={[noDuplication("type"), minLength(1, "At least one entry is required")]}
           >

@@ -82,28 +82,28 @@ const ChangeRequestsTab: FC<IProps> = ({ label, entity, singularEntity, ...rest 
       >
         {updateRequest != null ? (
           <Grid container spacing={2}>
-            <Grid item xs={8}>
+            <Grid size={8}>
               <List
                 className="space-y-8"
                 items={formChanges}
                 render={stepChange => <ChangeRow key={stepChange.stepTitle} stepChange={stepChange} />}
               />
             </Grid>
-            <Grid item xs={4}>
+            <Grid size={4}>
               <Card sx={{ padding: 4 }}>
                 <Grid spacing={2} container>
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     <Typography variant="h5" component="h3" className="capitalize">
                       Change requests
                     </Typography>
                   </Grid>
-                  <Grid item xs={12}>
+                  <Grid size={12}>
                     <Labeled label="Organisation">
                       <TextField source="organisation.name" />
                     </Labeled>
                   </Grid>
 
-                  <Grid xs={6} item>
+                  <Grid size={6}>
                     <Labeled label="Status">
                       <FunctionField
                         render={() => {
@@ -122,15 +122,26 @@ const ChangeRequestsTab: FC<IProps> = ({ label, entity, singularEntity, ...rest 
                     </Labeled>
                   </Grid>
 
-                  <Grid xs={6} item>
+                  <Grid size={6}>
                     <Labeled label="Fields Affected">
                       <WrapperField>{numFieldsAffected}</WrapperField>
                     </Labeled>
                   </Grid>
                 </Grid>
 
-                <Box pt={2}>
-                  <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+                <Box
+                  sx={{
+                    pt: 2
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    sx={{
+                      alignItems: "center",
+                      gap: 2,
+                      flexWrap: "wrap"
+                    }}
+                  >
                     <Button
                       variant="contained"
                       startIcon={<Check />}

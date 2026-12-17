@@ -1,5 +1,5 @@
 import { FC, MutableRefObject } from "react";
-import { FormDataConsumerRenderParams, required, SelectArrayInput } from "react-admin";
+import { required, SelectArrayInput } from "react-admin";
 
 const parseCollections = (value: string | undefined): string[] => {
   try {
@@ -36,7 +36,6 @@ const validateProfitAndRevenue = (_: unknown, values: BuilderValues) => {
 
 type FinancialIndicatorsAdditionalOptionsProps = {
   selectRef: MutableRefObject<HTMLDivElement | null>;
-  getSource: NonNullable<FormDataConsumerRenderParams["getSource"]>;
   // Set on the financial overview questions, which own a single group. The legacy question has none and
   // lets the admin select its collections.
   collection?: string | null;
@@ -44,12 +43,11 @@ type FinancialIndicatorsAdditionalOptionsProps = {
 
 const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOptionsProps> = ({
   selectRef,
-  getSource,
   collection
 }) => (
   <>
     <SelectArrayInput
-      source={getSource("years")}
+      source="years"
       label="Years multi-select"
       helperText="Select one or more years"
       choices={Array(6)
@@ -64,9 +62,11 @@ const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOpti
       }
       options={{
         MenuProps: {
-          PaperProps: {
-            sx: {
-              width: selectRef.current?.offsetWidth ? selectRef.current?.offsetWidth - 50 : "100%"
+          slotProps: {
+            paper: {
+              sx: {
+                width: selectRef.current?.offsetWidth ? selectRef.current?.offsetWidth - 50 : "100%"
+              }
             }
           }
         }
@@ -74,7 +74,7 @@ const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOpti
     />
     {collection == null && (
       <SelectArrayInput
-        source={getSource("collection")}
+        source="collection"
         label="Select Collections"
         helperText="Select one or more collections"
         choices={[
@@ -87,9 +87,11 @@ const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOpti
         validate={[required(), validateCollections]}
         options={{
           MenuProps: {
-            PaperProps: {
-              sx: {
-                width: selectRef.current?.offsetWidth ? selectRef.current?.offsetWidth - 50 : "100%"
+            slotProps: {
+              paper: {
+                sx: {
+                  width: selectRef.current?.offsetWidth ? selectRef.current?.offsetWidth - 50 : "100%"
+                }
               }
             }
           }

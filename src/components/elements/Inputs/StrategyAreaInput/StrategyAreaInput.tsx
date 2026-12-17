@@ -100,7 +100,15 @@ export const StrategyAreaInput = (props: StrategyAreaInputProps) => {
       error={props.error}
       feedbackRequired={props.feedbackRequired}
     >
-      <Box display="flex" flexDirection="column" mt={4} border="1px solid #e0e0e0" borderRadius="12px">
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          mt: 4,
+          border: "1px solid #e0e0e0",
+          borderRadius: "12px"
+        }}
+      >
         <Grid
           container
           sx={{
@@ -111,16 +119,27 @@ export const StrategyAreaInput = (props: StrategyAreaInputProps) => {
           }}
         >
           <Grid
-            item
-            xs={6}
             sx={{ borderRight: "1px solid #e0e0e0", padding: "12px", textAlign: "center", borderTopLeftRadius: "12px" }}
+            size={6}
           >
-            <Typography fontWeight="bold">{titleActionsMap[props.collection!]?.firstColumnTitle}</Typography>
+            <Typography
+              sx={{
+                fontWeight: "bold"
+              }}
+            >
+              {titleActionsMap[props.collection!]?.firstColumnTitle}
+            </Typography>
           </Grid>
-          <Grid item xs={5} sx={{ padding: "12px", textAlign: "center" }}>
-            <Typography fontWeight="bold">{titleActionsMap[props.collection!]?.secondColumnTitle}</Typography>
+          <Grid sx={{ padding: "12px", textAlign: "center" }} size={5}>
+            <Typography
+              sx={{
+                fontWeight: "bold"
+              }}
+            >
+              {titleActionsMap[props.collection!]?.secondColumnTitle}
+            </Typography>
           </Grid>
-          <Grid item xs={1} />
+          <Grid size={1} />
         </Grid>
 
         {strategyAreas.map((field, index) => (
@@ -132,10 +151,10 @@ export const StrategyAreaInput = (props: StrategyAreaInputProps) => {
               alignItems: "center"
             }}
           >
-            <Grid item xs={6} sx={{ borderRight: "1px solid #e0e0e0", p: 2 }}>
+            <Grid sx={{ borderRight: "1px solid #e0e0e0", p: 2 }} size={6}>
               <Typography>{t(field.strategy)}</Typography>
             </Grid>
-            <Grid item xs={5} sx={{ p: 2 }}>
+            <Grid sx={{ p: 2 }} size={5}>
               <Input
                 name={`strategy_areas.${index}.percentage`}
                 type="number"

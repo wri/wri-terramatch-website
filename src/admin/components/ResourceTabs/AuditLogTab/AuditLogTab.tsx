@@ -115,10 +115,24 @@ const AuditLogTab: FC<IProps> = ({ label, entity, ...rest }) => {
   return isLoading ? null : (
     <TabbedShowLayout.Tab label={label ?? "Audit log"} {...rest}>
       {isProjectPolygonHandoffTab ? (
-        <Stack gap={6} className="max-h-[200vh] overflow-auto px-2 py-2 pl-8 pr-4 pt-9">
+        <Stack
+          className="max-h-[200vh] overflow-auto px-2 py-2 pl-8 pr-4 pt-9"
+          sx={{
+            gap: 6
+          }}
+        >
           <Grid container spacing={4}>
-            <Grid item xs={12} md={6}>
-              <Stack gap={4}>
+            <Grid
+              size={{
+                xs: 12,
+                md: 6
+              }}
+            >
+              <Stack
+                sx={{
+                  gap: 4
+                }}
+              >
                 {tabSelectionWhenAllowed}
                 <PolygonHandoffPanel
                   projectUuid={record.uuid}
@@ -131,7 +145,12 @@ const AuditLogTab: FC<IProps> = ({ label, entity, ...rest }) => {
                 />
               </Stack>
             </Grid>
-            <Grid item xs={12} md={6}>
+            <Grid
+              size={{
+                xs: 12,
+                md: 6
+              }}
+            >
               <OverallPolygonQaStatusPanel
                 projectUuid={record.uuid}
                 statuses={{
@@ -165,8 +184,13 @@ const AuditLogTab: FC<IProps> = ({ label, entity, ...rest }) => {
       ) : (
         <>
           <Grid spacing={2} container className="max-h-[200vh] overflow-auto">
-            <Grid xs={8}>
-              <Stack gap={4} className="pl-8 pt-9">
+            <Grid size={8}>
+              <Stack
+                className="pl-8 pt-9"
+                sx={{
+                  gap: 4
+                }}
+              >
                 {tabSelectionWhenAllowed}
                 {showOpenEntity && entity != AuditLogButtonStates.FINANCIAL_REPORT && (
                   <AuditLogSiteTabSelection
@@ -228,7 +252,7 @@ const AuditLogTab: FC<IProps> = ({ label, entity, ...rest }) => {
                 ) : null}
               </Stack>
             </Grid>
-            <Grid xs={4} className="pl-8 pr-4 pt-9">
+            <Grid className="pl-8 pr-4 pt-9" size={4}>
               <SiteAuditLogEntityStatusSide
                 getValueForStatus={valuesForStatus}
                 progressBarLabels={statusLabels}

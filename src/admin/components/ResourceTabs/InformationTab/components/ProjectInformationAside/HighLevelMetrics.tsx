@@ -14,13 +14,22 @@ const HighLevelMetics: FC = () => {
 
   return (
     <Card sx={{ padding: 3.75 }}>
-      <Typography variant="h5" marginBottom={2}>
+      <Typography
+        variant="h5"
+        sx={{
+          marginBottom: 2
+        }}
+      >
         High Level Metrics
       </Typography>
 
       <Divider sx={{ marginBottom: 2 }} />
 
-      <Stack gap={3}>
+      <Stack
+        sx={{
+          gap: 3
+        }}
+      >
         <ContextCondition frameworksShow={[Framework.TF_NON_PROFITS]}>
           <Labeled label="Jobs Created" sx={inlineLabelSx}>
             <NumberField source="totalJobsCreated" emptyText="0" />

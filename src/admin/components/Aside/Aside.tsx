@@ -2,7 +2,13 @@ import { Box, BoxProps, Card, CardContent, Divider, Typography } from "@mui/mate
 import { FC } from "react";
 
 const Aside: FC<Pick<BoxProps, "children" | "title">> = ({ children, title }) => (
-  <Box ml={2} minWidth={350} maxWidth={350}>
+  <Box
+    sx={{
+      ml: 2,
+      minWidth: 350,
+      maxWidth: 350
+    }}
+  >
     <Card>
       <CardContent>
         {title != null && (

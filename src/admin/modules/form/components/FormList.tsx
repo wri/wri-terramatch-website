@@ -1,5 +1,5 @@
 import { Stack } from "@mui/material";
-import { FC, useCallback, useMemo } from "react";
+import { FC, MouseEvent, useCallback, useMemo } from "react";
 import {
   Datagrid,
   FunctionField,
@@ -42,7 +42,7 @@ export const FormList: FC = () => {
 
       return (
         // eslint-disable-next-line jsx-a11y/anchor-is-valid
-        <Link to={createPath({ resource, id: adminId, type: "show" })} onClick={e => e.stopPropagation()}>
+        <Link to={createPath({ resource, id: adminId, type: "show" })} onClick={(e: MouseEvent) => e.stopPropagation()}>
           {name}
         </Link>
       );
@@ -66,7 +66,12 @@ export const FormList: FC = () => {
 
   return (
     <>
-      <Stack gap={1} className="pb-6">
+      <Stack
+        className="pb-6"
+        sx={{
+          gap: 1
+        }}
+      >
         <Text variant="text-36-bold" className="leading-none">
           Forms
         </Text>

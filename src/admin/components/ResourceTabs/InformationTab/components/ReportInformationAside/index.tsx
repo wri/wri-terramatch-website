@@ -14,7 +14,11 @@ type ReportInformationAsideProps = {
 
 const ReportInformationAside: FC<ReportInformationAsideProps> = ({ type, parent }) => {
   return (
-    <Stack gap={2}>
+    <Stack
+      sx={{
+        gap: 2
+      }}
+    >
       <ReportOverview parent={parent} />
 
       {type !== "financial-reports" && (

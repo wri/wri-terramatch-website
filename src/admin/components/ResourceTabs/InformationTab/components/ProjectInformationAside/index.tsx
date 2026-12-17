@@ -5,7 +5,11 @@ import ProjectOverview from "./ProjectOverview";
 import QuickActions from "./QuickActions";
 
 const ProjectInformationAside = () => (
-  <Stack gap={2}>
+  <Stack
+    sx={{
+      gap: 2
+    }}
+  >
     <ProjectOverview />
     <QuickActions />
     <HighLevelMetrics />

@@ -30,6 +30,7 @@ const AdminPanel: FC = () => {
       <Admin
         basename={ADMIN_BASENAME}
         theme={theme}
+        darkTheme={null}
         authProvider={authProvider}
         dataProvider={dataProvider}
         layout={AppLayout}

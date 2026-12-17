@@ -32,13 +32,23 @@ const SiteQuickActions: FC = () => {
 
   return (
     <Card className="!shadow-none">
-      <Box paddingX={3.75} paddingY={2}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
         <Text variant="text-16-semibold" className="text-darkCustom">
           Quick Actions
         </Text>
       </Box>
 
-      <Box paddingX={3.75} paddingY={2}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
         <Button
           className="button-aside-page-admin"
           component={Link}
@@ -52,8 +62,18 @@ const SiteQuickActions: FC = () => {
         />
       </Box>
 
-      <Box paddingX={3.75} paddingTop={2} paddingBottom={3}>
-        <Stack gap={3}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingTop: 2,
+          paddingBottom: 3
+        }}
+      >
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           <Labeled label="Total Site Reports" sx={inlineLabelSx} className="label-field-aside">
             <NumberField source="totalSiteReports" />
           </Labeled>

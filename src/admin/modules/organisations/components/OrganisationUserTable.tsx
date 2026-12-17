@@ -71,7 +71,13 @@ const OrganisationUserTable = () => {
 
   return (
     <div>
-      <Typography variant="h6" component="h3" mb={2}>
+      <Typography
+        variant="h6"
+        component="h3"
+        sx={{
+          mb: 2
+        }}
+      >
         Users
       </Typography>
       <Table

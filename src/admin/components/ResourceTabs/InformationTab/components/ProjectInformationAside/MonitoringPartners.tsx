@@ -1,4 +1,4 @@
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import { Box, Card, Divider, Stack, Typography } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import { useT } from "@transifex/react";
@@ -67,14 +67,23 @@ const MonitoringPartnersTable: FC<{ project: any }> = ({ project }: { project: a
     <>
       <Card>
         <Stack>
-          <Box paddingX={3} paddingY={2}>
+          <Box
+            sx={{
+              paddingX: 3,
+              paddingY: 2
+            }}
+          >
             <Typography variant="h5">Monitored partners</Typography>
           </Box>
 
           <Divider />
 
           {monitoringPartners?.length === 0 ? (
-            <Box padding={3}>
+            <Box
+              sx={{
+                padding: 3
+              }}
+            >
               <Typography>This project doesn’t have monitoring partners</Typography>
             </Box>
           ) : (

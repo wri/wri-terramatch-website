@@ -21,8 +21,12 @@ const PolygonHandoffSummary: FC<Props> = ({ polygonDataSubmission, readyForBasel
 
   return (
     <Grid spacing={2} container>
-      <Grid xs={4} item>
-        <Stack gap={0.5}>
+      <Grid size={4}>
+        <Stack
+          sx={{
+            gap: 0.5
+          }}
+        >
           <Text variant="text-16-bold" className="text-darkCustom">
             {t("Polygon Submission Status")}
           </Text>
@@ -31,8 +35,12 @@ const PolygonHandoffSummary: FC<Props> = ({ polygonDataSubmission, readyForBasel
           </Text>
         </Stack>
       </Grid>
-      <Grid xs={4} item>
-        <Stack gap={0.5}>
+      <Grid size={4}>
+        <Stack
+          sx={{
+            gap: 0.5
+          }}
+        >
           <Text variant="text-16-bold" className="text-darkCustom">
             {t("Project Ready for Baseline")}
           </Text>

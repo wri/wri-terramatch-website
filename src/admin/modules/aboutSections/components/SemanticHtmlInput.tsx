@@ -1,6 +1,6 @@
 import "quill/dist/quill.snow.css";
 
-import { Box, FormHelperText, styled } from "@mui/material";
+import { FormHelperText, styled } from "@mui/material";
 import classNames from "classnames";
 import Quill from "quill";
 import React, { FC, useEffect, useLayoutEffect, useRef } from "react";
@@ -13,7 +13,7 @@ type SemanticHtmlInputProps = {
   helperText?: string;
 };
 
-const StyledFieldset = styled(Box)(({ theme }) => ({
+const StyledFieldset = styled("fieldset")(({ theme }) => ({
   border: `1px solid rgba(0, 0, 0, 0.25)`,
   borderRadius: theme.shape.borderRadius,
   "&:hover": {
@@ -89,7 +89,7 @@ const SemanticHtmlInput: FC<SemanticHtmlInputProps> = ({ label, source, validate
           padding-left: 0;
         }
       `}</style>
-      <StyledFieldset component="fieldset">
+      <StyledFieldset>
         <legend>{`${label}${isRequired ? " *" : ""}`}</legend>
         <div ref={containerRef}></div>
       </StyledFieldset>

@@ -61,7 +61,13 @@ const OrganisationApplicationsTable: FC = () => {
 
   return (
     <div>
-      <Typography variant="h6" component="h3" mb={2}>
+      <Typography
+        variant="h6"
+        component="h3"
+        sx={{
+          mb: 2
+        }}
+      >
         Applications
       </Typography>
       <ConnectionTable
