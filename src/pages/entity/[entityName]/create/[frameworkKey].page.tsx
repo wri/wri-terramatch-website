@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { kebabCase } from "lodash";
 import { useCallback, useMemo } from "react";
 
+import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
 import WizardFormIntro from "@/components/extensive/WizardForm/WizardFormIntro";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
@@ -25,6 +26,7 @@ import Link from "@/router/Link";
 import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
+import { appendQueryParams } from "@/utils/appendQueryParams";
 import { resolveFormIntroDeadline } from "@/utils/formIntroDeadline";
 import Log from "@/utils/log";
 
@@ -90,14 +92,18 @@ const EntityIntroPage = () => {
       }),
     [form?.type, reportDueAt]
   );
+  // A new entity starts on the first section. Without a step in the URL, the form would skip ahead to the first
+  // invalid section, or to Review Details when no section has a required question left empty.
+  const firstStepId = form?.sections.find(({ questions }) => questions.length > 0)?.id;
   const { createEntity, isCreating } = useCreateEntity(
     v3EntityName(entityName) as FormEntity,
     useCallback(
       ({ uuid }) => {
         ApiSlice.pruneIndex(v3EntityName(entityName) as FormEntity);
-        router.replace(withReportsIndexReturn(`/entity/${entityName}/edit/${uuid}`, from));
+        const editHref = appendQueryParams(`/entity/${entityName}/edit/${uuid}`, { [STEP_QUERY_PARAM]: firstStepId });
+        router.replace(withReportsIndexReturn(editHref, from));
       },
-      [entityName, from, router]
+      [entityName, firstStepId, from, router]
     ),
     `Failed to create ${kebabCase(singularEntityName(entityName)).replace("-", " ")}`
   );
