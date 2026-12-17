@@ -19,8 +19,6 @@ type AddTreeSpeciesActionProps = {
 
 const AddTreeSpeciesAction: FC<AddTreeSpeciesActionProps> = ({ isAllProjectsView, periods }) => {
   const t = useT();
-  // The periods are kept from when the modal opened: an upload reloads the reports, which briefly clears `periods`,
-  // and the modal must stay mounted through that reload to show the upload result.
   const [modalPeriods, setModalPeriods] = useState<TreeSpeciesUploadPeriod[]>();
   const openModal = useCallback(() => setModalPeriods(periods), [periods]);
   const handleOpenChange = useCallback((open: boolean) => {
