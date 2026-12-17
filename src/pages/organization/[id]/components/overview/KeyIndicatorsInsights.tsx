@@ -10,9 +10,10 @@ import { AreaHectaresIcon, JobsIcon, TreeIcon, TreePlantingIcon } from "@/redesi
 
 import { OrganisationProjectTotals } from "./types";
 
-const CARD_CLASS_NAME = "min-w-0 flex-1 mobile:min-w-full";
+const CARD_CLASS_NAME =
+  "min-w-max max-w-[calc(50%_-_0.375rem)] flex-1 lg:max-w-[calc(50%_-_0.75rem)] mobile:min-w-full mobile:max-w-full";
 // Four cards (PPC + TerraFund organisations) go in a 2x2 grid, like the site overview.
-const GRID_CARD_CLASS_NAME = "min-w-0 flex-[0_0_calc(50%_-_0.75rem)] mobile:flex-[0_0_100%]";
+const GRID_CARD_CLASS_NAME = "min-w-max flex-[0_0_calc(50%_-_0.75rem)] mobile:min-w-full mobile:flex-[0_0_100%]";
 
 type KeyIndicator = {
   type: string;

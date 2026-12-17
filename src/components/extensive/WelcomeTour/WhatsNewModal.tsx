@@ -71,14 +71,14 @@ const useWhatsNewUpdates = (): WhatsNewUpdate[] => {
       },
       {
         media: "/images/whats-new/organization-page.mp4",
-        title: t("Get a full overview of your organization in one click"),
+        title: t("Get a full Organisation overview in one click"),
         description: t(
           "With one click, you can now see a full overview of your organization information, including organization details and team members. You can also view Key Indicators & Insights across all your projects, as well as your Organization Financials."
         )
       },
       {
         media: "/images/whats-new/my-projects.mp4",
-        title: t("A new projects page experience"),
+        title: t("Get a simplified Project page"),
         description: t(
           "You can now easily see all your projects in one place. Each one shows its status, planting status, and key information and progress, with quick links to the key tabs inside each project."
         )
@@ -132,7 +132,7 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ onSkip, onFinish }) => {
               key={media}
               src={media}
               aria-label={title}
-              className="max-h-full max-w-full rounded-lg border border-theme-neutral-300"
+              className="border-theme-neutral-300 max-h-full max-w-full rounded-lg border"
               autoPlay
               loop
               muted
