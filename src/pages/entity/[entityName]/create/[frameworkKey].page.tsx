@@ -92,8 +92,6 @@ const EntityIntroPage = () => {
       }),
     [form?.type, reportDueAt]
   );
-  // A new entity starts on the first section. Without a step in the URL, the form would skip ahead to the first
-  // invalid section, or to Review Details when no section has a required question left empty.
   const firstStepId = form?.sections.find(({ questions }) => questions.length > 0)?.id;
   const { createEntity, isCreating } = useCreateEntity(
     v3EntityName(entityName) as FormEntity,
