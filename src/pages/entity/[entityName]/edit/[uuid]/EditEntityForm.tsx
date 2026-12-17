@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { formatDateForEnGb } from "@/admin/apiProvider/utils/entryFormat";
@@ -29,6 +28,7 @@ import { useReportEditOpened } from "@/hooks/useReportEditOpened";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
 import {

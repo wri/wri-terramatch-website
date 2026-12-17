@@ -4,6 +4,8 @@ import { FormSummaryRowProps } from "@/components/extensive/WizardForm/FormSumma
 import { FieldDefinition, FieldInputType, GetEntryValueProps } from "@/components/extensive/WizardForm/types";
 import { Entity } from "@/types/common";
 
+export const EMPTY_ANSWER_TEXT = "–";
+
 export type FormEntry = {
   name?: string;
   title?: string;

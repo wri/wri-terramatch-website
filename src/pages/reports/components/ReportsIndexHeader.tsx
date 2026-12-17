@@ -2,7 +2,6 @@ import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { uniqBy } from "lodash";
-import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
@@ -26,8 +25,10 @@ import Toolbar from "@/redesignComponents/navigation/Toolbar/Toolbar";
 import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
+import { useRouter } from "@/router/useRouter";
 import { IndexFilterValues, trackIndexSearchUsed } from "@/utils/analytics/reportsIndexAnalytics";
 
+import type { TreeSpeciesUploadPeriod } from "../reportIndex.types";
 import {
   ALL_PROJECTS_VIEW_VALUE,
   getReportsIndexUrl,
@@ -50,6 +51,7 @@ import {
   ReportTypeOption
 } from "./reportFilter.constants";
 import ReportsFilterDrawer from "./ReportsFilterDrawer";
+import AddTreeSpeciesAction from "./TreeSpeciesUpload/AddTreeSpeciesAction";
 
 type ReportsIndexHeaderProps = {
   activeTab: string;
@@ -76,6 +78,7 @@ type ReportsIndexHeaderProps = {
   isAllProjectsView?: boolean;
   showViewSelector?: boolean;
   showFinancialTab?: boolean;
+  treeSpeciesUploadPeriods?: TreeSpeciesUploadPeriod[];
 };
 
 type DisturbanceReportActionProps = {
@@ -155,7 +158,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   showSearchInput = false,
   isAllProjectsView = false,
   showViewSelector = true,
-  showFinancialTab = false
+  showFinancialTab = false,
+  treeSpeciesUploadPeriods
 }) => {
   const t = useT();
   const router = useRouter();
@@ -165,6 +169,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
+  const dueMonthFromQuery = typeof router.query.dueMonth === "string" ? router.query.dueMonth : undefined;
+  const dueYearFromQuery = typeof router.query.dueYear === "string" ? router.query.dueYear : undefined;
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
@@ -268,12 +274,18 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const initialFiltersSourceRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     const filtersSource = `${source}:${sourceUuid}`;
-    if (reportTypeFromQuery == null && initialFiltersSourceRef.current === filtersSource) return;
+    const periodFromQuery =
+      dueMonthFromQuery == null || dueYearFromQuery == null
+        ? undefined
+        : { month: dueMonthFromQuery, year: dueYearFromQuery };
+    if (reportTypeFromQuery == null && periodFromQuery == null && initialFiltersSourceRef.current === filtersSource) {
+      return;
+    }
     initialFiltersSourceRef.current = filtersSource;
-    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery);
+    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery, periodFromQuery);
     resetNeedsAction();
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [reportTypeFromQuery, resetNeedsAction, setFiltersByTab, source, sourceUuid]);
+  }, [dueMonthFromQuery, dueYearFromQuery, reportTypeFromQuery, resetNeedsAction, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
@@ -483,11 +495,16 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           actions={
             // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
             source === "project" && activeTab !== "financial-reports" ? (
-              <DisturbanceReportAction
-                frameworkKey={projectFrameworkKey}
-                isAllProjectsView={isAllProjectsView}
-                onClick={openDisturbanceReportIntro}
-              />
+              <Flex gap={2} alignItems="center">
+                {activeTab === "progress-reports" && (
+                  <AddTreeSpeciesAction isAllProjectsView={isAllProjectsView} periods={treeSpeciesUploadPeriods} />
+                )}
+                <DisturbanceReportAction
+                  frameworkKey={projectFrameworkKey}
+                  isAllProjectsView={isAllProjectsView}
+                  onClick={openDisturbanceReportIntro}
+                />
+              </Flex>
             ) : undefined
           }
         />

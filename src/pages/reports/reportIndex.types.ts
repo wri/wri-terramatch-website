@@ -34,7 +34,15 @@ export type ReportsIndexPeriod = {
   dueAt: string | null;
   frameworkKey: string | null;
   projectReportUuid: string | null;
+  taskUuid: string | null;
   reports: ReportsIndexReport[];
+};
+
+export type TreeSpeciesUploadPeriod = {
+  taskUuid: string;
+  dueAt: string | null;
+  frameworkKey: string | null;
+  siteReportUuids: string[];
 };
 
 export type ReportsIndexProjectSection = {

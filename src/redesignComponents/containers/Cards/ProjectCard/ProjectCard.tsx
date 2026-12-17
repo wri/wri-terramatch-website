@@ -1,6 +1,5 @@
 import { Box, Flex, IconProps, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { ComponentType, FC, Fragment, useCallback, useMemo } from "react";
 
 import { useMedia } from "@/connections/EntityAssociation";
@@ -12,6 +11,7 @@ import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSu
 import { getPlantingProgressState } from "@/redesignComponents/content/headers/PageHeaders/ProjectHeader/projectHeader.utils";
 import { ChevronRightIcon, NurseryIcon, ReportsIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
+import { useRouter } from "@/router/useRouter";
 import { isNotNull } from "@/utils/array";
 
 import ProjectCardDetails from "./ProjectCardDetails";

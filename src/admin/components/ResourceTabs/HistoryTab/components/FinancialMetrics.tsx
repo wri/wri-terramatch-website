@@ -23,6 +23,7 @@ const COLLECTION_LABELS: Record<string, string> = {
   "current-liabilities": "Current Liabilities",
   profit: "Profit",
   "current-ratio": "Current Ratio",
+  "exchange-rate": "Exchange Rate",
   "description-documents": "Description Documents"
 };
 
@@ -39,6 +40,7 @@ function readStringField(obj: unknown, ...keys: string[]): string | null {
 }
 
 const FinancialMetrics = ({
+  title,
   data,
   years,
   fieldsProvider,
@@ -47,6 +49,8 @@ const FinancialMetrics = ({
   values,
   orgModel = false
 }: {
+  /** The label of the form question, when the data comes from a question that holds a single table. */
+  title?: string;
   data: FinancialIndicatorDto[];
   years?: number[];
   fieldsProvider?: FormFieldsProvider;
@@ -70,7 +74,9 @@ const FinancialMetrics = ({
     [fincialReportData]
   );
 
-  const showBudgetOnlyMetrics = framework === Framework.TF_NON_PROFITS && organisationType === NON_PROFIT_ORG_TYPE;
+  // A question with a single table already decides which metrics are shown.
+  const showBudgetOnlyMetrics =
+    title == null && framework === Framework.TF_NON_PROFITS && organisationType === NON_PROFIT_ORG_TYPE;
 
   const indicatorRows = useMemo(() => {
     if (!showBudgetOnlyMetrics) return data;
@@ -95,7 +101,7 @@ const FinancialMetrics = ({
       }
 
       const iso = fincialReportData?.currency;
-      const isRatio = financial.collection === "current-ratio";
+      const isRatio = financial.collection === "current-ratio" || financial.collection === "exchange-rate";
       acc[collectionLabel][year] = isRatio
         ? Number(amount).toLocaleString(getLocaleForIsoCurrency(iso))
         : `${getCurrencySymbolPrefix(iso)} ${formatFinancialAmount(Number(amount), iso)}`.trim();
@@ -171,6 +177,11 @@ const FinancialMetrics = ({
           </WizardFormProvider>
         </div>
       ) : null}
+      {title != null && (
+        <Text variant="text-16-bold" className="mb-5">
+          {title}
+        </Text>
+      )}
       <div className="w-full max-w-[47.8vw] overflow-hidden lg:max-w-[57vw] wide:max-w-[65vw]">
         <Table
           columns={ColumnsTableFinancialMetrics}

@@ -1,7 +1,5 @@
 import { useT } from "@transifex/react";
 import DOMPurify from "isomorphic-dompurify";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import type { ParsedUrlQuery } from "querystring";
 import { useMemo } from "react";
 
@@ -25,6 +23,8 @@ import {
 import { getEntityDetailPageLink, v3EntityName } from "@/helpers/entity";
 import { useEntityForm } from "@/hooks/useFormGet";
 import { getReportsIndexHrefFromQuery, getReportsIndexUrl } from "@/pages/reports/reportIndex.utils";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import { EntityName } from "@/types/common";
 
 const getCallToAction = (

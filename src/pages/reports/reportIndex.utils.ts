@@ -13,12 +13,15 @@ import type { TagSubmissionState } from "@/redesignComponents/actions/Tags/TagSu
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { mapStatusToTagStateEntity } from "@/utils/mapStatusToTagStateEntity";
 
+import type { ReportTypeOption } from "./components/reportFilter.constants";
 import type {
   AdditionalReport,
   AdditionalReportsEntitySection,
   ReportIndexItem,
-  ReportsIndexProjectSection
+  ReportsIndexProjectSection,
+  TreeSpeciesUploadPeriod
 } from "./reportIndex.types";
+import type { ReportPeriod } from "./reportPeriodFilter";
 
 export const REPORTS_INDEX_SOURCES = ["project", "site", "nursery", "organisation"] as const;
 
@@ -105,6 +108,14 @@ export const getReportsIndexUrl = (source: ReportsIndexSource, uuid: string, opt
   }
   return `${REPORTS_INDEX_PATH}?${params.toString()}`;
 };
+
+export const getProjectReportsTabUrl = (projectUuid: string, reportType: ReportTypeOption, period?: ReportPeriod) =>
+  appendQueryParams(`/project/${projectUuid}`, {
+    tab: "reports",
+    reportType,
+    dueMonth: period?.month,
+    dueYear: period?.year
+  });
 
 type ReportEntityForIndex = {
   projectUuid?: string | null;
@@ -542,3 +553,20 @@ export const findAdditionalReportLocation = (
   }
   return null;
 };
+
+const TREE_SPECIES_UPLOAD_STATUSES: ReadonlySet<TagSubmissionState> = new Set(["due", "draft"]);
+
+export const getTreeSpeciesUploadPeriods = (
+  sections: ReportsIndexProjectSection[],
+  projectUuid: string
+): TreeSpeciesUploadPeriod[] =>
+  (sections.find(({ id }) => id === projectUuid)?.periods ?? []).flatMap(
+    ({ taskUuid, dueAt, frameworkKey, reports }) => {
+      const siteReportUuids = reports
+        .filter(({ type, status }) => type === "site-report" && TREE_SPECIES_UPLOAD_STATUSES.has(status))
+        .map(({ id }) => id);
+      return taskUuid == null || siteReportUuids.length === 0
+        ? []
+        : [{ taskUuid, dueAt, frameworkKey, siteReportUuids }];
+    }
+  );

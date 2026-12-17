@@ -2,7 +2,6 @@ import { useMediaQuery } from "@mui/material";
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 
 import CountryFlag from "@/components/dashboard/CountryFlag";
@@ -27,6 +26,7 @@ import { CountriesProps, useDashboardContext } from "@/context/dashboard.provide
 import { DashboardProjectsLightDto } from "@/generated/v3/dashboardService/dashboardServiceSchemas";
 import { logout } from "@/generated/v3/utils";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { useRouter } from "@/router/useRouter";
 import {
   formatCohortDisplay,
   parseBeneficiariesByType,
@@ -421,18 +421,17 @@ const Dashboard = () => {
   useEffect(() => {
     if (filters.uuid == null || filters.uuid === "") return;
 
-    router.beforePopState(() => {
+    // On back / forward, return to the page that opened this project instead, if there is one.
+    const onPopState = () => {
       const returnPath = sessionStorage.getItem(DASHBOARD_RETURN_PATH_STORAGE_KEY);
-      if (returnPath == null) return true;
+      if (returnPath == null) return;
 
       sessionStorage.removeItem(DASHBOARD_RETURN_PATH_STORAGE_KEY);
       void router.replace(returnPath);
-      return false;
-    });
-
-    return () => {
-      router.beforePopState(() => true);
     };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, [filters.uuid, router]);
 
   useEffect(() => {

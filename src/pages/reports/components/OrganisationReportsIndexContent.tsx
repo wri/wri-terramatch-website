@@ -1,11 +1,11 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import { ReportsIcon } from "@/redesignComponents/foundations/Icons";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
+import { useRouter } from "@/router/useRouter";
 
 import { useFinancialReportsData } from "../useAdditionalReportsData";
 import AdditionalReportsContent from "./AdditionalReportsContent";

@@ -162,24 +162,26 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
   const primaryAction = useMemo(
     () =>
       isAdminReview
-        ? {
-            mainActionLabel: t("Review"),
-            mainActionOnClick: () => {},
-            disabled: isActionLocked,
-            otherActions: [
-              {
-                label: t("Approve"),
-                value: "approve",
-                disabled: isApproveDisabled,
-                onClick: onOpenApproveModal
-              },
-              {
-                label: t("Request information"),
-                value: "request-information",
-                onClick: onOpenRequestInformationModal
-              }
-            ]
-          }
+        ? isApproveDisabled
+          ? {
+              // No selected polygon can be approved: Request information is the only action.
+              children: t("Request information"),
+              disabled: isActionLocked,
+              onClick: onOpenRequestInformationModal
+            }
+          : {
+              // At least one selected polygon can be approved: Approve is the main action.
+              mainActionLabel: t("Approve"),
+              mainActionOnClick: onOpenApproveModal,
+              disabled: isActionLocked,
+              otherActions: [
+                {
+                  label: t("Request information"),
+                  value: "request-information",
+                  onClick: onOpenRequestInformationModal
+                }
+              ]
+            }
         : {
             children: submitLabel,
             disabled:

@@ -1,7 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback, useMemo, useState } from "react";
 
 import WizardForm from "@/components/extensive/WizardForm";
@@ -16,6 +15,7 @@ import { useFormSubmission } from "@/hooks/useFormGet";
 import { useSubmissionUpdate } from "@/hooks/useFormUpdate";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import { WarningIcon } from "@/redesignComponents/foundations/Icons/Function/WarningIcon";
+import { useRouter } from "@/router/useRouter";
 
 const SubmissionPage = () => {
   const t = useT();

@@ -1,7 +1,6 @@
 import { Box, Flex, TableCell, TableRow, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Checkbox } from "@worldresources/wri-design-systems";
-import Link from "next/link";
 import { FC, memo, ReactNode, useCallback, useMemo } from "react";
 
 import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
@@ -32,6 +31,7 @@ import {
   WetlandIcon,
   WoodlotIcon
 } from "@/redesignComponents/foundations/Icons";
+import Link from "@/router/Link";
 import { trackPolygonsIndexRowActionClicked } from "@/utils/analytics/polygonsIndexAnalytics";
 import { formatNumberLocaleString } from "@/utils/dashboardUtils";
 

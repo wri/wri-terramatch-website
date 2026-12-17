@@ -1,6 +1,6 @@
 import { Button } from "@mui/material";
 import { FC } from "react";
-import { ReferenceField, Show, SimpleShowLayout, TextField, useRecordContext } from "react-admin";
+import { ReferenceField, Show, SimpleShowLayout, TextField, useBasename, useRecordContext } from "react-admin";
 import { Link } from "react-router-dom";
 
 import modules from "@/admin/modules";
@@ -93,12 +93,13 @@ export const ReportingFrameworkShow: FC = () => {
 
 const PolygonOptionalAttributesLink = () => {
   const record = useRecordContext();
+  const basename = useBasename();
   if (record?.slug == null) return null;
 
   return (
     <Button
       component={Link}
-      to={`/${modules.reportingFramework.ResourceName}/${record.slug}/optional-attributes`}
+      to={`${basename}/${modules.reportingFramework.ResourceName}/${record.slug}/optional-attributes`}
       variant="text"
       sx={{ justifyContent: "flex-start", px: 0 }}
     >

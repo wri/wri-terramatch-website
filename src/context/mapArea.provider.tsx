@@ -3,7 +3,6 @@ import React, { createContext, ReactNode, useCallback, useContext, useEffect, us
 
 import { closeAllPopups } from "@/components/elements/Map-mapbox/interactions/popupCoordinator";
 import { removePopups } from "@/components/elements/Map-mapbox/interactions/popups";
-import { MapMedia } from "@/components/elements/Map-mapbox/layers/mediaTypes";
 import { EditPolygonState } from "@/components/elements/Map-mapbox/Map.d";
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
@@ -81,10 +80,10 @@ type MapAreaType = {
   setPolygonRequestInformationConfirmation: (value: string | null) => void;
   editPhotoDetailsMediaUuid: string | null;
   setEditPhotoDetailsMediaUuid: (value: string | null) => void;
-  geotaggedPhotosMapVisible: boolean;
-  setGeotaggedPhotosMapVisible: (value: boolean) => void;
-  mediaFiles: MapMedia[];
-  setMediaFiles: (value: MapMedia[]) => void;
+  geotaggedPhotosToggledOn: boolean;
+  setGeotaggedPhotosToggledOn: (value: boolean) => void;
+  dismissedPhotoSelectionKey: string | null;
+  setDismissedPhotoSelectionKey: (value: string | null) => void;
   resetSiteMapInteractionState: () => void;
 };
 
@@ -137,10 +136,10 @@ const defaultValue: MapAreaType = {
   setPolygonRequestInformationConfirmation: () => {},
   editPhotoDetailsMediaUuid: null,
   setEditPhotoDetailsMediaUuid: () => {},
-  geotaggedPhotosMapVisible: true,
-  setGeotaggedPhotosMapVisible: () => {},
-  mediaFiles: [],
-  setMediaFiles: () => {},
+  geotaggedPhotosToggledOn: false,
+  setGeotaggedPhotosToggledOn: () => {},
+  dismissedPhotoSelectionKey: null,
+  setDismissedPhotoSelectionKey: () => {},
   resetSiteMapInteractionState: () => {}
 };
 
@@ -175,8 +174,8 @@ export const MapAreaProvider: React.FC<{ children: ReactNode }> = ({ children })
     null
   );
   const [editPhotoDetailsMediaUuid, setEditPhotoDetailsMediaUuid] = useState<string | null>(null);
-  const [geotaggedPhotosMapVisible, setGeotaggedPhotosMapVisible] = useState(true);
-  const [mediaFiles, setMediaFiles] = useState<MapMedia[]>([]);
+  const [geotaggedPhotosToggledOn, setGeotaggedPhotosToggledOn] = useState(false);
+  const [dismissedPhotoSelectionKey, setDismissedPhotoSelectionKey] = useState<string | null>(null);
 
   const setEditPolygon = useCallback((value: EditPolygonState) => {
     setEditPolygonInternal(value);
@@ -235,8 +234,8 @@ export const MapAreaProvider: React.FC<{ children: ReactNode }> = ({ children })
     setPolygonMapTileNonce(0);
     setPolygonSubmitConfirmation(null);
     setEditPhotoDetailsMediaUuid(null);
-    setGeotaggedPhotosMapVisible(true);
-    setMediaFiles([]);
+    setGeotaggedPhotosToggledOn(false);
+    setDismissedPhotoSelectionKey(null);
   }, [closeMapPopups]);
 
   const contextValue: MapAreaType = {
@@ -288,10 +287,10 @@ export const MapAreaProvider: React.FC<{ children: ReactNode }> = ({ children })
     setPolygonRequestInformationConfirmation,
     editPhotoDetailsMediaUuid,
     setEditPhotoDetailsMediaUuid,
-    geotaggedPhotosMapVisible,
-    setGeotaggedPhotosMapVisible,
-    mediaFiles,
-    setMediaFiles,
+    geotaggedPhotosToggledOn,
+    setGeotaggedPhotosToggledOn,
+    dismissedPhotoSelectionKey,
+    setDismissedPhotoSelectionKey,
     resetSiteMapInteractionState
   };
 

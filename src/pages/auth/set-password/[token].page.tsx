@@ -1,6 +1,5 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -9,6 +8,8 @@ import { usePasswordStrength } from "@/components/extensive/PasswordStrength/hoo
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import { useGetResetPassword, useResetPassword } from "@/connections/ResetPassword";
+import { isValidLocale, useLocale } from "@/context/locale.provider";
+import { useRouter } from "@/router/useRouter";
 
 import SetPasswordForm from "./components/SetPasswordForm";
 
@@ -40,13 +41,14 @@ const ResetPasswordPage = () => {
     enabled: !!router.query.token
   });
 
+  const { locale: currentLocale, setLocale } = useLocale();
   useEffect(() => {
     const locale = resetPasswordTokenData?.locale;
     // Make sure we're displaying in the user's selected locale
-    if (locale != null && locale !== router.locale) {
-      router.push({ pathname: router.pathname, query: router.query }, router.asPath, { locale });
+    if (locale != null && locale !== currentLocale && isValidLocale(locale)) {
+      setLocale(locale);
     }
-  }, [resetPasswordTokenData, router]);
+  }, [currentLocale, resetPasswordTokenData, setLocale]);
 
   const handleSave = useCallback(
     async (data: ResetPasswordData) => {

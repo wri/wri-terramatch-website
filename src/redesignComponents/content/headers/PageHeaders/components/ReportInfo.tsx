@@ -1,7 +1,6 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import {
@@ -18,6 +17,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { formatMonthYear } from "@/redesignComponents/content/headers/PageHeaders/ProjectHeader/projectHeader.utils";
 import { DownloadIcon, EditIcon } from "@/redesignComponents/foundations/Icons";
 import Avatar from "@/redesignComponents/navigation/Avatar/Avatar";
+import { useRouter } from "@/router/useRouter";
 import { EntityName, SingularEntityName } from "@/types/common";
 
 import DateRange from "./DateRange";

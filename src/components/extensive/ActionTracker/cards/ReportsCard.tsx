@@ -1,10 +1,10 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { useMemo } from "react";
 
 import { ActionDto } from "@/generated/v3/userService/userServiceSchemas";
 import { getEntityCombinedStatus, getEntityDetailPageLink } from "@/helpers/entity";
 import { useDate } from "@/hooks/useDate";
+import Link from "@/router/Link";
 import { sortByDate } from "@/utils/sort";
 
 import { IconNames } from "../../Icon/Icon";

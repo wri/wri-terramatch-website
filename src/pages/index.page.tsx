@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import fondoHaritBharatImage from "public/images/_AJL2963.jpg";
 import pricelessPlanetCoalitionExplainerImage from "public/images/priceless-planet-coalition-explainer.webp";
 import SupportImage from "public/images/support.webp";
@@ -17,6 +16,7 @@ import HeroBanner from "@/components/extensive/Banner/Hero/HeroBanner";
 import { IconNames } from "@/components/extensive/Icon/Icon";
 import LandingPageSectionLayout from "@/components/generic/Layout/LandingPageSectionLayout";
 import { zendeskSupportLink } from "@/constants/links";
+import Link from "@/router/Link";
 
 const LandingPage = () => {
   const t = useT();
