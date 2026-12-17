@@ -16,8 +16,13 @@ type AddTreeSpeciesActionProps = {
 
 const AddTreeSpeciesAction: FC<AddTreeSpeciesActionProps> = ({ isAllProjectsView, periods }) => {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const openModal = useCallback(() => setOpen(true), []);
+  // The periods are kept from when the modal opened: an upload reloads the reports, which briefly clears `periods`,
+  // and the modal must stay mounted through that reload to show the upload result.
+  const [modalPeriods, setModalPeriods] = useState<TreeSpeciesUploadPeriod[]>();
+  const openModal = useCallback(() => setModalPeriods(periods), [periods]);
+  const handleOpenChange = useCallback((open: boolean) => {
+    if (!open) setModalPeriods(undefined);
+  }, []);
 
   let disabledMessage: string | undefined;
   if (isAllProjectsView) {
@@ -39,20 +44,18 @@ const AddTreeSpeciesAction: FC<AddTreeSpeciesActionProps> = ({ isAllProjectsView
     </Button>
   );
 
-  if (disabledMessage != null) {
-    return (
-      <Tooltip content={disabledMessage} position="top">
-        <Flex as="span" className="cursor-not-allowed [&>button]:pointer-events-none">
-          {button}
-        </Flex>
-      </Tooltip>
-    );
-  }
-
   return (
     <>
-      {button}
-      {open && periods != null && <TreeSpeciesUploadModal open={open} onOpenChange={setOpen} periods={periods} />}
+      {disabledMessage == null ? (
+        button
+      ) : (
+        <Tooltip content={disabledMessage} position="top">
+          <Flex as="span" className="cursor-not-allowed [&>button]:pointer-events-none">
+            {button}
+          </Flex>
+        </Tooltip>
+      )}
+      {modalPeriods != null && <TreeSpeciesUploadModal open onOpenChange={handleOpenChange} periods={modalPeriods} />}
     </>
   );
 };
