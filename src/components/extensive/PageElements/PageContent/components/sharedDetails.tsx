@@ -6,6 +6,7 @@ import { FC, Fragment, useMemo } from "react";
 import { PLANTING_STATUS_MAP } from "@/components/elements/Status/constants/statusMap";
 import { countFeedbackInStep, countUnresolvedFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUtils";
 import { useGetFormEntries } from "@/components/extensive/WizardForm/FormSummaryRow/getFormEntries";
+import { EMPTY_ANSWER_TEXT } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import { isStepStarted } from "@/components/extensive/WizardForm/stepProgressUtils";
 import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
 import { FormStepWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
@@ -107,11 +108,10 @@ const SharedDetails: FC<SharedDetailsProps> = ({
   const isValid = step.validation.isValidSync(formValues);
   const started = isStepStarted(fieldsProvider, step.id, formValues);
   const accordionHeaderStatus = !isValid || hasStepFeedback ? "error" : started ? "complete" : undefined;
-  const nullText = t("Answer Not Provided");
   const entries = useGetFormEntries({
     stepId: step.id,
     values: formValues,
-    nullText,
+    nullText: EMPTY_ANSWER_TEXT,
     entity: { entityName, entityUUID },
     type: entityName
   });
@@ -210,7 +210,7 @@ const SharedDetails: FC<SharedDetailsProps> = ({
               </Flex>
             );
 
-            const valueEmpty = isEmpty(entry.value) || entry.value === nullText;
+            const valueEmpty = isEmpty(entry.value) || entry.value === EMPTY_ANSWER_TEXT;
             const content =
               (SPECIAL_ENTRY_TITLES.has(entry.title ?? "") || entry.inputType === "file") && !valueEmpty ? (
                 <SpecialEntryRenderer entry={entry} entityName={entityName} entityUUID={entityUUID} />
