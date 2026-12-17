@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, ReactElement, useCallback, useMemo, useState } from "react";
 
 import EntityGalleryTab from "@/components/extensive/EntityGallery/EntityGalleryTab";
@@ -16,6 +15,7 @@ import ProjectOverviewTab from "@/pages/project/[uuid]/tabs/Overview";
 import ProjectBanner from "@/redesignComponents/content/Banner/ProjectBanner/ProjectBanner";
 import { ProjectIcon } from "@/redesignComponents/foundations/Icons";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { PAGE_CONTEXT_PROJECT_OVERVIEW } from "@/utils/analytics/pageContext";
 

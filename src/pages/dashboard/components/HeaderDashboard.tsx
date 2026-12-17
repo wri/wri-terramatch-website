@@ -1,7 +1,6 @@
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import { Choice } from "@/admin/types/common";
@@ -25,6 +24,7 @@ import { DashboardProjectsLightDto } from "@/generated/v3/dashboardService/dashb
 import { useLandscapeOptions } from "@/hooks/translation/useLandscapeMappings";
 import { useOnMount } from "@/hooks/useOnMount";
 import { EMPTY_I18N } from "@/i18n/util";
+import { useRouter } from "@/router/useRouter";
 import { OptionValue } from "@/types/common";
 import { isNotNull } from "@/utils/array";
 import { convertCodesToNames, convertNamesToCodes } from "@/utils/landscapeUtils";

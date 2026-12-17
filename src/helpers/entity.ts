@@ -59,7 +59,7 @@ export const getEntityCombinedStatus = (entity: any): string => {
 };
 
 export const getCurrentPathEntity = () => {
-  const currentRoute = window.location.href + window.location.hash;
+  const currentRoute = window.location.href;
   if (currentRoute.includes("nursery")) return "nursery";
   if (currentRoute?.includes("site")) return "site";
   if (currentRoute?.includes("project")) return "project";

@@ -1,7 +1,8 @@
 import { format as _format, subMonths, subWeeks } from "date-fns";
 import * as DateLocales from "date-fns/locale";
-import { useRouter } from "next/router";
 import { useCallback } from "react";
+
+import { useLocale } from "@/context/locale.provider";
 
 const Locales = DateLocales as Record<string, any>;
 /**
@@ -9,8 +10,8 @@ const Locales = DateLocales as Record<string, any>;
  * @returns { format, subMonths, subWeeks }
  */
 export const useDate = () => {
-  const { locale } = useRouter();
-  const formattedLocale = locale?.substring(0, 2) ?? "en";
+  const { locale } = useLocale();
+  const formattedLocale = locale.substring(0, 2);
 
   /**
    * Formats the date to selected format type and current locale.

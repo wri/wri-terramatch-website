@@ -1353,25 +1353,27 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                 },
                 { label: t("Download"), onClick: () => void handleDownloadPolygon(), disabled: isActionLocked },
                 isAdmin
-                  ? {
-                      label: t("Review"),
-                      onClick: () => {},
-                      disabled: isActionLocked,
-                      infoTooltip: !isPolygonApprovable ? approveTooltip : undefined,
-                      otherActions: [
-                        {
-                          label: t("Approve"),
-                          value: "approve",
-                          disabled: !isPolygonApprovable,
-                          onClick: onRequestApproveModal ?? (() => {})
-                        },
-                        {
-                          label: t("Request information"),
-                          value: "request-information",
-                          onClick: onRequestInformationModal ?? (() => {})
-                        }
-                      ]
-                    }
+                  ? isPolygonApprovable && onRequestApproveModal != null
+                    ? {
+                        // Approve is the main action; Request information is the alternative in the menu.
+                        label: t("Approve"),
+                        onClick: onRequestApproveModal,
+                        disabled: isActionLocked,
+                        otherActions: [
+                          {
+                            label: t("Request information"),
+                            value: "request-information",
+                            onClick: () => onRequestInformationModal?.()
+                          }
+                        ]
+                      }
+                    : {
+                        // Approve isn't possible, so Request information is the only action; the tooltip says why.
+                        label: t("Request information"),
+                        onClick: () => onRequestInformationModal?.(),
+                        disabled: isActionLocked || onRequestInformationModal == null,
+                        infoTooltip: approveTooltip
+                      }
                   : {
                       label: t("Submit"),
                       disabled: isActionLocked || !isPolygonSubmittable,

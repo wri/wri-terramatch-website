@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import type { ParsedUrlQuery } from "querystring";
 import { useRef, useState } from "react";
 
@@ -17,6 +16,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import { WarningIcon } from "@/redesignComponents/foundations/Icons/Function/WarningIcon";
+import { useRouter } from "@/router/useRouter";
 import { EntityName, SingularEntityName } from "@/types/common";
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { isReportOwnedByOtherOrg, ReportOwner } from "@/utils/reportOwnership";

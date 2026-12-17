@@ -1,6 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useMemo } from "react";
 
 import WizardFormIntro from "@/components/extensive/WizardForm/WizardFormIntro";
@@ -9,6 +7,8 @@ import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useFundingProgramme } from "@/connections/FundingProgramme";
 import { useFormSubmission } from "@/hooks/useFormGet";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import { resolveFormIntroDeadline } from "@/utils/formIntroDeadline";
 
 const FormIntroPage = () => {

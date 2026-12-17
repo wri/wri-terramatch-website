@@ -1,11 +1,11 @@
 import { useMediaQuery } from "@mui/material";
-import { useRouter } from "next/router";
 import { cloneElement, DetailedHTMLProps, FC, HTMLAttributes, PropsWithChildren, ReactElement, useState } from "react";
 
 import { useGadmChoices } from "@/connections/Gadm";
 import { DashboardProvider } from "@/context/dashboard.provider";
 import { useLoading } from "@/context/loaderAdmin.provider";
 import HeaderDashboard from "@/pages/dashboard/components/HeaderDashboard";
+import { useRouter } from "@/router/useRouter";
 
 import Loader from "../Loading/Loader";
 import Sidebar from "../Sidebar/Sidebar";

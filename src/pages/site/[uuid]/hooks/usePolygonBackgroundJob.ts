@@ -1,9 +1,9 @@
 import { useT } from "@transifex/react";
 import { uniqueId } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback } from "react";
 
 import { startPolygonJob } from "@/context/polygonActionLock.store";
+import { getAppRouter } from "@/router/appRouter";
 import Log from "@/utils/log";
 
 import {
@@ -31,11 +31,8 @@ type RunPolygonBackgroundJobParams = {
   run: () => Promise<unknown>;
 };
 
-const getPathname = (url: string) => new URL(url, window.location.origin).pathname;
-
 export const usePolygonBackgroundJob = () => {
   const t = useT();
-  const { events } = useRouter();
 
   return useCallback(
     async ({ job, polygonCount, completeLabel, errorLabel, run }: RunPolygonBackgroundJobParams) => {
@@ -43,14 +40,14 @@ export const usePolygonBackgroundJob = () => {
       const startPathname = window.location.pathname;
       const { label, caption } = getPolygonBackgroundJobToastLabels(t, job, polygonCount);
       const endJob = startPolygonJob({ tableLabel: label });
-      const closeOnPageLeave = (url: string) => {
-        if (getPathname(url) === startPathname) return;
+      const closeOnPageLeave = ({ location }: { location: { pathname: string } }) => {
+        if (location.pathname === startPathname) return;
         closePolygonProgressToast(toastId);
         endJob();
       };
 
       showPolygonBackgroundJobToast(label, toastId, caption);
-      events.on("routeChangeStart", closeOnPageLeave);
+      const unsubscribe = getAppRouter().subscribe(closeOnPageLeave);
       try {
         await run();
         completePolygonProgressToast(toastId, completeLabel);
@@ -60,9 +57,9 @@ export const usePolygonBackgroundJob = () => {
         showPolygonErrorToast(errorLabel);
       } finally {
         endJob();
-        events.off("routeChangeStart", closeOnPageLeave);
+        unsubscribe();
       }
     },
-    [events, t]
+    [t]
   );
 };

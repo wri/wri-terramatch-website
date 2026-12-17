@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC, Fragment, useRef } from "react";
 
 import { convertDateFormat } from "@/admin/apiProvider/utils/entryFormat";
@@ -21,6 +20,7 @@ import { AuditStatusDto, MediaDto } from "@/generated/v3/entityService/entitySer
 import { useGetAuditLogColumnTitles } from "@/hooks/translation/useGetAuditLogColumnTitles";
 import { usePolygonSubmissionStatusLabels } from "@/hooks/translation/usePolygonSubmissionStatusLabels";
 import { useProjectQaStatusFieldLabels, useProjectQaStatusLabels } from "@/hooks/translation/useProjectQaStatusLabels";
+import { useRouter } from "@/router/useRouter";
 
 const formattedTextStatus = (text: string) => {
   return text?.replace(/-/g, " ").replace(/\b\w/g, char => char.toUpperCase());

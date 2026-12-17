@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
@@ -14,6 +13,7 @@ import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import type { HighLevelSelectorItem } from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector.types";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 import {
   ALL_PROJECTS_VIEW_VALUE,
@@ -22,6 +22,7 @@ import {
   findProgressReportLocation,
   getReportsAccordionResetKey,
   getReportsIndexUrl,
+  getTreeSpeciesUploadPeriods,
   isReportsIndexTab,
   readReportsIndexRestore,
   ReportsIndexRestoreState,
@@ -157,6 +158,14 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     progressNeedsAction,
     additionalNeedsAction
   } = useReportsIndexFilters({ progressSections, additionalSections, query, filters });
+
+  const treeSpeciesUploadPeriods = useMemo(
+    () =>
+      isAllProjectsView || isSwitchingProject || progressLoading
+        ? undefined
+        : getTreeSpeciesUploadPeriods(progressSections, project.uuid),
+    [isAllProjectsView, isSwitchingProject, progressLoading, progressSections, project.uuid]
+  );
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
   const indexHref = getReportsIndexUrl(SOURCE, project.uuid, {
@@ -419,6 +428,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         indexHref={indexHref}
         isAllProjectsView={isAllProjectsView}
         showViewSelector={!isSingleProject}
+        treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
       />
       <IndexAccordionStorageContext.Provider value={accordionStorage}>
         <PageContent className="h-auto flex-1 px-2 pt-0 pb-8">

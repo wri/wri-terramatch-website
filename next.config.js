@@ -3,66 +3,10 @@ const { withSentryConfig } = require("@sentry/nextjs/config");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  i18n: {
-    // These are all the locales you want to support in
-    // your application
-    locales: ["en", "en-US", "es", "es-MX", "fr-FR", "pt-BR"],
-    // This is the default locale you want to be used when visiting
-    // a non-locale prefixed path e.g. `/hello`
-    defaultLocale: "en-US",
-    localeDetection: false
-  },
-  // Only files with these extensions under src/pages are routes, so components can live next to the pages
-  // that use them. This also applies to the instrumentation hook (src/instrumentation.page.ts).
-  pageExtensions: ["page.tsx", "page.ts"],
-  async redirects() {
-    return [
-      {
-        source: "/project/:uuid/reporting-task/:reportingTaskUUID",
-        destination: "/reports?source=project&uuid=:uuid",
-        permanent: true
-      },
-      {
-        source: "/project/:uuid",
-        has: [{ type: "query", key: "tab", value: "reporting-tasks" }],
-        destination: "/reports?source=project&uuid=:uuid",
-        permanent: true
-      },
-      {
-        source: "/site/:uuid",
-        has: [{ type: "query", key: "tab", value: "completed-tasks" }],
-        destination: "/reports?source=site&uuid=:uuid",
-        permanent: true
-      },
-      {
-        source: "/nursery/:uuid",
-        has: [{ type: "query", key: "tab", value: "completed-tasks" }],
-        destination: "/reports?source=nursery&uuid=:uuid",
-        permanent: true
-      },
-      {
-        source: "/site/:uuid/polygon-review",
-        has: [{ type: "query", key: "tab", value: "completed-tasks" }],
-        destination: "/reports?source=site&uuid=:uuid",
-        permanent: true
-      },
-      {
-        source: "/sites",
-        destination: "/site",
-        permanent: true
-      },
-      {
-        source: "/nurseries",
-        destination: "/nursery",
-        permanent: true
-      },
-      {
-        source: "/reports/report-index",
-        destination: "/reports",
-        permanent: true
-      }
-    ];
-  },
+  // Routing is handled by react-router. Only these files are Next pages: the app shell, the document and a
+  // catch-all page that serves the app for every path. This also applies to the instrumentation hook
+  // (src/instrumentation.next.ts).
+  pageExtensions: ["next.tsx", "next.ts"],
   images: { domains: process.env.IMAGE_DOMAINS?.split(",") ?? ["s3-eu-west-1.amazonaws.com"] },
   // webpack5: true,
   webpack(config) {

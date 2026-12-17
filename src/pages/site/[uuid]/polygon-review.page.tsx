@@ -1,7 +1,7 @@
-import { useRouter } from "next/router";
 import { FC, useEffect } from "react";
 
 import { useMyUser } from "@/connections/User";
+import { useRouter } from "@/router/useRouter";
 
 import SitePageProviders from "./components/SitePageProviders";
 import { useSitePageLoad } from "./hooks/useSitePageLoad";

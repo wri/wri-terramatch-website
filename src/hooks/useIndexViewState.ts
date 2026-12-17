@@ -1,5 +1,6 @@
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useState } from "react";
+
+import { useRouter } from "@/router/useRouter";
 
 export const INDEX_SEARCH_DEBOUNCE_MS = 300;
 

@@ -7,6 +7,7 @@ import { authProvider } from "@/admin/apiProvider/authProvider";
 import { dataProvider } from "@/admin/apiProvider/dataProviders";
 import AppLayout from "@/admin/components/AppLayout";
 import { theme } from "@/admin/components/theme";
+import { ADMIN_BASENAME } from "@/admin/hooks/useAdminPathname";
 import { sectionTitle } from "@/admin/modules/aboutSections/util";
 import { PolygonOptionalAttributes } from "@/admin/modules/reportingFramework/components/PolygonOptionalAttributes";
 import PolygonReviewIndexLauncher from "@/admin/sitePolygonReview/PolygonReviewIndexLauncher";
@@ -27,6 +28,7 @@ const AdminPanel: FC = () => {
   return (
     <LoadingProvider>
       <Admin
+        basename={ADMIN_BASENAME}
         theme={theme}
         authProvider={authProvider}
         dataProvider={dataProvider}

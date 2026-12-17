@@ -45,6 +45,12 @@ export type CurrentRatioData = BaseYearlyData & {
   [key: string]: string | number | null;
 };
 
+export type ExchangeRateData = BaseYearlyData & {
+  exchangeRate: number | null;
+  exchangeRateUuid: string | null;
+  [key: string]: string | number | null;
+};
+
 export type UseDebouncedChangeProps<T> = {
   value: T;
   delay?: number;
@@ -96,6 +102,41 @@ export type FinancialIndicatorTableData = {
   revenueAnalysisData: RevenueAnalysisData[];
   currentRatioData: CurrentRatioData[];
   documentationData: DocumentationData[];
+  exchangeRateData: ExchangeRateData[];
+};
+
+export const FINANCIAL_QUESTION_GROUPS = [
+  "budget",
+  "current-ratio",
+  "documentation",
+  "exchange-rate",
+  "profit",
+  "revenue"
+] as const;
+
+export type FinancialQuestionGroup = (typeof FINANCIAL_QUESTION_GROUPS)[number];
+
+const isFinancialQuestionGroup = (value: unknown): value is FinancialQuestionGroup =>
+  typeof value === "string" && (FINANCIAL_QUESTION_GROUPS as readonly string[]).includes(value);
+
+/**
+ * A financial overview question owns a single group, stored as its collection. The legacy financial
+ * indicators question stores a JSON array of the groups selected in the form builder, and always
+ * includes documentation (with the exchange rate on each documentation row).
+ */
+export const getFinancialQuestionGroups = (
+  collection: string | null | undefined
+): { groups: FinancialQuestionGroup[]; isLegacy: boolean } => {
+  if (isFinancialQuestionGroup(collection)) return { groups: [collection], isLegacy: false };
+
+  let selected: unknown;
+  try {
+    selected = JSON.parse(collection ?? "[]");
+  } catch {
+    selected = [];
+  }
+  const groups = Array.isArray(selected) ? selected.filter(isFinancialQuestionGroup) : [];
+  return { groups: [...groups, "documentation"], isLegacy: true };
 };
 
 export const PROFIT_ANALYSIS_COLUMNS = ["year", "revenue", "expenses", "profit"];
@@ -103,6 +144,7 @@ export const NON_PROFILE_ANALYSIS_COLUMNS = ["year", "budget"];
 export const REVENUE_ANALYSIS_COLUMNS = ["year", "revenue"];
 export const CURRENT_RATIO_COLUMNS = ["year", "currentAssets", "currentLiabilities", "currentRatio"];
 export const DOCUMENTATION_COLUMNS = ["year", "description", "exchangeRate", "documentation"];
+export const EXCHANGE_RATE_COLUMNS = ["year", "exchangeRate"];
 
 export function useDebouncedChange<T>({ value, delay = 700, onDebouncedChange }: UseDebouncedChangeProps<T>) {
   const debouncedFn = useMemo(() => debounce(onDebouncedChange, delay), [onDebouncedChange, delay]);
@@ -143,17 +185,20 @@ export function formatFinancialData(
   const nonProfitCollections = ["budget"];
   const ratioCollections = ["current-assets", "current-liabilities", "current-ratio"];
   const documentationCollections = ["description-documents"];
+  const exchangeRateCollections = ["exchange-rate"];
 
   const groupedData: {
     forProfitAnalysisData: Record<number, Record<string, FinancialIndicator>>;
     nonProfitAnalysisData: Record<number, Record<string, FinancialIndicator>>;
     currentRatioData: Record<number, Record<string, FinancialIndicator>>;
     documentationData: Record<number, FinancialIndicator>;
+    exchangeRateData: Record<number, FinancialIndicator>;
   } = {
     forProfitAnalysisData: {},
     nonProfitAnalysisData: {},
     currentRatioData: {},
-    documentationData: {}
+    documentationData: {},
+    exchangeRateData: {}
   };
 
   if (Array.isArray(rawData)) {
@@ -172,6 +217,8 @@ export function formatFinancialData(
         groupedData.currentRatioData[year][collection] = item;
       } else if (documentationCollections.includes(collection)) {
         groupedData.documentationData[year] = { ...item };
+      } else if (exchangeRateCollections.includes(collection)) {
+        groupedData.exchangeRateData[year] = item;
       }
     });
   }
@@ -256,6 +303,16 @@ export function formatFinancialData(
           documentation: row.documentation ?? [],
           description: row.description ?? "",
           exchangeRate: row.exchangeRate ?? null
+        };
+      }) ?? [],
+    exchangeRateData:
+      years?.map(year => {
+        const row = groupedData.exchangeRateData[year];
+        return {
+          uuid: row?.uuid ?? uuidv4(),
+          year,
+          exchangeRate: row?.amount ?? null,
+          exchangeRateUuid: row?.uuid ?? null
         };
       }) ?? []
   };

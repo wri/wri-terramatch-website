@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
@@ -9,6 +8,7 @@ import { ProjectMetaDto } from "@/generated/v3/entityService/entityServiceSchema
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ProjectCardDetails from "@/redesignComponents/containers/Cards/ProjectCard/ProjectCardDetails";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 // The largest page the API allows; users are on far fewer projects than this.
 const PAGE_SIZE = 100;

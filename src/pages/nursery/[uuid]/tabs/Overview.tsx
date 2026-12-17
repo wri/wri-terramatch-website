@@ -1,6 +1,5 @@
 import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 
 import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import AboutPageItem from "@/components/extensive/PageElements/AboutPageItem/AboutPageItem";
@@ -13,6 +12,7 @@ import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import MetricCard from "@/redesignComponents/dataDisplay/Metrics/MetricCard";
 import { SeedlingsIcon } from "@/redesignComponents/foundations/Icons";
 import ChevronRightIcon from "@/redesignComponents/foundations/Icons/Function/ChevronRightIcon";
+import { useRouter } from "@/router/useRouter";
 
 interface NurseryOverviewTabProps {
   nursery: NurseryFullDto;

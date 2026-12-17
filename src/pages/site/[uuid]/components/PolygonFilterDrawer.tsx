@@ -38,8 +38,6 @@ import {
   withOptionCounts
 } from "./polygonFilter.constants";
 
-type CheckboxChange = { checked?: boolean | "indeterminate" };
-
 const SUBMISSION_CYCLE_SELECT_OPTIONS = SUBMISSION_CYCLE_OPTIONS.map(value => ({
   value,
   label: SUBMISSION_CYCLE_LABELS[value]

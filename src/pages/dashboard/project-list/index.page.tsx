@@ -2,7 +2,6 @@ import { useMediaQuery } from "@mui/material";
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { useEffect } from "react";
 
 import CountryFlag from "@/components/dashboard/CountryFlag";
@@ -14,6 +13,7 @@ import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { useGadmChoices } from "@/connections/Gadm";
 import { DASHBOARD_PROJECT_LIST_PATH, DASHBOARD_RETURN_PATH_STORAGE_KEY } from "@/constants/dashboardConsts";
 import { useDashboardContext } from "@/context/dashboard.provider";
+import { useRouter } from "@/router/useRouter";
 import { getFrameworkName } from "@/utils/dashboardUtils";
 
 import { useDashboardData } from "../hooks/useDashboardData";

@@ -1,8 +1,7 @@
-import router from "next/router";
-
 import { setPendingPolygonFocusUuid } from "@/context/polygonTableInteraction.store";
 import type { SitePolygonMapEntryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { SITE_POLYGON_TAB_HEADER_ID } from "@/pages/site/[uuid]/constants/sitePolygonMapSizing";
+import { router } from "@/router/useRouter";
 
 const SITE_DETAIL_PATH = "/site/[uuid]";
 

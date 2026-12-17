@@ -1,7 +1,7 @@
-import { useRouter } from "next/router";
 import { useCallback, useMemo } from "react";
 
 import { useLightSite } from "@/connections/Entity";
+import { useRouter } from "@/router/useRouter";
 
 import {
   EMPTY_POLYGON_FILTERS,
