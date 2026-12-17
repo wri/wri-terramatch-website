@@ -103,7 +103,7 @@ const ReportsFilterDrawer: FC<ReportsFilterDrawerProps> = ({
   const activeFilterTags = useMemo(() => {
     const tags: { id: string; label: string }[] = [];
 
-    if (hasReportTypeFilter(source, entityProfile)) {
+    if (hasReportTypeFilter(source, entityProfile, activeTab)) {
       draftFilters.reportTypes.forEach(type => {
         tags.push({ id: `type-${type}`, label: reportTypeLabels[type] });
       });
@@ -121,7 +121,7 @@ const ReportsFilterDrawer: FC<ReportsFilterDrawerProps> = ({
     }
 
     return tags;
-  }, [draftFilters, entityProfile, format, reportTypeLabels, source, statusOptions, updateStatusOptions]);
+  }, [activeTab, draftFilters, entityProfile, format, reportTypeLabels, source, statusOptions, updateStatusOptions]);
 
   const dueDateValue = useMemo<DateValue[]>(() => {
     const from = isoStringToDateValue(draftFilters.dueDateFrom);
@@ -227,7 +227,7 @@ const ReportsFilterDrawer: FC<ReportsFilterDrawerProps> = ({
       onApply={() => onApplyFilters(draftFilters)}
       drawerMaxW="22rem"
     >
-      {hasReportTypeFilter(source, entityProfile) && (
+      {hasReportTypeFilter(source, entityProfile, activeTab) && (
         <FilterCard label={t("Report Type")}>
           {reportTypeOptions.map(option => (
             <Checkbox

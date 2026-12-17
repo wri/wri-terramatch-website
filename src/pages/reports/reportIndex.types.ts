@@ -75,7 +75,6 @@ export type AdditionalFinancialReport = AdditionalReportBase & {
   type: "financial-report";
   dueAt: string | null;
   currency: string | null;
-  financialYearStart: number | null;
   organisationName: string | null;
 };
 

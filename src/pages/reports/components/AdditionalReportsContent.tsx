@@ -27,6 +27,7 @@ type AdditionalReportsContentProps = {
   hasActiveSearch?: boolean;
   openResetKey?: string;
   openFirstSection?: boolean;
+  showGroupHeaders?: boolean;
   indexHref?: string;
   restoreGroupId?: string;
   restoreReportId?: string;
@@ -88,6 +89,7 @@ const AdditionalReportsEntitySection: FC<{
   sectionName?: string;
   defaultOpen: boolean;
   openResetKey?: string;
+  showGroupHeaders: boolean;
   indexHref?: string;
   restoreGroupId?: string;
   restoreReportId?: string;
@@ -97,6 +99,7 @@ const AdditionalReportsEntitySection: FC<{
   sectionName,
   defaultOpen,
   openResetKey,
+  showGroupHeaders,
   indexHref,
   restoreGroupId,
   restoreReportId,
@@ -143,21 +146,36 @@ const AdditionalReportsEntitySection: FC<{
             />
           }
         >
-          <div className="space-y-1 bg-theme-neutral-200 pt-0.5">
-            {section.groups.map((group, index) => (
-              <AdditionalReportGroupSection
-                key={group.id}
-                group={group}
-                defaultOpen={index === 0}
-                openResetKey={openResetKey}
-                storageKey={`${sectionKey}:${group.id}`}
-                restoreOpen={restoreGroupId == null ? undefined : group.id === restoreGroupId}
-                indexHref={indexHref}
-                restoreReportId={group.id === restoreGroupId ? restoreReportId : undefined}
-                onRowRestored={onRowRestored}
-              />
-            ))}
-          </div>
+          {showGroupHeaders ? (
+            <div className="space-y-1 bg-theme-neutral-200 pt-0.5">
+              {section.groups.map((group, index) => (
+                <AdditionalReportGroupSection
+                  key={group.id}
+                  group={group}
+                  defaultOpen={index === 0}
+                  openResetKey={openResetKey}
+                  storageKey={`${sectionKey}:${group.id}`}
+                  restoreOpen={restoreGroupId == null ? undefined : group.id === restoreGroupId}
+                  indexHref={indexHref}
+                  restoreReportId={group.id === restoreGroupId ? restoreReportId : undefined}
+                  onRowRestored={onRowRestored}
+                />
+              ))}
+            </div>
+          ) : open ? (
+            <div className="space-y-4 bg-theme-neutral-100 px-4 pt-4 pb-5">
+              {section.groups.map(group => (
+                <AdditionalReportsTable
+                  key={group.id}
+                  reports={group.reports}
+                  type={group.type}
+                  indexHref={indexHref}
+                  restoreRowId={group.id === restoreGroupId ? restoreReportId : undefined}
+                  onRowRestored={onRowRestored}
+                />
+              ))}
+            </div>
+          ) : null}
         </Accordion>
       ) : null}
       {childSections.map((child, index) => (
@@ -167,6 +185,7 @@ const AdditionalReportsEntitySection: FC<{
           sectionName={sectionName}
           defaultOpen={defaultOpen && section.groups.length === 0 && index === 0}
           openResetKey={openResetKey}
+          showGroupHeaders={showGroupHeaders}
           indexHref={indexHref}
           restoreGroupId={restoreGroupId}
           restoreReportId={restoreReportId}
@@ -185,6 +204,7 @@ const AdditionalReportsContent: FC<AdditionalReportsContentProps> = ({
   hasActiveSearch = false,
   openResetKey,
   openFirstSection = true,
+  showGroupHeaders = true,
   indexHref,
   restoreGroupId,
   restoreReportId,
@@ -221,6 +241,7 @@ const AdditionalReportsContent: FC<AdditionalReportsContentProps> = ({
               sectionName={sectionName}
               defaultOpen={openFirstSection && index === 0}
               openResetKey={openResetKey}
+              showGroupHeaders={showGroupHeaders}
               indexHref={indexHref}
               restoreGroupId={restoreGroupId}
               restoreReportId={restoreReportId}

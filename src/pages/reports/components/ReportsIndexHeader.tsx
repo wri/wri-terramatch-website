@@ -32,6 +32,7 @@ import type { TreeSpeciesUploadPeriod } from "../reportIndex.types";
 import {
   ALL_PROJECTS_VIEW_VALUE,
   getReportsIndexUrl,
+  isReportsIndexTab,
   isReportsNeedsActionSelection,
   REPORTS_INDEX_TABS,
   withReportsIndexReturn
@@ -76,6 +77,7 @@ type ReportsIndexHeaderProps = {
   showSearchInput?: boolean;
   isAllProjectsView?: boolean;
   showViewSelector?: boolean;
+  showFinancialTab?: boolean;
   treeSpeciesUploadPeriods?: TreeSpeciesUploadPeriod[];
 };
 
@@ -156,6 +158,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   showSearchInput = false,
   isAllProjectsView = false,
   showViewSelector = true,
+  showFinancialTab = false,
   treeSpeciesUploadPeriods
 }) => {
   const t = useT();
@@ -306,7 +309,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
 
-    if (hasReportTypeFilter(source, entityProfile) && selectedFilters.reportTypes.length > 0) {
+    if (hasReportTypeFilter(source, entityProfile, activeTab) && selectedFilters.reportTypes.length > 0) {
       labels.push({
         label: selectedFilters.reportTypes.map(type => getReportTypeLabels(t)[type]),
         category: t("Report Type"),
@@ -395,7 +398,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
 
     void router.replace(
       getReportsIndexUrl("project", projectUuid, {
-        tab: activeTab === "additional-reports" ? "additional-reports" : undefined,
+        tab: isReportsIndexTab(activeTab) ? activeTab : undefined,
         view: viewValue === ALL_PROJECTS_VIEW_VALUE ? ALL_PROJECTS_VIEW_VALUE : undefined
       })
     );
@@ -433,7 +436,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
                 defaultValue={activeTab}
                 tabs={[
                   { value: "progress-reports", label: t("Progress Reports") },
-                  { value: "additional-reports", label: t("Additional Reports") }
+                  { value: "additional-reports", label: t("Additional Reports") },
+                  ...(showFinancialTab ? [{ value: "financial-reports", label: t("Financial Reports") }] : [])
                 ]}
                 onTabClick={onTabChange}
               />
@@ -490,7 +494,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           onClearFilters={clearFilters}
           actions={
             // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
-            source === "project" ? (
+            source === "project" && activeTab !== "financial-reports" ? (
               <Flex gap={2} alignItems="center">
                 {activeTab === "progress-reports" && (
                   <AddTreeSpeciesAction isAllProjectsView={isAllProjectsView} periods={treeSpeciesUploadPeriods} />

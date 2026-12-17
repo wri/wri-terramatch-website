@@ -58,7 +58,6 @@ const toFinancialReport = (report: FinancialReportLightDto): AdditionalFinancial
   dueAt: report.dueAt,
   updatedAt: report.updatedAt,
   currency: report.currency ?? null,
-  financialYearStart: report.finStartMonth ?? null,
   completion: null,
   organisationName: report.organisationName ?? null,
   organisationUuid: report.organisationUuid ?? null,
@@ -124,7 +123,6 @@ type OrganisationSectionDraft = {
   id: string;
   name: string | null;
   organisationUuid: string | null;
-  financialReports: AdditionalFinancialReport[];
   projects: Map<string, ProjectSectionDraft>;
 };
 
@@ -165,79 +163,67 @@ const toProjectSection = (draft: ProjectSectionDraft): AdditionalReportsEntitySe
   };
 };
 
-/**
- * Only the organisation's financial reports, for members who are not on any project (so there is
- * no project to anchor the full reports index on).
- */
-export const useOrganisationFinancialReportsData = (
-  organisationUuid: string,
-  organisationName: string | null
+const byYearDescending = (a: AdditionalFinancialReport, b: AdditionalFinancialReport) =>
+  Number(b.year ?? 0) - Number(a.year ?? 0);
+
+export const useFinancialReportsData = (
+  organisationUuid: string | null,
+  organisationName: string | null = null
 ): AdditionalReportsDataState => {
   const [loaded, financialReports, failure] = useAllPages(indexFinancialReportConnection, {
     ...INDEX_PROPS,
-    filter: { organisationUuid }
+    filter: organisationUuid == null ? {} : { organisationUuid }
   });
 
   const sections = useMemo((): AdditionalReportsEntitySection[] => {
-    if (!loaded || failure != null || financialReports.length === 0) return [];
+    if (!loaded || failure != null) return [];
 
-    return [
-      {
-        id: organisationUuid,
-        type: "organisation",
-        name: organisationName,
+    const reportsByOrganisation = new Map<string, { name: string | null; reports: AdditionalFinancialReport[] }>();
+    financialReports.forEach(report => {
+      const id = report.organisationUuid ?? organisationUuid ?? UNKNOWN_ORGANISATION;
+      const organisation = reportsByOrganisation.get(id) ?? {
+        name: report.organisationName ?? (id === organisationUuid ? organisationName : null),
+        reports: []
+      };
+      organisation.reports.push(toFinancialReport(report));
+      reportsByOrganisation.set(id, organisation);
+    });
+
+    return Array.from(reportsByOrganisation.entries())
+      .map(([id, { name, reports }]) => ({
+        id,
+        type: "organisation" as const,
+        name,
         caption: "Organisation",
-        organisationUuid,
+        organisationUuid: id === UNKNOWN_ORGANISATION ? null : id,
         groups: [
-          {
-            id: `${organisationUuid}-financial-reports`,
-            type: "financial-report",
-            reports: financialReports.map(toFinancialReport)
-          }
-        ],
-        children: []
-      }
-    ];
+          { id: `${id}-financial-reports`, type: "financial-report" as const, reports: reports.sort(byYearDescending) }
+        ]
+      }))
+      .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
   }, [failure, financialReports, loaded, organisationName, organisationUuid]);
 
   return { loading: !loaded, sections, error: failure != null };
 };
 
-/**
- * Additional Reports are organisation-first: financial reports hang off the org, SRP and
- * disturbance reports hang off each project inside that org.
- *
- * With the "project" scope (a project profile), only that project's SRP and disturbance reports are
- * loaded; financial reports belong to the organisation and are skipped.
- */
 export const useAdditionalReportsData = (
   project: ProjectLightDto,
   enabled: boolean,
-  organisationUuid: string | null,
-  scope: "organisation" | "project" = "organisation",
+  scope: "all" | "project" = "all",
   projectUuidsInOrder: string[] = []
 ): AdditionalReportsDataState => {
-  const loadFinancialReports = enabled && scope === "organisation";
-  const loadProjectReports = enabled && (scope === "project" || organisationUuid == null);
-  const indexFilter =
-    scope === "project" ? { projectUuid: project.uuid } : organisationUuid == null ? {} : { organisationUuid };
-
-  const [financialLoaded, financialData, financialFailure] = useAllPages(indexFinancialReportConnection, {
-    ...INDEX_PROPS,
-    filter: indexFilter,
-    enabled: loadFinancialReports
-  });
+  const indexFilter = scope === "project" ? { projectUuid: project.uuid } : {};
 
   const [srpLoaded, srpData, srpFailure] = useAllPages(indexSRPReportConnection, {
     ...INDEX_PROPS,
     filter: indexFilter,
-    enabled: loadProjectReports
+    enabled
   });
 
   const [disturbanceLoaded, disturbanceData, disturbanceFailure] = useAllPages(indexDisturbanceReportConnection, {
     ...INDEX_PROPS,
     filter: indexFilter,
-    enabled: loadProjectReports
+    enabled
   });
 
   const projectPosition = useMemo(
@@ -245,10 +231,7 @@ export const useAdditionalReportsData = (
     [projectUuidsInOrder]
   );
 
-  const financialReady = !loadFinancialReports || financialLoaded;
-  const loading = enabled && !(financialReady && srpLoaded && disturbanceLoaded);
-  // Financial reports are optional on this tab: a failed unfiltered "All" fetch must not hide SRP
-  // and disturbance reports that already loaded.
+  const loading = enabled && !(srpLoaded && disturbanceLoaded);
   const error = enabled && (srpFailure != null || disturbanceFailure != null);
 
   const sections = useMemo((): AdditionalReportsEntitySection[] => {
@@ -264,7 +247,6 @@ export const useAdditionalReportsData = (
           id: organisationId,
           name,
           organisationUuid: uuid,
-          financialReports: [],
           projects: new Map()
         };
         draftsByOrganisation.set(organisationId, draft);
@@ -295,11 +277,6 @@ export const useAdditionalReportsData = (
       return draft;
     };
 
-    (!loadFinancialReports || financialFailure != null ? [] : financialData).forEach(report => {
-      organisationDraft(report.organisationUuid, report.organisationName).financialReports.push(
-        toFinancialReport(report)
-      );
-    });
     srpData.forEach(report => projectDraft(report).srpReports.push(toSrpReport(report)));
     disturbanceData.forEach(report => projectDraft(report).disturbanceReports.push(toDisturbanceReport(report)));
 
@@ -313,37 +290,23 @@ export const useAdditionalReportsData = (
               (projectPosition.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
                 (projectPosition.get(b.id) ?? Number.MAX_SAFE_INTEGER) || (a.name ?? "").localeCompare(b.name ?? "")
           );
-        const groups: AdditionalReportGroup[] =
-          draft.financialReports.length === 0
-            ? []
-            : [
-                {
-                  id: `${draft.id}-financial-reports`,
-                  type: "financial-report",
-                  reports: draft.financialReports
-                }
-              ];
-
         return {
           id: draft.id,
           type: "organisation" as const,
           name: draft.name,
           caption: "Organisation",
           organisationUuid: draft.organisationUuid,
-          groups,
+          groups: [],
           children
         };
       })
-      .filter(section => section.groups.length > 0 || (section.children?.length ?? 0) > 0)
+      .filter(section => section.children.length > 0)
       .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
   }, [
     disturbanceData,
     projectPosition,
     enabled,
     error,
-    financialData,
-    financialFailure,
-    loadFinancialReports,
     loading,
     project.name,
     project.organisationName,

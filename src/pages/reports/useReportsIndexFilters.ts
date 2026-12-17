@@ -179,9 +179,19 @@ export const filterAdditionalSections = (
     })
     .filter(section => section.groups.length > 0 || (section.children?.length ?? 0) > 0);
 
+const countAdditionalSectionReports = (section: AdditionalReportsEntitySection): number =>
+  section.groups.reduce((groupTotal, group) => groupTotal + group.reports.length, 0) +
+  (section.children ?? []).reduce((childTotal, child) => childTotal + countAdditionalSectionReports(child), 0);
+
+const countAdditionalReports = (sections: AdditionalReportsEntitySection[]) =>
+  sections.reduce((sectionTotal, section) => sectionTotal + countAdditionalSectionReports(section), 0);
+
+const EMPTY_SECTIONS: AdditionalReportsEntitySection[] = [];
+
 type UseReportsIndexFiltersArgs = {
   progressSections: ReportsIndexProjectSection[];
   additionalSections: AdditionalReportsEntitySection[];
+  financialSections?: AdditionalReportsEntitySection[];
   query: string;
   filters: ReportsFilterValues;
   reportTypesSpanSections?: boolean;
@@ -190,6 +200,7 @@ type UseReportsIndexFiltersArgs = {
 export const useReportsIndexFilters = ({
   progressSections,
   additionalSections,
+  financialSections = EMPTY_SECTIONS,
   query,
   filters,
   reportTypesSpanSections = false
@@ -219,13 +230,20 @@ export const useReportsIndexFilters = ({
     [filteredProgressSections]
   );
 
-  const additionalReportCount = useMemo(() => {
-    const countSection = (section: AdditionalReportsEntitySection): number =>
-      section.groups.reduce((groupTotal, group) => groupTotal + group.reports.length, 0) +
-      (section.children ?? []).reduce((childTotal, child) => childTotal + countSection(child), 0);
+  const filteredFinancialSections = useMemo(
+    () => filterAdditionalSections(financialSections, criteria),
+    [financialSections, criteria]
+  );
 
-    return filteredAdditionalSections.reduce((sectionTotal, section) => sectionTotal + countSection(section), 0);
-  }, [filteredAdditionalSections]);
+  const additionalReportCount = useMemo(
+    () => countAdditionalReports(filteredAdditionalSections),
+    [filteredAdditionalSections]
+  );
+
+  const financialReportCount = useMemo(
+    () => countAdditionalReports(filteredFinancialSections),
+    [filteredFinancialSections]
+  );
 
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses and
   // update statuses it sets.
@@ -249,12 +267,23 @@ export const useReportsIndexFilters = ({
     [additionalSections, needsActionCriteria]
   );
 
+  const financialNeedsAction = useMemo(
+    () =>
+      getNeedsActionSummary(
+        filterAdditionalSections(financialSections, needsActionCriteria).flatMap(collectAdditionalReports)
+      ),
+    [financialSections, needsActionCriteria]
+  );
+
   return {
     filteredProgressSections,
     filteredAdditionalSections,
+    filteredFinancialSections,
     progressReportCount,
     additionalReportCount,
+    financialReportCount,
     progressNeedsAction,
-    additionalNeedsAction
+    additionalNeedsAction,
+    financialNeedsAction
   };
 };

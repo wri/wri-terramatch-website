@@ -27,7 +27,7 @@ export const REPORTS_INDEX_SOURCES = ["project", "site", "nursery", "organisatio
 
 export type ReportsIndexSource = (typeof REPORTS_INDEX_SOURCES)[number];
 
-export const REPORTS_INDEX_TABS = ["progress-reports", "additional-reports"] as const;
+export const REPORTS_INDEX_TABS = ["progress-reports", "additional-reports", "financial-reports"] as const;
 
 export type ReportsIndexTab = (typeof REPORTS_INDEX_TABS)[number];
 

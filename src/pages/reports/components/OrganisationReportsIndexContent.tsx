@@ -7,7 +7,7 @@ import { ReportsIcon } from "@/redesignComponents/foundations/Icons";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import { useRouter } from "@/router/useRouter";
 
-import { useOrganisationFinancialReportsData } from "../useAdditionalReportsData";
+import { useFinancialReportsData } from "../useAdditionalReportsData";
 import AdditionalReportsContent from "./AdditionalReportsContent";
 
 type OrganisationReportsIndexContentProps = {
@@ -25,7 +25,7 @@ const OrganisationReportsIndexContent: FC<OrganisationReportsIndexContentProps> 
 }) => {
   const t = useT();
   const router = useRouter();
-  const { sections, loading, error } = useOrganisationFinancialReportsData(organisationUuid, organisationName);
+  const { sections, loading, error } = useFinancialReportsData(organisationUuid, organisationName);
 
   return (
     <>
@@ -38,7 +38,13 @@ const OrganisationReportsIndexContent: FC<OrganisationReportsIndexContentProps> 
       />
       <PageHeader className="!bg-theme-neutral-100 !px-6" title={t("Reports")} />
       <PageContent className="h-auto flex-1 px-2 pt-0 pb-8">
-        <AdditionalReportsContent sections={sections} loading={loading} error={error} indexHref={router.asPath} />
+        <AdditionalReportsContent
+          sections={sections}
+          loading={loading}
+          error={error}
+          indexHref={router.asPath}
+          showGroupHeaders={false}
+        />
       </PageContent>
     </>
   );
