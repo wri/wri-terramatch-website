@@ -29,7 +29,7 @@ type ProjectContextPickerContentProps = {
   filterOptions: ProjectFilterOptionsDto | undefined;
   filters: ProjectContextFilters;
   selectedProject: ProjectMapEntryDto | null;
-  onFiltersChange: (filters: ProjectContextFilters) => void;
+  onFacetChange: (facet: ProjectContextFacet, values: string[]) => void;
   onSelectProject: (uuid: string, method: ProjectSelectionMethod) => void;
   onClear: () => void;
 };
@@ -81,7 +81,7 @@ const ProjectContextPickerContent: FC<
   filtersSummary,
   selectedProject,
   getLabel,
-  onFiltersChange,
+  onFacetChange,
   onSelectProject,
   onClear
 }) => {
@@ -124,11 +124,6 @@ const ProjectContextPickerContent: FC<
     });
   }, [filterOptions, filters, t]);
 
-  const setFacetValues = useCallback(
-    (facet: ProjectContextFacet, values: string[]) => onFiltersChange({ ...filters, [facet]: values }),
-    [filters, onFiltersChange]
-  );
-
   return (
     <>
       <Flex alignItems="stretch" flex={1} minHeight={0}>
@@ -141,7 +136,7 @@ const ProjectContextPickerContent: FC<
               selected={filters[facet]}
               search={search}
               getLabel={value => getLabel(facet, value)}
-              onChange={values => setFacetValues(facet, values)}
+              onChange={values => onFacetChange(facet, values)}
             />
           ))}
         </Flex>
