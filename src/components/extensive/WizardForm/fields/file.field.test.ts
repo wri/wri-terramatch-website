@@ -4,9 +4,9 @@ import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { FileField } from "./file.field";
 
 // These modules aren't needed to compute default values, and importing them pulls in the API store.
-jest.mock("@/components/elements/Inputs/FileInput/RHFFileInput", () => ({}));
-jest.mock("@/components/extensive/WizardForm/utils", () => ({}));
-jest.mock("react-admin", () => ({}));
+vi.mock("@/components/elements/Inputs/FileInput/RHFFileInput", () => ({}));
+vi.mock("@/components/extensive/WizardForm/utils", () => ({}));
+vi.mock("react-admin", () => ({}));
 
 const PHOTOS: FieldDefinition = {
   name: "photos",

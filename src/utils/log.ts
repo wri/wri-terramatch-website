@@ -1,6 +1,6 @@
-import { captureException, captureMessage, SeverityLevel, withScope } from "@sentry/nextjs";
+import { captureException, captureMessage, SeverityLevel, withScope } from "@sentry/react";
 
-const IS_PROD = process.env.NODE_ENV === "production";
+const IS_PROD = import.meta.env.PROD;
 
 const sentryLog = (level: SeverityLevel, message: any, optionalParams: any[]) => {
   const error = optionalParams.find(param => param instanceof Error);

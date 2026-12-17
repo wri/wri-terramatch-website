@@ -1,5 +1,5 @@
-import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import { Map as MapboxMap } from "mapbox-gl";
+import type MapboxDraw from "@mapbox/mapbox-gl-draw";
+import type { Map as MapboxMap } from "mapbox-gl";
 
 import { dispatchPolygonDrawCanUndoChanged, isPolygonDrawUndoShortcut } from "../interactions/draftDrawEvents";
 import { applyMapDrawingCursor } from "../interactions/mapDrawingCursor";
@@ -18,8 +18,11 @@ type DrawModeRuntimeContext = MapboxDraw.DrawCustomModeThis & {
   };
 };
 
-const baseDrawPolygonMode = MapboxDraw.modes.draw_polygon as MapboxDraw.DrawCustomMode<DrawPolygonModeState>;
+type DrawPolygonMode = MapboxDraw.DrawCustomMode<DrawPolygonModeState>;
 
+// Set by createDrawPolygonWithUndoMode. The helpers below only run while a polygon draw is active, which is after
+// the mode has been created, so this module never needs to import mapbox-gl-draw itself.
+let baseDrawPolygonMode: DrawPolygonMode | null = null;
 let activeDrawModeState: DrawPolygonModeState | null = null;
 let activeDrawModeContext: DrawModeRuntimeContext | null = null;
 
@@ -46,7 +49,7 @@ export const completeActivePolygonDraw = (): boolean => {
   if (!canCompletePolygon(activeDrawModeState)) return false;
 
   // @ts-expect-error - activeDrawModeContext is not a valid type for onKeyUp
-  baseDrawPolygonMode.onKeyUp?.call(activeDrawModeContext, activeDrawModeState, {
+  baseDrawPolygonMode?.onKeyUp?.call(activeDrawModeContext, activeDrawModeState, {
     key: "Enter"
   } as KeyboardEvent);
   syncPolygonDrawCanUndo();
@@ -91,68 +94,75 @@ export const undoLastPolygonPoint = (state: DrawPolygonModeState): boolean => {
   return true;
 };
 
-export const drawPolygonWithUndoMode: MapboxDraw.DrawCustomMode<DrawPolygonModeState> = {
-  ...baseDrawPolygonMode,
-  onSetup(options) {
-    const state = baseDrawPolygonMode.onSetup!.call(this, options);
-    activeDrawModeState = state;
-    activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
-    applyMapDrawingCursor(this.map as unknown as MapboxMap);
-    syncPolygonDrawCanUndo();
-    return state;
-  },
-  onStop(state) {
-    const result = baseDrawPolygonMode.onStop?.call(this, state);
-    activeDrawModeState = null;
-    activeDrawModeContext = null;
-    dispatchPolygonDrawCanUndoChanged(false);
-    return result;
-  },
-  onClick(state, event) {
-    activeDrawModeState = state;
-    activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
-    const isVertexClick = event.featureTarget?.properties?.meta === "vertex";
-    if (isVertexClick && !canCompletePolygon(state)) {
+/**
+ * Builds the polygon draw mode with undo support from mapbox-gl-draw's own polygon mode
+ * (`MapboxDraw.modes.draw_polygon`). The caller passes it in so that mapbox-gl-draw is only loaded with the map.
+ */
+export const createDrawPolygonWithUndoMode = (baseMode: DrawPolygonMode): DrawPolygonMode => {
+  baseDrawPolygonMode = baseMode;
+  return {
+    ...baseMode,
+    onSetup(options) {
+      const state = baseMode.onSetup!.call(this, options);
+      activeDrawModeState = state;
+      activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
+      applyMapDrawingCursor(this.map as unknown as MapboxMap);
       syncPolygonDrawCanUndo();
-      return;
-    }
-    const result = baseDrawPolygonMode.onClick?.call(this, state, event);
-    syncPolygonDrawCanUndo();
-    return result;
-  },
-  onTap(state, event) {
-    activeDrawModeState = state;
-    activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
-    const isVertexTap = event.featureTarget?.properties?.meta === "vertex";
-    if (isVertexTap && !canCompletePolygon(state)) {
+      return state;
+    },
+    onStop(state) {
+      const result = baseMode.onStop?.call(this, state);
+      activeDrawModeState = null;
+      activeDrawModeContext = null;
+      dispatchPolygonDrawCanUndoChanged(false);
+      return result;
+    },
+    onClick(state, event) {
+      activeDrawModeState = state;
+      activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
+      const isVertexClick = event.featureTarget?.properties?.meta === "vertex";
+      if (isVertexClick && !canCompletePolygon(state)) {
+        syncPolygonDrawCanUndo();
+        return;
+      }
+      const result = baseMode.onClick?.call(this, state, event);
       syncPolygonDrawCanUndo();
-      return;
-    }
-    const result = baseDrawPolygonMode.onTap?.call(this, state, event);
-    syncPolygonDrawCanUndo();
-    return result;
-  },
-  onKeyUp(state, event) {
-    activeDrawModeState = state;
-    activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
-    if (event.key === "Enter" && !canCompletePolygon(state)) {
+      return result;
+    },
+    onTap(state, event) {
+      activeDrawModeState = state;
+      activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
+      const isVertexTap = event.featureTarget?.properties?.meta === "vertex";
+      if (isVertexTap && !canCompletePolygon(state)) {
+        syncPolygonDrawCanUndo();
+        return;
+      }
+      const result = baseMode.onTap?.call(this, state, event);
       syncPolygonDrawCanUndo();
-      return;
-    }
-    const result = baseDrawPolygonMode.onKeyUp?.call(this, state, event);
-    syncPolygonDrawCanUndo();
-    return result;
-  },
-  onKeyDown(state, event) {
-    activeDrawModeState = state;
-    activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
+      return result;
+    },
+    onKeyUp(state, event) {
+      activeDrawModeState = state;
+      activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
+      if (event.key === "Enter" && !canCompletePolygon(state)) {
+        syncPolygonDrawCanUndo();
+        return;
+      }
+      const result = baseMode.onKeyUp?.call(this, state, event);
+      syncPolygonDrawCanUndo();
+      return result;
+    },
+    onKeyDown(state, event) {
+      activeDrawModeState = state;
+      activeDrawModeContext = this as unknown as DrawModeRuntimeContext;
 
-    if (!isPolygonDrawUndoShortcut(event)) {
-      baseDrawPolygonMode.onKeyDown?.call(this, state, event);
-      return;
-    }
+      if (!isPolygonDrawUndoShortcut(event)) {
+        baseMode.onKeyDown?.call(this, state, event);
+        return;
+      }
 
-    event.preventDefault();
-    performPolygonDrawUndo();
-  }
+      event.preventDefault();
+      performPolygonDrawUndo();
+    }
+  };
 };

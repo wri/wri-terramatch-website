@@ -11,10 +11,9 @@ frontend:
         - export NODE_OPTIONS=--max-old-space-size=6144
         - yarn run build
   artifacts:
-    baseDirectory: .next
+    baseDirectory: dist
     files:
       - '**/*'
   cache:
     paths:
-      - .next/cache/**/*
       - node_modules/**/*

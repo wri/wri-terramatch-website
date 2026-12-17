@@ -65,8 +65,8 @@ const defaultServiceUrl = (env: EnvironmentName, service: Service) =>
 const defaultGeoserverWorkspace = (env: EnvironmentName) =>
   env === "test" ? "wri_test" : env === "prod" ? "wri_prod" : "wri_staging";
 
-// This is structured so that each environment can be targeted by a NextJS build with a single
-// NEXT_PUBLIC_TARGET_ENV variable, but each value can be overridden if desired with an associated
+// This is structured so that each environment can be targeted by a build with a single
+// VITE_TARGET_ENV variable, but each value can be overridden if desired with an associated
 // value.
 const buildDefaults = (env: EnvironmentName): Environment => ({
   ...(SERVICES.reduce(
@@ -83,7 +83,7 @@ const buildDefaults = (env: EnvironmentName): Environment => ({
   sentryDsn: env === "local" ? undefined : GLOBAL_SENTRY_DSN
 });
 
-let declaredEnv = process.env.NEXT_PUBLIC_TARGET_ENV ?? "local";
+let declaredEnv = import.meta.env.VITE_TARGET_ENV ?? "local";
 if (!ENVIRONMENT_NAMES.includes(declaredEnv as EnvironmentName)) {
   Log.error("Environment name not valid! Defaulting to local dev", { declaredEnv });
   declaredEnv = "local";
@@ -94,13 +94,13 @@ if (!ENVIRONMENT_NAMES.includes(declaredEnv as EnvironmentName)) {
 export const DECLARED_ENV = declaredEnv;
 
 const DEFAULTS = buildDefaults(declaredEnv as EnvironmentName);
-export const userServiceUrl = process.env.NEXT_PUBLIC_USER_SERVICE_URL ?? DEFAULTS.userServiceUrl;
-export const jobServiceUrl = process.env.NEXT_PUBLIC_JOB_SERVICE_URL ?? DEFAULTS.jobServiceUrl;
-export const researchServiceUrl = process.env.NEXT_PUBLIC_RESEARCH_SERVICE_URL ?? DEFAULTS.researchServiceUrl;
-export const entityServiceUrl = process.env.NEXT_PUBLIC_ENTITY_SERVICE_URL ?? DEFAULTS.entityServiceUrl;
-export const dashboardServiceUrl = process.env.NEXT_PUBLIC_DASHBOARD_SERVICE_URL ?? DEFAULTS.dashboardServiceUrl;
-export const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? DEFAULTS.mapboxToken;
-export const geoserverUrl = process.env.NEXT_PUBLIC_GEOSERVER_URL ?? DEFAULTS.geoserverUrl;
-export const geoserverWorkspace = process.env.NEXT_PUBLIC_GEOSERVER_WORKSPACE ?? DEFAULTS.geoserverWorkspace;
-export const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN ?? DEFAULTS.sentryDsn;
-export const websocketUrl = process.env.NEXT_PUBLIC_WEBSOCKET_URL ?? DEFAULTS.websocketUrl;
+export const userServiceUrl = import.meta.env.VITE_USER_SERVICE_URL ?? DEFAULTS.userServiceUrl;
+export const jobServiceUrl = import.meta.env.VITE_JOB_SERVICE_URL ?? DEFAULTS.jobServiceUrl;
+export const researchServiceUrl = import.meta.env.VITE_RESEARCH_SERVICE_URL ?? DEFAULTS.researchServiceUrl;
+export const entityServiceUrl = import.meta.env.VITE_ENTITY_SERVICE_URL ?? DEFAULTS.entityServiceUrl;
+export const dashboardServiceUrl = import.meta.env.VITE_DASHBOARD_SERVICE_URL ?? DEFAULTS.dashboardServiceUrl;
+export const mapboxToken = import.meta.env.VITE_MAPBOX_TOKEN ?? DEFAULTS.mapboxToken;
+export const geoserverUrl = import.meta.env.VITE_GEOSERVER_URL ?? DEFAULTS.geoserverUrl;
+export const geoserverWorkspace = import.meta.env.VITE_GEOSERVER_WORKSPACE ?? DEFAULTS.geoserverWorkspace;
+export const sentryDsn = import.meta.env.VITE_SENTRY_DSN ?? DEFAULTS.sentryDsn;
+export const websocketUrl = import.meta.env.VITE_WEBSOCKET_URL ?? DEFAULTS.websocketUrl;

@@ -1,6 +1,6 @@
 import { TableCell as ChakraTableCell, TableRow as ChakraTableRow } from "@chakra-ui/react";
 import { Box, TableCell, TableRow } from "@mui/material";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { Checkbox } from "@worldresources/wri-design-systems";
 import React, { useCallback, useMemo, useState } from "react";
 

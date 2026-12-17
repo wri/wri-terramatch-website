@@ -1,4 +1,4 @@
-import _ from "lodash";
+import { isEmpty } from "lodash";
 import { FilterSpecification, LayerSpecification, Map as MapboxMap } from "mapbox-gl";
 
 import {
@@ -400,7 +400,7 @@ export const addSourcesToLayers = (
 ): void => {
   if (map == null) return;
 
-  const existsPolygonsForCentroidGeojson = !_.isEmpty(polygonsData);
+  const existsPolygonsForCentroidGeojson = !isEmpty(polygonsData);
 
   layersList.forEach((layer: LayerType) => {
     if (layer.name === LAYERS_NAMES.POLYGON_GEOMETRY) {

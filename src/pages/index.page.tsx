@@ -1,9 +1,4 @@
 import { useT } from "@transifex/react";
-import fondoHaritBharatImage from "public/images/_AJL2963.jpg";
-import pricelessPlanetCoalitionExplainerImage from "public/images/priceless-planet-coalition-explainer.webp";
-import SupportImage from "public/images/support.webp";
-import TerrafundAFR100ExplainerImage from "public/images/terrafund-afr-100-explainer.webp";
-import UpcomingOpportunitiesExplainerImage from "public/images/upcoming-opportunities-explainer.webp";
 
 import Button from "@/components/elements/Button/Button";
 import ImageCredit from "@/components/elements/ImageCredit/ImageCredit";
@@ -70,7 +65,7 @@ const LandingPage = () => {
         )}
         buttonText={t("Learn more")}
         buttonLink="https://www.africa.terramatch.org/"
-        imageSrc={TerrafundAFR100ExplainerImage.src}
+        imageSrc="/images/terrafund-afr-100-explainer.webp"
         imageCredit={{
           name: "Serrah Galos/WRI",
           position: "right"
@@ -83,7 +78,7 @@ const LandingPage = () => {
         )}
         buttonText={t("Learn more")}
         buttonLink="https://www.mastercard.us/en-us/vision/corp-responsibility/priceless-planet.html"
-        imageSrc={pricelessPlanetCoalitionExplainerImage.src}
+        imageSrc="/images/priceless-planet-coalition-explainer.webp"
         className="flex-row-reverse"
         imageCredit={{
           name: "Peter Irungu/WRI",
@@ -97,7 +92,7 @@ const LandingPage = () => {
         )}
         buttonText={t("Learn more")}
         buttonLink="https://www.haritbharatfund.in/"
-        imageSrc={fondoHaritBharatImage.src}
+        imageSrc="/images/_AJL2963.jpg"
         imageCredit={{
           name: "FOLU India",
           position: "right"
@@ -110,7 +105,7 @@ const LandingPage = () => {
         )}
         buttonText={t("Sign up")}
         buttonLink="/auth/signup"
-        imageSrc={UpcomingOpportunitiesExplainerImage.src}
+        imageSrc="/images/upcoming-opportunities-explainer.webp"
         className="flex-row-reverse"
         imageCredit={{
           name: "Sabin Ray/WRI",
@@ -123,7 +118,7 @@ const LandingPage = () => {
             <img
               alt="support"
               className="m-auto aspect-[16/9] h-[278px] w-full bg-cover bg-no-repeat object-cover md:h-[292px]"
-              src={SupportImage.src}
+              src="/images/support.webp"
             />
             <ImageCredit className="absolute bottom-0 right-5">Sabin Ray/WRI</ImageCredit>
           </div>

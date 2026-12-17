@@ -1,12 +1,12 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import dynamic from "next/dynamic";
 import { FC, useCallback } from "react";
 import { twMerge as tw } from "tailwind-merge";
 
 import SpinnerLottie from "@/assets/animations/spinner.json";
 import IconButton from "@/components/elements/IconButton/IconButton";
 import { FileCardContent } from "@/components/elements/Inputs/FileInput/FileCardContent";
+import Lottie from "@/components/elements/Lottie/Lottie";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { updateMedia } from "@/connections/Media";
 import { useFileSize } from "@/hooks/useFileSize";
@@ -17,8 +17,6 @@ import { SUBTITLE_MAP_ON_FAILED } from "./constants/subtitleMapOnFailed";
 import { SUBTITLE_MAP_ON_UPLOADED } from "./constants/subtitleMapOnUploaded";
 import { SUBTITLE_MAP_ON_UPLOADING } from "./constants/subtitleMapOnUploading";
 import { FilePreviewCardVariant, VARIANT_FILE_PREVIEW_CARD_DEFAULT } from "./FileInputVariants";
-
-const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 
 export interface FilePreviewCardProps {
   file: Partial<UploadedFile>;

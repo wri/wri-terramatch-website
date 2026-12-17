@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { CommentaryBoxProps as Props } from "./CommentaryBox";
 import Component from "./CommentaryBox";

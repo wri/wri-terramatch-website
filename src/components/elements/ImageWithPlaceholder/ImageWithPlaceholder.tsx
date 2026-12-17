@@ -1,5 +1,4 @@
 import classNames from "classnames";
-import noImageAvailable from "public/images/no-image-available.png";
 import { DetailedHTMLProps, FC, HTMLAttributes, useState } from "react";
 
 export interface ImageWithPlaceholderProps extends DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement> {
@@ -17,7 +16,7 @@ const ImageWithPlaceholder: FC<ImageWithPlaceholderProps> = ({
 }) => {
   const [hasErrored, setHasErrored] = useState(false);
 
-  const src = hasErrored || imageUrl == null || imageUrl.trim() === "" ? noImageAvailable.src : imageUrl;
+  const src = hasErrored || imageUrl == null || imageUrl.trim() === "" ? "/images/no-image-available.png" : imageUrl;
 
   return (
     <div

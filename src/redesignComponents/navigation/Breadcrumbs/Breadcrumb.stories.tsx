@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link } from "react-router-dom";
 
 import { PlaceholderIcon } from "@/redesignComponents/foundations/Icons";

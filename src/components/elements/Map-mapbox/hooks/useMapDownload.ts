@@ -1,5 +1,5 @@
 import { useT } from "@transifex/react";
-import _ from "lodash";
+import { replace } from "lodash";
 import { useState } from "react";
 
 import { isProjectPitchesEntityName } from "@/helpers/entity";
@@ -38,7 +38,7 @@ export function useMapDownload({
 
       if (isProjectContext && projectPitchUuid != null) {
         const projectName = record?.organisation?.name ?? "project";
-        const filename = `${_.replace(projectName, /\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}`;
+        const filename = `${replace(projectName, /\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}`;
         await downloadProjectPolygonsGeoJson(projectPitchUuid, filename);
         const polygonCount = polygonsData ? Object.values(polygonsData).flat().length : 0;
         trackPolygonEvent("polygon_downloaded", {
@@ -62,7 +62,7 @@ export function useMapDownload({
         }
 
         const nameFile = record?.organisation?.name ?? "polygons";
-        const filename = `${_.replace(nameFile, /\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}`;
+        const filename = `${replace(nameFile, /\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}`;
         await downloadMultiplePolygonsGeoJson(polygonsToDownload, filename);
         trackPolygonEvent("polygon_downloaded", {
           ...getPolygonAnalyticsContext({

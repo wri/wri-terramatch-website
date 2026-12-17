@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { Navigation, Pagination } from "swiper/modules";
 
 import Component, { CarouselProps } from "./Carousel";

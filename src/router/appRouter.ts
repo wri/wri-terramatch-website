@@ -28,8 +28,8 @@ const normalizeInitialUrl = () => {
 
 type AppRouter = ReturnType<typeof createBrowserRouter>;
 
-// The app has exactly one router. It's created on first use because it needs the browser location,
-// which isn't available when this module is evaluated during the Next build.
+// The app has exactly one router. It's created on first use so that the URL rewrites above run only
+// when the app starts, and not when this module is merely imported (e.g. by tests).
 let appRouter: AppRouter | undefined;
 
 export const getAppRouter = () => {

@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { FC } from "react";
 
 import ImageGalleryCard, { GalleryImageType } from "./ImageGalleryCard";

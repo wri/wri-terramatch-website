@@ -12,6 +12,6 @@ jobs:
       - name: Install modules
         run: yarn
       - name: Test
-        run: yarn run jest --ci
+        run: yarn test:ci
       - name: Build
-        run: NEXT_PUBLIC_TARGET_ENV=staging yarn build
+        run: VITE_TARGET_ENV=staging yarn build

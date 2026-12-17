@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { MenuItem } from "./MenuItem";
 import { MENU_ITEM_VARIANT_BLUE } from "./MenuItemVariant";

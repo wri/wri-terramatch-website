@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`test  snapShot test getFarmersEngagementStrategyOptions 1`] = `
+exports[`test  > snapShot test getFarmersEngagementStrategyOptions 1`] = `
 [
   {
     "title": "We provide paid jobs for farmers",
@@ -21,7 +21,7 @@ exports[`test  snapShot test getFarmersEngagementStrategyOptions 1`] = `
 ]
 `;
 
-exports[`test  snapShot test getWomenEngagementStrategyOptions 1`] = `
+exports[`test  > snapShot test getWomenEngagementStrategyOptions 1`] = `
 [
   {
     "title": "We provide paid jobs for women",
@@ -42,7 +42,7 @@ exports[`test  snapShot test getWomenEngagementStrategyOptions 1`] = `
 ]
 `;
 
-exports[`test  snapShot test getYoungerThan35EngagementStrategyOptions 1`] = `
+exports[`test  > snapShot test getYoungerThan35EngagementStrategyOptions 1`] = `
 [
   {
     "title": "We provide paid jobs for people younger than 35",

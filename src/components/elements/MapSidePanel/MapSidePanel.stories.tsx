@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
 import type { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";

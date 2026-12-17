@@ -1,5 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Link } from "react-router-dom";
 
 import Button from "../../actions/Buttons/Button/Button";

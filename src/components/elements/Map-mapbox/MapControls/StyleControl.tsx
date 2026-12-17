@@ -9,7 +9,7 @@ import ControlDivider from "@/components/elements/Map-mapbox/components/ControlD
 import { MapStyle } from "@/components/elements/Map-mapbox/MapControls/types";
 import { useMapTypesOptions } from "@/hooks/translation/useMapTypesOptions";
 
-import { setMapStyle } from "../utils";
+import { setMapStyle } from "../layers/overlayLayers";
 
 const styleToValue = (style: MapStyle): string => {
   if (style === MapStyle.Street) return "street";

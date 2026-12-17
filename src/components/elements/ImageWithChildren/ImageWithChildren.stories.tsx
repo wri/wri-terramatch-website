@@ -1,5 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
-import TreesHeaderImage from "public/images/trees-header.webp";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import Button from "@/components/elements/Button/Button";
 import Text from "@/components/elements/Text/Text";
@@ -18,7 +17,7 @@ type Story = StoryObj<typeof Component>;
 export const Primary: Story = {
   render: (args: Props) => <Component {...args} />,
   args: {
-    imageSrc: TreesHeaderImage.src,
+    imageSrc: "/images/trees-header.webp",
     className: "h-[203px] w-full",
     children: (
       <div className="m-auto flex h-full w-full max-w-7xl flex-col items-start justify-between p-10 text-white">

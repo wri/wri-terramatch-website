@@ -1,4 +1,4 @@
-import type { Map as MapboxMap, MapMouseEvent } from "mapbox-gl";
+import type { Map as MapboxMap, MapMouseEvent, Popup as MapboxPopup } from "mapbox-gl";
 
 type PopupCloser = () => void;
 export type PopupKind = "POLYGON" | "MEDIA" | "PROJECT";
@@ -62,4 +62,26 @@ export const disableBackgroundClickClose = (map: MapboxMap): void => {
     // map already removed
   }
   backgroundClickHandlers.delete(map);
+};
+
+const popupRegistries = new WeakMap<MapboxMap, Record<"POLYGON" | "MEDIA", MapboxPopup[]>>();
+
+const getPopupRegistry = (map: MapboxMap): Record<"POLYGON" | "MEDIA", MapboxPopup[]> => {
+  let registry = popupRegistries.get(map);
+  if (registry == null) {
+    registry = { POLYGON: [], MEDIA: [] };
+    popupRegistries.set(map, registry);
+  }
+  return registry;
+};
+
+export const registerPopup = (map: MapboxMap, key: "POLYGON" | "MEDIA", popup: MapboxPopup): void => {
+  getPopupRegistry(map)[key].push(popup);
+};
+
+export const removePopups = (map: MapboxMap, key: "POLYGON" | "MEDIA"): void => {
+  const registry = getPopupRegistry(map);
+  if (registry[key] == null) return;
+  registry[key].forEach(popup => popup.remove());
+  registry[key] = [];
 };

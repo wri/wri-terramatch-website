@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useShowContext } from "react-admin";
 
 import { useBaseMap } from "@/components/elements/Map-mapbox/hooks/useBaseMap";
-import { parsePolygonDataV3 } from "@/components/elements/Map-mapbox/utils";
+import { parsePolygonDataV3 } from "@/components/elements/Map-mapbox/layers/polygonLayers";
 import { FormFieldFactories } from "@/components/extensive/WizardForm/fields";
 import { FormEntry, GetFormEntriesProps } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import { GetEntryValueProps } from "@/components/extensive/WizardForm/types";

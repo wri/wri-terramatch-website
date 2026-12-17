@@ -1,5 +1,5 @@
 import { Box, Flex, Text, VStack } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { HaritBharatFund } from "./HaritBharatFund";
 import { PpcProgramBannerLogo } from "./PpcProgramBannerLogo";

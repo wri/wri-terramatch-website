@@ -1,8 +1,8 @@
 import { Flex, Text } from "@chakra-ui/react";
-import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "@storybook/test";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useT } from "@transifex/react";
 import { useState } from "react";
+import { fn } from "storybook/test";
 
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { InfoIcon } from "@/redesignComponents/foundations/Icons";

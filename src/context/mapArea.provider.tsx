@@ -1,8 +1,7 @@
 import type { Map as MapboxMap } from "mapbox-gl";
 import React, { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 
-import { closeAllPopups } from "@/components/elements/Map-mapbox/interactions/popupCoordinator";
-import { removePopups } from "@/components/elements/Map-mapbox/interactions/popups";
+import { closeAllPopups, removePopups } from "@/components/elements/Map-mapbox/interactions/popupCoordinator";
 import { EditPolygonState } from "@/components/elements/Map-mapbox/Map.d";
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";

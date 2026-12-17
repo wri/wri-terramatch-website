@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { InfoIcon } from "../../foundations/Icons";
 import TooltipStory from "./Tooltip";

@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import PageCard from "@/components/extensive/PageElements/Card/PageCard";
 import { TranslatedText } from "@/i18n/types";

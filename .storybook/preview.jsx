@@ -1,4 +1,4 @@
-import "src/styles/globals.css";
+import "../src/styles/globals.css";
 import "./storybook.css";
 import { ChakraProvider } from "@chakra-ui/react";
 import { tx } from "@transifex/native";
@@ -8,9 +8,9 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { system } from "../src/lib/theme";
 import { StoreProvider } from "../src/utils/testStore";
 
-// Initialize Transifex (same as in _app.next.tsx)
+// Initialize Transifex (same as in src/main.tsx)
 tx.init({
-  token: process.env.NEXT_PUBLIC_TRANSIFEX_TOKEN
+  token: import.meta.env.VITE_TRANSIFEX_TOKEN
 });
 
 // Components that navigate need to be rendered within a router, as they are in the app.

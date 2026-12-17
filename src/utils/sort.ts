@@ -1,9 +1,9 @@
-import _ from "lodash";
+import { get } from "lodash";
 
 export const sortByDate = <T>(arr: T[], getter: string, direction: "ASC" | "DESC" = "ASC") => {
   return arr.sort((a, b) => {
-    const aVal = _.get(a, getter);
-    const bVal = _.get(b, getter);
+    const aVal = get(a, getter);
+    const bVal = get(b, getter);
 
     if (!aVal || !bVal) {
       return 0;

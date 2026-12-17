@@ -1,53 +1,56 @@
-import Script from "next/script";
-import React from "react";
+import { FC, PropsWithChildren, useEffect } from "react";
 
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
+import { useOnMount } from "@/hooks/useOnMount";
 
-interface DashboardAnalyticsWrapperProps {
-  children: React.ReactNode;
-}
+const HOTJAR_ID = 3357710;
+const HOTJAR_SNIPPET_VERSION = 6;
 
-const DashboardAnalyticsWrapper = ({ children }: DashboardAnalyticsWrapperProps) => {
+type HotjarWindow = Window & {
+  hj?: ((...args: unknown[]) => void) & { q?: unknown[][] };
+  _hjSettings?: { hjid: number; hjsv: number };
+};
+
+const loadHotjar = () => {
+  const hotjarWindow = window as HotjarWindow;
+  if (hotjarWindow.hj != null) return;
+
+  // Queue calls until the Hotjar script loads and replaces this function.
+  hotjarWindow.hj = (...args: unknown[]) => {
+    const hj = hotjarWindow.hj as NonNullable<HotjarWindow["hj"]>;
+    (hj.q ??= []).push(args);
+  };
+  hotjarWindow._hjSettings = { hjid: HOTJAR_ID, hjsv: HOTJAR_SNIPPET_VERSION };
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://static.hotjar.com/c/hotjar-${HOTJAR_ID}.js?sv=${HOTJAR_SNIPPET_VERSION}`;
+  document.head.appendChild(script);
+};
+
+const DashboardAnalyticsWrapper: FC<PropsWithChildren> = ({ children }) => {
   const [, { user }] = useMyUser();
   const [, { organisation }] = useMyOrg();
 
-  return (
-    <>
-      <Script id="hotjar" strategy="afterInteractive">
-        {`
-          (function(h,o,t,j,a,r){
-            h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
-            h._hjSettings={hjid:3357710,hjsv:6};
-            a=o.getElementsByTagName('head')[0];
-            r=o.createElement('script');r.async=1;
-            r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
-            a.appendChild(r);
-          })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
-        `}
-      </Script>
+  useOnMount(loadHotjar);
 
-      {user && (
-        <Script id="hotjar-identify" strategy="afterInteractive">
-          {`
-            var userId = '${user.uuid ?? ""}' || null;
-            window.hj('identify', userId, {
-              'first_name': '${user.firstName ?? ""}',
-              'last_name': '${user.lastName ?? ""}',
-              'full_name': '${user.fullName ?? ""}',
-              'role': '${user.roles.join(",")}',
-              'email_address': '${user.emailAddress ?? ""}',
-              'locale': '${user.locale ?? ""}',
-              'organisation_name': '${organisation?.name ?? ""}',
-              'frameworks': ${JSON.stringify(user.frameworks?.map(f => f.slug) ?? [])}
-            });
-          `}
-        </Script>
-      )}
+  useEffect(() => {
+    if (user == null) return;
 
-      {children}
-    </>
-  );
+    (window as HotjarWindow).hj?.("identify", user.uuid ?? null, {
+      first_name: user.firstName ?? "",
+      last_name: user.lastName ?? "",
+      full_name: user.fullName ?? "",
+      role: user.roles.join(","),
+      email_address: user.emailAddress ?? "",
+      locale: user.locale ?? "",
+      organisation_name: organisation?.name ?? "",
+      frameworks: user.frameworks?.map(({ slug }) => slug) ?? []
+    });
+  }, [user, organisation]);
+
+  return <>{children}</>;
 };
 
 export default DashboardAnalyticsWrapper;

@@ -1,8 +1,8 @@
 import { Map as MapboxMap } from "mapbox-gl";
 import { useEffect, useRef } from "react";
 
+import { addGoogleSatelliteLayer, removeGoogleSatelliteLayer, updateMapProjection } from "../layers/overlayLayers";
 import { MapStyle } from "../MapControls/types";
-import { addGoogleSatelliteLayer, removeGoogleSatelliteLayer, updateMapProjection } from "../utils";
 
 export const useGoogleSatellite = (
   currentStyle: MapStyle,

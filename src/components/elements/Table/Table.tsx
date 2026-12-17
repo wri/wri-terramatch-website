@@ -13,19 +13,17 @@ import {
 } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import dynamic from "next/dynamic";
 import { DetailedHTMLProps, PropsWithChildren, TableHTMLAttributes, useEffect, useMemo, useRef, useState } from "react";
 import { twMerge as tw } from "tailwind-merge";
 
 import SpinnerLottie from "@/assets/animations/spinner.json";
+import Lottie from "@/components/elements/Lottie/Lottie";
 import TableFilter, { ColumnFilter, FilterValue } from "@/components/elements/TableFilters/TableFilter";
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import Pagination from "@/components/extensive/Pagination";
 
 import { TableVariant, VARIANT_TABLE_PRIMARY } from "./TableVariants";
-
-const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue = unknown> {

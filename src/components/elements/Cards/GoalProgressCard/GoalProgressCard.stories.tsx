@@ -1,4 +1,4 @@
-import { Meta, StoryObj } from "@storybook/react";
+import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { IconNames } from "@/components/extensive/Icon/Icon";
 import { TranslatedText } from "@/i18n/types";

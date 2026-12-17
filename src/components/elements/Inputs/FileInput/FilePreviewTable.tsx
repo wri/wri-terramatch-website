@@ -1,10 +1,10 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
-import dynamic from "next/dynamic";
 import { FC, useCallback, useMemo } from "react";
 import { UseFormReturn } from "react-hook-form";
 
 import SpinnerLottie from "@/assets/animations/spinner.json";
+import Lottie from "@/components/elements/Lottie/Lottie";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { ModalId } from "@/components/extensive/Modal/ModalConst";
 import ModalImageDetails from "@/components/extensive/Modal/ModalImageDetails";
@@ -20,8 +20,6 @@ import Table from "../../Table/Table";
 import { VARIANT_TABLE_SITE_POLYGON_REVIEW } from "../../Table/TableVariants";
 import Text from "../../Text/Text";
 import Checkbox from "../Checkbox/Checkbox";
-
-const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 
 type FilePreviewTableProps = {
   items: Partial<UploadedFile>[];

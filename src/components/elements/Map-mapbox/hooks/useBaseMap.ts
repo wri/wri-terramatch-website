@@ -1,13 +1,14 @@
-import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import { AttributionControl, Map as MapboxMap } from "mapbox-gl";
+import type MapboxDraw from "@mapbox/mapbox-gl-draw";
+import type { AttributionControl, Map as MapboxMap } from "mapbox-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { mapboxToken } from "@/constants/environment";
 import { useMapAreaContext } from "@/context/mapArea.provider";
 
+import { convertToGeoJSON } from "../adapters/geojson";
 import {
   completeActivePolygonDraw,
-  drawPolygonWithUndoMode,
+  createDrawPolygonWithUndoMode,
   performPolygonDrawUndo
 } from "../drawModes/drawPolygonWithUndoMode";
 import { FeatureCollection } from "../GeoJSON";
@@ -17,10 +18,10 @@ import {
   UNDO_POLYGON_DRAW_EVENT
 } from "../interactions/draftDrawEvents";
 import { applyMapDrawingCursor, preloadMapDrawingCursor } from "../interactions/mapDrawingCursor";
+import { addFilterOfPolygonsData } from "../layers/polygonLayers";
 import type { ControlType } from "../Map.d";
 import { BASEMAP_CONFIGS, MapStyle } from "../MapControls/types";
 import { applyMapDrawStatusStyles, createMapDrawStyles } from "../mapStyle";
-import { addFilterOfPolygonsData, convertToGeoJSON } from "../utils";
 
 const INITIAL_ZOOM = 2.4;
 
@@ -38,6 +39,16 @@ export type MapDrawSaveHandler = (
   geojson: PolygonGeometryFeature[],
   record?: MapDrawSaveRecord
 ) => void | Promise<void>;
+
+/**
+ * The mapbox classes the base map is built from. MapContainer passes them to initMap, so mapbox is only loaded
+ * with the map itself and not with every page that calls this hook.
+ */
+export type MapboxModules = {
+  AttributionControl: typeof AttributionControl;
+  Map: typeof MapboxMap;
+  MapboxDraw: typeof MapboxDraw;
+};
 
 export const useBaseMap = (onSave?: MapDrawSaveHandler, record?: MapDrawSaveRecord, options?: UseBaseMapOptions) => {
   const { setIsUserDrawingEnabled, setDraftPolygonGeometry } = useMapAreaContext();
@@ -111,7 +122,12 @@ export const useBaseMap = (onSave?: MapDrawSaveHandler, record?: MapDrawSaveReco
     };
   }, [deferDrawCreateSave, setDraftPolygonGeometry]);
 
-  const initMap = (useDashboardStyle?: boolean, initialStyle?: MapStyle, compactAttribution?: boolean) => {
+  const initMap = (
+    mapbox: MapboxModules,
+    useDashboardStyle?: boolean,
+    initialStyle?: MapStyle,
+    compactAttribution?: boolean
+  ) => {
     if (map.current != null) return;
 
     const requestedStyle =
@@ -119,7 +135,7 @@ export const useBaseMap = (onSave?: MapDrawSaveHandler, record?: MapDrawSaveReco
     const styleToUse =
       requestedStyle === MapStyle.GoogleSatellite ? BASEMAP_CONFIGS[MapStyle.GoogleSatellite].style : requestedStyle;
 
-    map.current = new MapboxMap({
+    map.current = new mapbox.Map({
       container: mapContainer.current as HTMLDivElement,
       style: styleToUse,
       zoom: INITIAL_ZOOM,
@@ -130,15 +146,15 @@ export const useBaseMap = (onSave?: MapDrawSaveHandler, record?: MapDrawSaveReco
     });
 
     if (compactAttribution === true) {
-      map.current.addControl(new AttributionControl({ compact: true }));
+      map.current.addControl(new mapbox.AttributionControl({ compact: true }));
     }
 
-    draw.current = new MapboxDraw({
+    draw.current = new mapbox.MapboxDraw({
       ...(deferDrawCreateSave === true
         ? {
             modes: {
-              ...MapboxDraw.modes,
-              draw_polygon: drawPolygonWithUndoMode
+              ...mapbox.MapboxDraw.modes,
+              draw_polygon: createDrawPolygonWithUndoMode(mapbox.MapboxDraw.modes.draw_polygon)
             }
           }
         : {}),

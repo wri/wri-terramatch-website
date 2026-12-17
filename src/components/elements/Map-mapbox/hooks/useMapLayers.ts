@@ -1,5 +1,5 @@
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import _ from "lodash";
+import { isEmpty } from "lodash";
 import { Map as MapboxMap } from "mapbox-gl";
 import { MutableRefObject, useEffect, useRef, useState } from "react";
 
@@ -86,7 +86,7 @@ export function useMapLayers({
     polygonsData?.[FORM_POLYGONS] != null ? undefined : resolvePolygonGeometryVariant(polygonsData);
 
   useEffect(() => {
-    if (!styleReady || map.current == null || (!dashboardMode && _.isEmpty(polygonsData))) {
+    if (!styleReady || map.current == null || (!dashboardMode && isEmpty(polygonsData))) {
       setSourcesAdded(false);
       return;
     }

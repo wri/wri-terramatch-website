@@ -1,9 +1,9 @@
 import { Map as MapboxMap } from "mapbox-gl";
 import { Dispatch, SetStateAction, useCallback, useEffect } from "react";
 
+import { getCurrentMapStyle } from "@/components/elements/Map-mapbox/layers/overlayLayers";
 import { MapFunctions } from "@/components/elements/Map-mapbox/Map.d";
 import { MapStyle } from "@/components/elements/Map-mapbox/MapControls/types";
-import { getCurrentMapStyle } from "@/components/elements/Map-mapbox/utils";
 import { clampLongitudeLatitude } from "@/pages/dashboard/utils/mapViewport";
 
 type UseDashboardMapViewportSyncParams = {
