@@ -1,5 +1,3 @@
-import { pickBy } from "lodash";
-
 import { POLYGON_REVIEW_PATH } from "@/pages/polygon-review/utils/polygonReviewUrl";
 import { PAGE_CONTEXT_POLYGONS_INDEX } from "@/utils/analytics/pageContext";
 
@@ -165,7 +163,6 @@ export type Ga4EventParams = Partial<Record<Ga4ParamKey, Ga4ParamValue | null>>;
 declare global {
   interface Window {
     dataLayer?: unknown[];
-    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -194,12 +191,6 @@ const trackGa4Event = (eventName: string, params: Ga4EventParams): void => {
   if (typeof window === "undefined") return;
 
   pushToDataLayer(eventName, params);
-  // gtag keeps no state between events, so it only needs the parameters that have a value.
-  window.gtag?.(
-    "event",
-    eventName,
-    pickBy(params, value => toGa4Value(value) != null)
-  );
 };
 
 export const getPolygonAnalyticsContext = ({
