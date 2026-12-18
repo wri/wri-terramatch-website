@@ -208,7 +208,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       trackIndexSearchUsed({ searchScope: isAdditionalTab ? "project" : "profile_name", resultCount }),
     [isAdditionalTab]
   );
-  const { trackSearchQueryChanged } = useSearchTracking(trackSearchUsed, { resultCount: reportCount, loading });
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useSearchTracking(trackSearchUsed, {
+    resultCount: reportCount,
+    loading
+  });
 
   const handleQueryChange = useCallback(
     (query: string) => {
@@ -236,9 +239,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const handleSuggestionSelect = useCallback(
     (option: ListItemProps) => {
       ignoreClearAfterPickRef.current = true;
-      handleQueryChange(option.label);
+      onQueryChange?.(option.label);
+      trackSearchSubmitted(option.label);
     },
-    [handleQueryChange]
+    [onQueryChange, trackSearchSubmitted]
   );
   const selectedFilters = useMemo(
     () => (entityProfile ? filters : getFiltersForReportsTab(filters, activeTab)),
@@ -469,7 +473,9 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
                   label: t("Reports"),
                   cacheKey: activeTab,
                   onSelect: handleSuggestionSelect,
-                  onQueryChange: handleSearchQueryChange
+                  onQueryChange: handleSearchQueryChange,
+                  // Without suggestions the typed text already filters, so Enter submits it. With them it only picks.
+                  onSearchSubmit: suggestionsEnabled ? undefined : trackSearchSubmitted
                 }
           }
           quickFilter={
