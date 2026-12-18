@@ -313,9 +313,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const needsActionCount = needsActionActive ? reportCount : needsAction.count;
 
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
-    const labels: SelectedFilter[] = needsActionActive
-      ? [{ label: t("Needs Action"), onRemove: toggleNeedsAction }]
-      : [];
+    const labels: SelectedFilter[] = [];
 
     if (hasReportTypeFilter(source, entityProfile, activeTab) && selectedFilters.reportTypes.length > 0) {
       labels.push({
@@ -369,12 +367,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     activeTab,
     entityProfile,
     format,
-    needsActionActive,
     selectedFilters,
     source,
     statusOptions,
     t,
-    toggleNeedsAction,
     updateActiveFilters,
     updateStatusOptions
   ]);

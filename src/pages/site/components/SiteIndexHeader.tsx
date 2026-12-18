@@ -151,7 +151,6 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
 
   const selectedFilters = useMemo<SelectedFilter[]>(
     () => [
-      ...(needsActionActive ? [{ label: t("Needs Action"), onRemove: toggleNeedsAction }] : []),
       ...(statusFilters.length === 0
         ? []
         : [
@@ -175,7 +174,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
             }
           ])
     ],
-    [applyFilters, needsActionActive, statusFilters, t, toggleNeedsAction, updateFilters]
+    [applyFilters, statusFilters, t, updateFilters]
   );
 
   const addSiteButton = {
