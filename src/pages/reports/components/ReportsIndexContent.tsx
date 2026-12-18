@@ -4,6 +4,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
+import { useMyOrg } from "@/connections/Organisation";
 import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
@@ -12,6 +13,7 @@ import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import type { HighLevelSelectorItem } from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector.types";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
+import type { ListItemProps } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import { useRouter } from "@/router/useRouter";
 
 import {
@@ -19,6 +21,7 @@ import {
   clearReportsIndexRestore,
   findAdditionalReportLocation,
   findProgressReportLocation,
+  getFinancialReportSearchTerms,
   getReportsAccordionResetKey,
   getReportsIndexUrl,
   getTreeSpeciesUploadPeriods,
@@ -29,7 +32,7 @@ import {
 } from "../reportIndex.utils";
 import { getReportPeriodOptions, getSectionReportingPeriods } from "../reportPeriodFilter";
 import { useReportsSelectionActions } from "../ReportsSelection.provider";
-import { useAdditionalReportsData, useFinancialReportsData } from "../useAdditionalReportsData";
+import { useAdditionalReportsData, useAllFinancialReportsData } from "../useAdditionalReportsData";
 import { useAllProjectsReportsData } from "../useAllProjectsReportsData";
 import { useReportsIndexData } from "../useReportsIndexData";
 import { useReportsIndexFilters } from "../useReportsIndexFilters";
@@ -72,11 +75,15 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     if (isSingleProject && viewValue !== project.uuid) setViewValue(project.uuid);
   }, [isSingleProject, project.uuid, viewValue]);
   const projectUuidsInOrder = useMemo(() => (projects ?? []).map(item => item.uuid), [projects]);
+  const [myOrgLoaded, myOrg] = useMyOrg();
   const {
     sections: financialSections,
     loading: financialLoading,
     error: financialError
-  } = useFinancialReportsData(null);
+  } = useAllFinancialReportsData(
+    myOrgLoaded ? myOrg.organisationId ?? null : undefined,
+    myOrg.organisation?.name ?? null
+  );
   const organisationViewItems = useMemo<HighLevelSelectorItem[]>(
     () =>
       financialSections.flatMap(section =>
@@ -103,6 +110,13 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     () => (isOrganisationView ? financialSections.filter(({ id }) => id === viewValue) : financialSections),
     [financialSections, isOrganisationView, viewValue]
   );
+  const financialSearchSuggestions = useMemo<ListItemProps[]>(() => {
+    const { organisations, years } = getFinancialReportSearchTerms(visibleFinancialSections);
+    return [
+      ...organisations.map(label => ({ id: `organisation-${label}`, label, caption: t("Organization") })),
+      ...years.map(label => ({ id: `year-${label}`, label, caption: t("Reporting Year") }))
+    ];
+  }, [t, visibleFinancialSections]);
 
   const {
     sections: progressSections,
@@ -455,6 +469,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         showViewSelector={activeTab === "financial-reports" ? organisationViewItems.length > 1 : !isSingleProject}
         showFinancialTab={hasFinancialReports || activeTab === "financial-reports"}
         treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
+        searchSuggestions={activeTab === "financial-reports" ? financialSearchSuggestions : undefined}
       />
       <IndexAccordionStorageContext.Provider value={accordionStorage}>
         <PageContent className="h-auto flex-1 px-2 pt-0 pb-8">

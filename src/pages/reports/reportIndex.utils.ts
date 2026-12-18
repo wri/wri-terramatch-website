@@ -1,4 +1,4 @@
-import { sumBy } from "lodash";
+import { sumBy, uniq } from "lodash";
 import type { ParsedUrlQuery } from "querystring";
 
 import type { EntityUpdateStatusValue } from "@/components/extensive/EntityIndex/EntityUpdateStatus";
@@ -537,6 +537,13 @@ export const collectAdditionalReports = (section: AdditionalReportsEntitySection
   ...section.groups.flatMap(group => group.reports),
   ...(section.children ?? []).flatMap(collectAdditionalReports)
 ];
+
+export const getFinancialReportSearchTerms = (sections: AdditionalReportsEntitySection[]) => ({
+  organisations: uniq(sections.flatMap(({ name }) => (name == null ? [] : [name]))).sort((a, b) => a.localeCompare(b)),
+  years: uniq(sections.flatMap(collectAdditionalReports).flatMap(({ year }) => (year == null ? [] : [year]))).sort(
+    (a, b) => Number(b) - Number(a)
+  )
+});
 
 export const findAdditionalReportLocation = (
   sections: AdditionalReportsEntitySection[],

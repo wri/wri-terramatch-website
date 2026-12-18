@@ -79,6 +79,7 @@ type ReportsIndexHeaderProps = {
   showViewSelector?: boolean;
   showFinancialTab?: boolean;
   treeSpeciesUploadPeriods?: TreeSpeciesUploadPeriod[];
+  searchSuggestions?: ListItemProps[];
 };
 
 type DisturbanceReportActionProps = {
@@ -159,7 +160,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   isAllProjectsView = false,
   showViewSelector = true,
   showFinancialTab = false,
-  treeSpeciesUploadPeriods
+  treeSpeciesUploadPeriods,
+  searchSuggestions
 }) => {
   const t = useT();
   const router = useRouter();
@@ -202,6 +204,12 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       ),
     [reportResults]
   );
+  const hasSuggestions = suggestionsEnabled || searchSuggestions != null;
+  const localSuggestionOptions = useMemo<ListItemProps[]>(() => {
+    const query = suggestionQuery.trim().toLocaleLowerCase();
+    if (searchSuggestions == null || query === "") return [];
+    return searchSuggestions.filter(({ label }) => label.toLocaleLowerCase().includes(query));
+  }, [searchSuggestions, suggestionQuery]);
 
   const trackSearchUsed = useCallback(
     (resultCount: number) =>
@@ -231,10 +239,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
         return;
       }
       ignoreClearAfterPickRef.current = false;
-      if (!suggestionsEnabled || query.trim() === "") handleQueryChange(query);
-      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+      if (!hasSuggestions || query.trim() === "") handleQueryChange(query);
+      if (hasSuggestions) debouncedSetSuggestionQuery(query);
     },
-    [handleQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled]
+    [handleQueryChange, debouncedSetSuggestionQuery, hasSuggestions]
   );
   const handleSuggestionSelect = useCallback(
     (option: ListItemProps) => {
@@ -423,7 +431,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       <Box className={classNames("sticky z-10", entityProfile ? "top-[5.5625rem] mobile:top-[7.8125rem]" : "top-11")}>
         {!entityProfile && (
           <Toolbar
-            className="border-theme-neutral-200 bg-theme-neutral-100 items-end border-b !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
+            className="items-end border-b border-theme-neutral-200 bg-theme-neutral-100 !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
             classNameContentLeft="min-w-0 mobile:flex-shrink"
             classNameContentRight="mt-[-1.25rem] mobile:mt-0 mobile:w-full mobile:flex-shrink"
             contentLeft={
@@ -462,8 +470,9 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
               ? undefined
               : {
                   placeholder: t("Search"),
-                  options: suggestionsEnabled ? suggestionOptions : [],
-                  displayResults: suggestionsEnabled ? "text" : "none",
+                  options:
+                    searchSuggestions != null ? localSuggestionOptions : suggestionsEnabled ? suggestionOptions : [],
+                  displayResults: hasSuggestions ? "text" : "none",
                   count: reportCount,
                   label: t("Reports"),
                   cacheKey: activeTab,
