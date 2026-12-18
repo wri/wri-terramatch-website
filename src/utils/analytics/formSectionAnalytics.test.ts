@@ -11,12 +11,12 @@ describe("formSectionAnalytics", () => {
   beforeEach(() => {
     gtag.mockClear();
     dataLayer.length = 0;
-    window.gtag = gtag;
+    Object.assign(window, { gtag });
     window.dataLayer = dataLayer;
   });
 
   afterEach(() => {
-    delete window.gtag;
+    Reflect.deleteProperty(window, "gtag");
     delete window.dataLayer;
   });
 
@@ -90,7 +90,7 @@ describe("formSectionAnalytics", () => {
       expect(dataLayer.map(({ framework }) => framework)).toEqual(["ppc", "hbf", undefined]);
     });
 
-    it("sends GA4 events through gtag and dataLayer aligned with ga4.ts", () => {
+    it("pushes the GA4 event once even when gtag is available", () => {
       trackFormSectionAnalyticsEvent("section_started", {
         entityType: "project",
         entityId: "project-uuid",
@@ -99,15 +99,8 @@ describe("formSectionAnalytics", () => {
         entity: { uuid: "project-uuid", frameworkKey: "terrafund", cohort: "terrafund-landscapes" }
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "section_started", {
-        form_type: "profile",
-        entity_type: "project",
-        entity_id: "project-uuid",
-        section_name: "Project Overview",
-        form_step_id: "step-123",
-        framework: "terrafund",
-        cohort: "terrafund-landscapes"
-      });
+      expect(gtag).not.toHaveBeenCalled();
+      expect(dataLayer).toHaveLength(1);
       expect(dataLayer).toContainEqual({
         event: "section_started",
         form_type: "profile",
@@ -129,7 +122,8 @@ describe("formSectionAnalytics", () => {
         errorType: "required"
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "section_error_triggered", {
+      expect(dataLayer[0]).toMatchObject({
+        event: "section_error_triggered",
         form_type: "profile",
         entity_type: "site",
         entity_id: "site-uuid",
@@ -139,8 +133,8 @@ describe("formSectionAnalytics", () => {
       });
     });
 
-    it("no-ops gtag when unavailable but still pushes to dataLayer", () => {
-      delete window.gtag;
+    it("pushes to dataLayer when gtag is unavailable", () => {
+      Reflect.deleteProperty(window, "gtag");
 
       trackFormSectionAnalyticsEvent("section_completed", {
         entityType: "nursery",

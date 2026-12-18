@@ -16,18 +16,14 @@ import {
 import { toAnalyticsUserRole } from "./userRole";
 
 describe("reportAnalytics", () => {
-  const gtag = jest.fn();
   const dataLayer: Record<string, unknown>[] = [];
 
   beforeEach(() => {
-    gtag.mockClear();
     dataLayer.length = 0;
-    window.gtag = gtag;
     window.dataLayer = dataLayer;
   });
 
   afterEach(() => {
-    delete window.gtag;
     delete window.dataLayer;
   });
 
@@ -131,7 +127,6 @@ describe("reportAnalytics", () => {
     expect(dataLayer[1]).toMatchObject({ event: "report_opened", entity_id: "second", form_type: "report" });
     expect(dataLayer[1]).toHaveProperty("cohort", undefined);
     expect(dataLayer[1]).toHaveProperty("framework", "terrafund-enterprises");
-    expect(gtag).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the event without attributing a stale entity or guessing an unresolved framework", () => {
@@ -174,8 +169,8 @@ describe("reportAnalytics", () => {
     trackReportAnalyticsEvent(event, context);
 
     expect(dataLayer).toHaveLength(1);
-    expect(dataLayer[0]).toMatchObject({ event, form_type: "report", framework: "future-key", cohort: "cohort-2" });
-    expect(gtag).toHaveBeenCalledWith("event", event, {
+    expect(dataLayer[0]).toMatchObject({
+      event,
       entity_id: "uuid",
       entity_type: "srp-report",
       form_type: "report",
@@ -190,7 +185,7 @@ describe("reportAnalytics", () => {
   });
 
   describe("trackReportAnalyticsEvent", () => {
-    it("sends GA4 report events through gtag and dataLayer", () => {
+    it("pushes GA4 report events to dataLayer", () => {
       trackReportAnalyticsEvent("report_opened", {
         entityType: "project-report" as ReportEntityType,
         entityId: "report-uuid",
@@ -198,13 +193,7 @@ describe("reportAnalytics", () => {
         page_context: "report_overview"
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "report_opened", {
-        form_type: "report",
-        entity_type: "project-report",
-        entity_id: "report-uuid",
-        user_role: "project-developer",
-        page_context: "report_overview"
-      });
+      expect(dataLayer).toHaveLength(1);
       expect(dataLayer).toContainEqual({
         event: "report_opened",
         form_type: "report",
@@ -224,7 +213,9 @@ describe("reportAnalytics", () => {
         entry_point: ""
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "report_opened", {
+      expect(dataLayer[0]).toMatchObject({
+        event: "report_opened",
+        entry_point: undefined,
         form_type: "report",
         entity_type: "project-report",
         entity_id: "report-uuid",
@@ -240,7 +231,6 @@ describe("reportAnalytics", () => {
         userRole: "project-developer"
       });
 
-      expect(gtag).not.toHaveBeenCalled();
       expect(dataLayer).toHaveLength(0);
     });
 
@@ -253,7 +243,8 @@ describe("reportAnalytics", () => {
         current_section: "Planting Progress"
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "form_nav_clicked", {
+      expect(dataLayer[0]).toMatchObject({
+        event: "form_nav_clicked",
         form_type: "report",
         entity_type: "site-report",
         entity_id: "report-uuid",

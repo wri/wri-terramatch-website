@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { FC, ReactNode, useCallback, useEffect, useMemo } from "react";
+import { FC, ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
 import useCollectionsTotal from "@/components/extensive/TrackingCollapseGrid/hooks";
 import HighLevelMetricsCard from "@/components/reports/HighLevelMetrics/HighLevelMetricsCard";
@@ -201,10 +201,13 @@ const ReportingPeriodSection: FC<ReportingPeriodSectionProps> = ({
   const attentionCount = useMemo(() => getReportsRequiringAttention(period.reports), [period.reports]);
   const periodStatus = getReportingPeriodAnalyticsStatus(period.dueAt, period.reports, isAdmin);
 
+  // Filtering or searching changes the count, but the user was already shown this period's attention count.
+  const attentionDisplayedTrackedRef = useRef(false);
   useEffect(() => {
-    if (attentionCount === 0) return;
+    if (attentionCount === 0 || attentionDisplayedTrackedRef.current) return;
+    attentionDisplayedTrackedRef.current = true;
     trackAttentionDisplayed({ attentionCount, periodStatus });
-  }, [attentionCount, period.id, periodStatus, trackAttentionDisplayed]);
+  }, [attentionCount, periodStatus, trackAttentionDisplayed]);
 
   const dueYear = getIsoYear(period.dueAt);
   const dueMonth = getIsoMonth(period.dueAt);
