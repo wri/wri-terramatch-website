@@ -2,7 +2,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { isEmpty, isEqual } from "lodash";
-import { ComponentProps, FC, useCallback, useRef, useState } from "react";
+import { ComponentProps, FC, useCallback, useEffect, useRef, useState } from "react";
 
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import MultiActionButton from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";
@@ -24,6 +24,9 @@ const useStableValue = <T,>(value: T): T => {
   if (!isEqual(ref.current, value)) ref.current = value;
   return ref.current;
 };
+
+const MAX_INLINE_FILTERS_REM = 45;
+const INLINE_FILTERS_SPACING_REM = 5;
 
 const ToolbarTable: FC<ToolbarTableProps> = ({
   search,
@@ -76,135 +79,187 @@ const ToolbarTable: FC<ToolbarTableProps> = ({
   );
 
   const hasContentRight = actions != null || button != null || !isEmpty(tooltipContent);
+  const hasSelectedFilters = selectedFilters != null && selectedFilters.length > 0;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const leadingRef = useRef<HTMLDivElement>(null);
+  const trailingRef = useRef<HTMLDivElement>(null);
+  const filtersMeasureRef = useRef<HTMLDivElement>(null);
+  const [dropActions, setDropActions] = useState(false);
+  const canDropActions = hasSelectedFilters && hasContentRight;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!canDropActions || container == null) {
+      setDropActions(false);
+      return;
+    }
+
+    const updateDropActions = () => {
+      const remSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const leadingWidth = leadingRef.current?.offsetWidth ?? 0;
+      const trailingWidth = trailingRef.current?.offsetWidth ?? 0;
+      const filtersWidth = (filtersMeasureRef.current?.offsetWidth ?? 0) + INLINE_FILTERS_SPACING_REM * remSize;
+      const availableWidth = container.clientWidth - leadingWidth - trailingWidth;
+      setDropActions(availableWidth < Math.min(filtersWidth, MAX_INLINE_FILTERS_REM * remSize));
+    };
+
+    const observer = new ResizeObserver(updateDropActions);
+    observer.observe(container);
+    if (leadingRef.current != null) observer.observe(leadingRef.current);
+    if (trailingRef.current != null) observer.observe(trailingRef.current);
+    if (filtersMeasureRef.current != null) observer.observe(filtersMeasureRef.current);
+    return () => observer.disconnect();
+  }, [canDropActions]);
+
+  const filterGroupContent = (
+    <>
+      {filters != null && filters.length > 0 ? (
+        <Flex className="text-14 text-theme-neutral-900 flex-wrap items-center gap-3">
+          {t("Filter by:")}
+
+          {filters.map((filter, index) => (
+            <MultiActionButton key={index} {...filter} size="small" />
+          ))}
+        </Flex>
+      ) : (
+        <Button
+          variant="secondary"
+          size="small"
+          onClick={onClickFilterButton}
+          leftIcon={<FilterIcon />}
+          disabled={isLocked}
+        >
+          {selectedFilters && selectedFilters.length > 0
+            ? t("Filter" + " (" + selectedFilters.length + ")")
+            : t("Add Filter")}
+        </Button>
+      )}
+      {isLocked && (
+        <Flex className="items-center gap-1.5">
+          <LockIcon boxSize="0.875rem" color="neutral.700" />
+          <Text textStyle="300" color="neutral.700">
+            {lockedMessage}
+          </Text>
+        </Flex>
+      )}
+      <FilterTag selectedFilters={selectedFilters} />
+
+      {showClearFilters && (
+        <Button variant="secondary" size="small" leftIcon={<CloseIcon />} disabled={isLocked} onClick={onClearFilters}>
+          {t("Clear All Filters")}
+        </Button>
+      )}
+    </>
+  );
 
   return (
-    <Toolbar
-      className={classNames("max-w-full gap-4 mobile:mb-6 mobile:flex-col mobile:!items-start mobile:gap-0", className)}
-      classNameContentLeft={classNames(
-        "!max-w-full mobile:w-full",
-        { "min-w-0 flex-1 !shrink ": hasContentRight },
-        classNameContentLeft
+    <Box ref={containerRef} position="relative">
+      {canDropActions && (
+        <Flex
+          ref={filtersMeasureRef}
+          aria-hidden
+          className="pointer-events-none invisible absolute top-0 left-0 h-0 w-max items-center gap-4 overflow-hidden"
+        >
+          {filterGroupContent}
+        </Flex>
       )}
-      contentLeft={
-        <Flex className="min-w-0 max-w-full items-center gap-4 mobile:w-full mobile:flex-col mobile:items-start mobile:gap-0 mobile:gap-y-4 ">
-          {search != null && (
-            <Flex className="w-full min-w-max max-w-max items-center gap-4 mobile:min-w-0 mobile:max-w-full">
-              {!showSearchInput &&
-                (cacheKey == null ? [search.resetKey ?? "search"] : cachedSearchKeys).map(key => (
-                  <Box
-                    key={key}
-                    onKeyDown={handleKeyDown}
-                    className={classNames(classNameContentSearch, { hidden: cacheKey != null && key !== cacheKey })}
-                  >
-                    <Search
-                      {...({
-                        placeholder: search.placeholder,
-                        disabled: search.disabled === true || isLocked,
-                        options: stableOptions,
-                        resultsMaxHeight: search.resultsMaxHeight,
-                        isLoading: search.isLoading,
-                        displayResults: search.displayResults ?? "none",
-                        value: search.value,
-                        onChange: handleSearchChange,
-                        size: "default"
-                      } as SearchProps)}
-                      onSelect={search.onSelect as ComponentProps<typeof Search>["onSelect"]}
-                    />
-                  </Box>
-                ))}
+      <Toolbar
+        className={classNames(
+          "max-w-full gap-4 mobile:mb-6 mobile:flex-col mobile:!items-start mobile:gap-0",
+          { "flex-wrap": dropActions },
+          className
+        )}
+        classNameContentLeft={classNames(
+          "!max-w-full mobile:w-full",
+          { "min-w-0 flex-1 !shrink ": hasContentRight },
+          classNameContentLeft
+        )}
+        contentLeft={
+          <Flex className="min-w-0 max-w-full items-center gap-4 mobile:w-full mobile:flex-col mobile:items-start mobile:gap-0 mobile:gap-y-4 ">
+            <Flex
+              ref={leadingRef}
+              className="min-w-max items-center gap-4 mobile:w-full mobile:min-w-0 mobile:flex-col mobile:items-start mobile:gap-0 mobile:gap-y-4"
+            >
+              {search != null && (
+                <Flex className="w-full min-w-max max-w-max items-center gap-4 mobile:min-w-0 mobile:max-w-full">
+                  {!showSearchInput &&
+                    (cacheKey == null ? [search.resetKey ?? "search"] : cachedSearchKeys).map(key => (
+                      <Box
+                        key={key}
+                        onKeyDown={handleKeyDown}
+                        className={classNames(classNameContentSearch, { hidden: cacheKey != null && key !== cacheKey })}
+                      >
+                        <Search
+                          {...({
+                            placeholder: search.placeholder,
+                            disabled: search.disabled === true || isLocked,
+                            options: stableOptions,
+                            resultsMaxHeight: search.resultsMaxHeight,
+                            isLoading: search.isLoading,
+                            displayResults: search.displayResults ?? "none",
+                            value: search.value,
+                            onChange: handleSearchChange,
+                            size: "default"
+                          } as SearchProps)}
+                          onSelect={search.onSelect as ComponentProps<typeof Search>["onSelect"]}
+                        />
+                      </Box>
+                    ))}
 
-              {(search.count != null || search.label != null) && (
-                <Flex className="flex-shrink-0 items-center gap-1 whitespace-nowrap">
-                  <Text textStyle="400-bold" color="primary.900">
-                    {search.count != null ? `${search.count.toLocaleString("en-US")}` : ""}
-                  </Text>
+                  {(search.count != null || search.label != null) && (
+                    <Flex className="flex-shrink-0 items-center gap-1 whitespace-nowrap">
+                      <Text textStyle="400-bold" color="primary.900">
+                        {search.count != null ? `${search.count.toLocaleString("en-US")}` : ""}
+                      </Text>
 
-                  <Text textStyle="400" color="primary.900">
-                    {search.label}
-                  </Text>
+                      <Text textStyle="400" color="primary.900">
+                        {search.label}
+                      </Text>
+                    </Flex>
+                  )}
                 </Flex>
               )}
+
+              {quickFilter != null && (
+                <Button
+                  className={classNames("shrink-0", {
+                    "!border-theme-success-300 !bg-theme-success-100 !text-theme-success-900": quickFilter.active
+                  })}
+                  variant="secondary"
+                  size="small"
+                  rightIcon={quickFilter.active ? <CloseIcon boxSize={2.5} color="success.900" /> : undefined}
+                  disabled={isLocked}
+                  onClick={quickFilter.onClick}
+                >
+                  {quickFilter.label}
+                </Button>
+              )}
             </Flex>
-          )}
 
-          {quickFilter != null && (
-            <Button
-              className={classNames("shrink-0", {
-                "!border-theme-success-300 !bg-theme-success-100 !text-theme-success-900": quickFilter.active
-              })}
-              variant="secondary"
-              size="small"
-              rightIcon={quickFilter.active ? <CloseIcon boxSize={2.5} color="success.900" /> : undefined}
-              disabled={isLocked}
-              onClick={quickFilter.onClick}
-            >
-              {quickFilter.label}
-            </Button>
-          )}
-
-          {search != null && (filters != null || selectedFilters != null) && (
-            <SimpleDivider backgroundColor="neutral.500" className="!h-4 !w-[0.0625rem] mobile:hidden" />
-          )}
-
-          <Flex className="min-w-[0] items-center gap-4 mobile:w-full">
-            {filters != null && filters.length > 0 ? (
-              <Flex className="text-14 flex-wrap items-center gap-3 text-theme-neutral-900">
-                {t("Filter by:")}
-
-                {filters.map((filter, index) => (
-                  <MultiActionButton key={index} {...filter} size="small" />
-                ))}
-              </Flex>
-            ) : (
-              <Button
-                variant="secondary"
-                size="small"
-                onClick={onClickFilterButton}
-                leftIcon={<FilterIcon />}
-                disabled={isLocked}
-              >
-                {selectedFilters && selectedFilters.length > 0
-                  ? t("Filter" + " (" + selectedFilters.length + ")")
-                  : t("Add Filter")}
-              </Button>
+            {search != null && (filters != null || selectedFilters != null) && (
+              <SimpleDivider backgroundColor="neutral.500" className="!h-4 !w-[0.0625rem] mobile:hidden" />
             )}
-            {isLocked && (
-              <Flex className="items-center gap-1.5">
-                <LockIcon boxSize="0.875rem" color="neutral.700" />
-                <Text textStyle="300" color="neutral.700">
-                  {lockedMessage}
-                </Text>
-              </Flex>
-            )}
-            <FilterTag selectedFilters={selectedFilters} />
 
-            {showClearFilters && (
-              <Button
-                variant="secondary"
-                size="small"
-                leftIcon={<CloseIcon />}
-                disabled={isLocked}
-                onClick={onClearFilters}
-              >
-                {t("Clear All Filters")}
-              </Button>
+            <Flex className="min-w-0 items-center gap-4 mobile:w-full">{filterGroupContent}</Flex>
+          </Flex>
+        }
+        classNameContentCenter={classNames({ hidden: dropActions })}
+        classNameContentRight={classNames({ "order-last basis-full mobile:order-none": dropActions })}
+        contentRight={
+          <Flex ref={trailingRef} gap={2} alignItems="center" justifyContent="right" className="ml-auto w-max">
+            {actions}
+            {button != null && <Button {...button} size="small" />}
+
+            {tooltipContent && (
+              <Tooltip content={tooltipContent} position="top">
+                <InfoIcon className="text-theme-neutral-800" />
+              </Tooltip>
             )}
           </Flex>
-        </Flex>
-      }
-      contentRight={
-        <Flex gap={2} alignItems="center" justifyContent="right">
-          {actions}
-          {button != null && <Button {...button} size="small" />}
-
-          {tooltipContent && (
-            <Tooltip content={tooltipContent} position="top">
-              <InfoIcon className="text-theme-neutral-800" />
-            </Tooltip>
-          )}
-        </Flex>
-      }
-    />
+        }
+      />
+    </Box>
   );
 };
 
