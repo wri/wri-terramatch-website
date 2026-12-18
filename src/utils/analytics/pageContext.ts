@@ -1,6 +1,7 @@
 /** Open-ended GA4 page_context custom dimension values. */
 export type PageContext = string;
 
+export const PAGE_CONTEXT_HOME = "home";
 export const PAGE_CONTEXT_REPORT_OVERVIEW = "report_overview";
 export const PAGE_CONTEXT_REPORTS_INDEX = "reports_index";
 export const PAGE_CONTEXT_POLYGONS_INDEX = "polygons_index";

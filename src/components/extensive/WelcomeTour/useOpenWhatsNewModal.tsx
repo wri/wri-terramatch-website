@@ -10,6 +10,10 @@ export const useOpenWhatsNewModal = () => {
 
   return useCallback(() => {
     const close = () => closeModal(ModalId.WHATS_NEW_MODAL);
-    openModal(ModalId.WHATS_NEW_MODAL, <WhatsNewModal onSkip={close} onFinish={close} />, true);
+    openModal(
+      ModalId.WHATS_NEW_MODAL,
+      <WhatsNewModal openMethod="navbar_button" onSkip={close} onFinish={close} />,
+      true
+    );
   }, [closeModal, openModal]);
 };
