@@ -73,6 +73,8 @@ type ReportsIndexHeaderProps = {
   onQueryChange?: (query: string) => void;
   indexHref: string;
   entityProfile?: boolean;
+  /** Keep the filters in the URL. On by default on the reports index; an entity profile may opt in. */
+  filtersInUrl?: boolean;
   availableReportTypes?: ReportTypeOption[];
   showSearchInput?: boolean;
   isAllProjectsView?: boolean;
@@ -156,6 +158,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   onQueryChange,
   indexHref,
   entityProfile = false,
+  filtersInUrl = !entityProfile,
   availableReportTypes,
   showSearchInput = false,
   isAllProjectsView = false,
@@ -168,8 +171,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const router = useRouter();
   const { format } = useDate();
   const { setFiltersByTab } = useReportsContext();
-  // On the reports index, the filters of the tab in view are kept in the URL.
-  const { filters, setFilters } = useReportsTabFilters(activeTab, !entityProfile);
+  const { filters, setFilters } = useReportsTabFilters(activeTab, filtersInUrl);
   const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
@@ -281,10 +283,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [activeTab, entityProfile, format, needsActionActive, selectedFilters, setFilters, trackFiltersChanged]
   );
 
-  // An entity profile's filters only live in the context, so a link to the profile's reports may set them up.
+  // Filters that only live in the context are set up from a link to the reports, if it has any.
   const initialFiltersSourceRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (!entityProfile) return;
+    if (filtersInUrl) return;
     const filtersSource = `${source}:${sourceUuid}`;
     const periodFromQuery =
       dueMonthFromQuery == null || dueYearFromQuery == null
@@ -296,7 +298,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     initialFiltersSourceRef.current = filtersSource;
     const initialFilters = getInitialReportFilters(source, reportTypeFromQuery, periodFromQuery);
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [dueMonthFromQuery, dueYearFromQuery, entityProfile, reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
+  }, [dueMonthFromQuery, dueYearFromQuery, filtersInUrl, reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
