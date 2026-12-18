@@ -617,6 +617,12 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
           previousPolygonUuid,
           closeOnSave: options?.closeOnSave
         });
+        if (geometryChanged && polygon.siteId != null && polygon.siteId !== "") {
+          trackPolygonEvent("polygon_shape_edited", {
+            ...getPolygonAnalyticsContext({ entityType: "site", entityId: polygon.siteId }),
+            polygon_id: savedPolygon.polygonUuid ?? previousPolygonUuid
+          });
+        }
         if (attributesChanged && polygon.siteId != null && polygon.siteId !== "") {
           trackPolygonEvent("polygon_attributes_edited", {
             ...getPolygonAnalyticsContext({ entityType: "site", entityId: polygon.siteId }),
@@ -994,7 +1000,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       try {
         await onRunValidationWithResultsModal([{ ...savedPolygon, polygonUuid: geometryPolygonUuidForValidation }], {
           validationAfterCriteriaClear: true,
-          previousGeometryPolygonUuid
+          previousGeometryPolygonUuid,
+          shapeEdited: previousGeometryPolygonUuid != null ? true : undefined
         });
       } catch (error) {
         Log.error("Failed to run validation after saving polygon:", error);
