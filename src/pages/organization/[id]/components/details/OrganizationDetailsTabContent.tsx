@@ -9,6 +9,7 @@ import SpecialEntryRenderer, {
 } from "@/components/extensive/PageElements/PageContent/components/SpecialEntryRenderer";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useGetFormEntries } from "@/components/extensive/WizardForm/FormSummaryRow/getFormEntries";
+import { EMPTY_ANSWER_TEXT } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import WizardFormProvider from "@/context/wizardForm.provider";
 import { OrganisationFullDto } from "@/generated/v3/userService/userServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -39,7 +40,7 @@ const OrganisationDetailsSection: FC<OrganisationDetailsSectionProps> = ({
   const t = useT();
   const { id, title, started } = section;
   // Entries load asynchronously, so the scroll waits for the focused entry to be rendered.
-  const entries = useGetFormEntries({ stepId: id, values, nullText: t("Answer Not Provided") });
+  const entries = useGetFormEntries({ stepId: id, values, nullText: EMPTY_ANSWER_TEXT });
   const hasFocusEntry = entries.some(({ name }) => name === focusFieldName);
   const focusEntryRef = useRef<HTMLDivElement>(null);
 
