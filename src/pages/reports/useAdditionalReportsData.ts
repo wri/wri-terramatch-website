@@ -1,4 +1,4 @@
-import { startCase } from "lodash";
+import { startCase, uniqBy } from "lodash";
 import { useMemo } from "react";
 
 import {
@@ -166,44 +166,81 @@ const toProjectSection = (draft: ProjectSectionDraft): AdditionalReportsEntitySe
 const byYearDescending = (a: AdditionalFinancialReport, b: AdditionalFinancialReport) =>
   Number(b.year ?? 0) - Number(a.year ?? 0);
 
-export const useFinancialReportsData = (
+const toFinancialSections = (
+  financialReports: FinancialReportLightDto[],
   organisationUuid: string | null,
+  organisationName: string | null
+): AdditionalReportsEntitySection[] => {
+  const reportsByOrganisation = new Map<string, { name: string | null; reports: AdditionalFinancialReport[] }>();
+  financialReports.forEach(report => {
+    const id = report.organisationUuid ?? organisationUuid ?? UNKNOWN_ORGANISATION;
+    const organisation = reportsByOrganisation.get(id) ?? { name: null, reports: [] };
+    organisation.name ??= report.organisationName ?? (id === organisationUuid ? organisationName : null);
+    organisation.reports.push(toFinancialReport(report));
+    reportsByOrganisation.set(id, organisation);
+  });
+
+  return Array.from(reportsByOrganisation.entries())
+    .map(([id, { name, reports }]) => ({
+      id,
+      type: "organisation" as const,
+      name,
+      caption: "Organisation",
+      organisationUuid: id === UNKNOWN_ORGANISATION ? null : id,
+      groups: [
+        { id: `${id}-financial-reports`, type: "financial-report" as const, reports: reports.sort(byYearDescending) }
+      ]
+    }))
+    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+};
+
+export const useFinancialReportsData = (
+  organisationUuid: string,
   organisationName: string | null = null
 ): AdditionalReportsDataState => {
   const [loaded, financialReports, failure] = useAllPages(indexFinancialReportConnection, {
     ...INDEX_PROPS,
-    filter: organisationUuid == null ? {} : { organisationUuid }
+    filter: { organisationUuid }
   });
 
-  const sections = useMemo((): AdditionalReportsEntitySection[] => {
-    if (!loaded || failure != null) return [];
-
-    const reportsByOrganisation = new Map<string, { name: string | null; reports: AdditionalFinancialReport[] }>();
-    financialReports.forEach(report => {
-      const id = report.organisationUuid ?? organisationUuid ?? UNKNOWN_ORGANISATION;
-      const organisation = reportsByOrganisation.get(id) ?? {
-        name: report.organisationName ?? (id === organisationUuid ? organisationName : null),
-        reports: []
-      };
-      organisation.reports.push(toFinancialReport(report));
-      reportsByOrganisation.set(id, organisation);
-    });
-
-    return Array.from(reportsByOrganisation.entries())
-      .map(([id, { name, reports }]) => ({
-        id,
-        type: "organisation" as const,
-        name,
-        caption: "Organisation",
-        organisationUuid: id === UNKNOWN_ORGANISATION ? null : id,
-        groups: [
-          { id: `${id}-financial-reports`, type: "financial-report" as const, reports: reports.sort(byYearDescending) }
-        ]
-      }))
-      .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
-  }, [failure, financialReports, loaded, organisationName, organisationUuid]);
+  const sections = useMemo(
+    () => (!loaded || failure != null ? [] : toFinancialSections(financialReports, organisationUuid, organisationName)),
+    [failure, financialReports, loaded, organisationName, organisationUuid]
+  );
 
   return { loading: !loaded, sections, error: failure != null };
+};
+
+export const useAllFinancialReportsData = (
+  myOrganisationUuid: string | null | undefined,
+  myOrganisationName: string | null = null
+): AdditionalReportsDataState => {
+  const [allLoaded, allReports, allFailure] = useAllPages(indexFinancialReportConnection, {
+    ...INDEX_PROPS,
+    filter: {}
+  });
+  const [myLoaded, myReports, myFailure] = useAllPages(indexFinancialReportConnection, {
+    ...INDEX_PROPS,
+    filter: { organisationUuid: myOrganisationUuid ?? undefined },
+    enabled: myOrganisationUuid != null
+  });
+
+  const loading = myOrganisationUuid === undefined || !allLoaded || !myLoaded;
+  const error = allFailure != null && (myOrganisationUuid == null || myFailure != null);
+
+  const sections = useMemo(
+    () =>
+      loading || error
+        ? []
+        : toFinancialSections(
+            uniqBy([...(allFailure == null ? allReports : []), ...(myFailure == null ? myReports : [])], "uuid"),
+            myOrganisationUuid ?? null,
+            myOrganisationName
+          ),
+    [allFailure, allReports, error, loading, myFailure, myOrganisationName, myOrganisationUuid, myReports]
+  );
+
+  return { loading, sections, error };
 };
 
 export const useAdditionalReportsData = (
