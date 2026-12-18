@@ -24,7 +24,8 @@ const ReportsIndexPage: FC = () => {
     if (!router.isReady || initialUrlChecked) return;
     setInitialUrlChecked(true);
     if (sourceUuid == null && router.query.view == null) {
-      void router.replace(`/reports?view=${ALL_PROJECTS_VIEW_VALUE}`, undefined, { shallow: true });
+      // Keeps the rest of the query, which may hold filters.
+      void router.replace({ pathname: router.pathname, query: { ...router.query, view: ALL_PROJECTS_VIEW_VALUE } });
     }
   }, [initialUrlChecked, router, sourceUuid]);
 

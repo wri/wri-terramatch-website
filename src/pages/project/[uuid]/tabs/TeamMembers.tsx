@@ -6,6 +6,7 @@ import { FC, useCallback, useMemo, useRef, useState } from "react";
 import { bulkDeleteUserAssociations, useUserAssociations } from "@/connections/UserAssociation";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useSearchTracking } from "@/hooks/useSearchTracking";
+import { toUrlValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { getThemedColor } from "@/lib/theme";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
@@ -56,15 +57,22 @@ export const TEAM_MEMBER_ROLE_CHOICES = [
 
 const TEAM_MEMBER_ROLES = ["project-developer", "project-manager"];
 
+const TEAM_MEMBER_URL_KEYS = ["search", "role"] as const;
+
 const analytics = createTeamMembersIndexAnalytics(PAGE_CONTEXT_TEAM_MEMBERS_INDEX);
 
 const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   const t = useT();
   const isMobile = useMediaQuery("(max-width: 1200px)");
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<string | null>(null);
-  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared.
-  const [searchQuery, setSearchQuery] = useState("");
+  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared. It and the
+  // role filter are kept in the URL.
+  const {
+    filters: { search, role: roleFromUrl },
+    setFilters
+  } = useUrlFilters(TEAM_MEMBER_URL_KEYS);
+  const searchQuery = search[0] ?? "";
+  const selectedRole = roleFromUrl.find(value => TEAM_MEMBER_ROLES.includes(value)) ?? null;
   // suggestionQuery is what is typed, and drives the suggestions.
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const [deletePartnerData, setDeletePartnerData] = useState<RowData | null>(null);
@@ -81,9 +89,9 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
   const changeRole = useCallback(
     (role: string | null, clearedAll = false) => {
       analytics.trackFilterChanged({ filterField: "role", previous: selectedRole, next: role, clearedAll });
-      setSelectedRole(role);
+      setFilters({ role: role == null ? [] : [role] });
     },
-    [selectedRole]
+    [selectedRole, setFilters]
   );
 
   const handleCloseDeleteModal = useCallback(() => {
@@ -148,10 +156,10 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
 
   const applySearchQuery = useCallback(
     (query: string) => {
-      setSearchQuery(query);
+      setFilters({ search: toUrlValue(query) });
       trackSearchQueryChanged(query);
     },
-    [trackSearchQueryChanged]
+    [setFilters, trackSearchQueryChanged]
   );
 
   const handleQueryChange = useCallback(
@@ -219,6 +227,7 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
         search={{
           label: teamMembers.length === 1 ? t("Member") : t("Members"),
           placeholder: t("Search"),
+          defaultValue: searchQuery,
           options: suggestionOptions,
           displayResults: "text",
           onSelect: handleSuggestionSelect,

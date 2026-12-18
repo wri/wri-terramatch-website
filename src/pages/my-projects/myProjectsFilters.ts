@@ -3,6 +3,7 @@ import { sortBy } from "lodash";
 
 import { EntityProjectsMetaIndexQueryParams } from "@/generated/v3/entityService/entityServiceComponents";
 import { UserFramework } from "@/generated/v3/userService/userServiceSchemas";
+import { UrlFilters } from "@/hooks/useUrlFilters";
 import { Filter } from "@/types/connection";
 
 export type MyProjectsFilterOption = { value: string; title: string };
@@ -21,6 +22,35 @@ export const EMPTY_MY_PROJECTS_FILTERS: MyProjectsFilters = {
   programmes: [],
   countries: []
 };
+
+/** The URL query params that hold the filters of the page. */
+export const MY_PROJECTS_FILTER_URL_KEYS = ["status", "plantingStatus", "programme", "country"] as const;
+
+type MyProjectsUrlFilters = UrlFilters<(typeof MY_PROJECTS_FILTER_URL_KEYS)[number]>;
+
+export const fromMyProjectsUrlFilters = ({
+  status,
+  plantingStatus,
+  programme,
+  country
+}: MyProjectsUrlFilters): MyProjectsFilters => ({
+  statuses: status,
+  plantingStatuses: plantingStatus,
+  programmes: programme,
+  countries: country
+});
+
+export const toMyProjectsUrlFilters = ({
+  statuses,
+  plantingStatuses,
+  programmes,
+  countries
+}: MyProjectsFilters): MyProjectsUrlFilters => ({
+  status: statuses,
+  plantingStatus: plantingStatuses,
+  programme: programmes,
+  country: countries
+});
 
 type PlantingStatusFilter = NonNullable<EntityProjectsMetaIndexQueryParams["plantingStatus"]>[number];
 

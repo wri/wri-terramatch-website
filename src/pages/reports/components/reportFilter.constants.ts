@@ -1,6 +1,6 @@
 import type { useT } from "@transifex/react";
 
-import type { ReportPeriod } from "@/pages/reports/reportPeriodFilter";
+import { toUrlValue, UrlFilters } from "@/hooks/useUrlFilters";
 
 export type ReportTypeOption =
   | "project-report"
@@ -57,16 +57,54 @@ const REPORT_TYPE_OPTIONS: ReportTypeOption[] = [
 const isReportTypeOption = (value: string | undefined): value is ReportTypeOption =>
   REPORT_TYPE_OPTIONS.some(option => option === value);
 
-export const getInitialReportFilters = (
-  source: "project" | "site" | "nursery",
-  reportType?: string,
-  period?: ReportPeriod
-): ReportFilterState => {
-  const filters = isReportTypeOption(reportType)
-    ? { ...EMPTY_REPORT_FILTERS, reportTypes: [reportType] }
-    : getDefaultProgressFiltersForSource(source);
-  return period == null ? filters : { ...filters, dueMonth: period.month, dueYear: period.year };
-};
+/** The URL query params that hold the report filters of the reports index tab in view. */
+export const REPORT_FILTER_URL_KEYS = [
+  "reportType",
+  "status",
+  "updateStatus",
+  "dueMonth",
+  "dueYear",
+  "dueDateFrom",
+  "dueDateTo"
+] as const;
+
+type ReportFilterUrlFilters = UrlFilters<(typeof REPORT_FILTER_URL_KEYS)[number]>;
+
+export const fromReportFilterUrl = ({
+  reportType,
+  status,
+  updateStatus,
+  dueMonth,
+  dueYear,
+  dueDateFrom,
+  dueDateTo
+}: ReportFilterUrlFilters): ReportFilterState => ({
+  reportTypes: reportType.filter(isReportTypeOption),
+  statuses: status,
+  updateStatuses: updateStatus,
+  dueMonth: dueMonth[0] ?? "",
+  dueYear: dueYear[0] ?? "",
+  dueDateFrom: dueDateFrom[0] ?? "",
+  dueDateTo: dueDateTo[0] ?? ""
+});
+
+export const toReportFilterUrl = ({
+  reportTypes,
+  statuses,
+  updateStatuses,
+  dueMonth,
+  dueYear,
+  dueDateFrom,
+  dueDateTo
+}: ReportFilterState): ReportFilterUrlFilters => ({
+  reportType: reportTypes,
+  status: statuses,
+  updateStatus: updateStatuses,
+  dueMonth: toUrlValue(dueMonth),
+  dueYear: toUrlValue(dueYear),
+  dueDateFrom: toUrlValue(dueDateFrom),
+  dueDateTo: toUrlValue(dueDateTo)
+});
 
 export const formatDueDateRangeLabel = (from: string, to: string) => {
   if (from !== "" && to !== "") return `${from} — ${to}`;

@@ -44,6 +44,8 @@ type SiteIndexHeaderProps = {
   onApplyFilters: (statusFilters: SiteIndexFilterStatus[], updateFilters: SiteIndexFilterUpdate[]) => void;
   onViewChange: (value: string) => void;
   onAddSite: () => void;
+  /** The search term in effect when the page loads, shown in the search input. */
+  initialQuery: string;
   onQueryChange: (query: string) => void;
   embeddedInProject?: boolean;
   addSiteDisabled?: boolean;
@@ -62,6 +64,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   onApplyFilters,
   onViewChange,
   onAddSite,
+  initialQuery,
   onQueryChange,
   embeddedInProject = false,
   addSiteDisabled = false,
@@ -222,6 +225,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       search={{
         label: siteCount === 1 ? t("Site") : t("Sites"),
         placeholder: t("Search"),
+        defaultValue: initialQuery,
         options: suggestionOptions,
         displayResults: "text",
         onSelect: handleSuggestionSelect,

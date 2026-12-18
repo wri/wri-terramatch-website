@@ -5,16 +5,18 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
 import { useMyOrg } from "@/connections/Organisation";
-import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
+import { useReportsContext, useReportsUrlFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
 import { IndexAccordionStorageContext } from "@/hooks/useIndexAccordionOpen";
+import { INDEX_SEARCH_DEBOUNCE_MS, SEARCH_URL_KEYS } from "@/hooks/useIndexViewState";
 import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
+import { toUrlValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import type { HighLevelSelectorItem } from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector.types";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
 import type { ListItemProps } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
-import { useRouter } from "@/router/useRouter";
+import { Query, useRouter } from "@/router/useRouter";
 
 import {
   ALL_PROJECTS_VIEW_VALUE,
@@ -39,7 +41,11 @@ import { useReportsIndexFilters } from "../useReportsIndexFilters";
 import AdditionalReportsContent from "./AdditionalReportsContent";
 import ProjectReportsMetaSection from "./ProjectReportsMetaSection";
 import ProjectReportsSection from "./ProjectReportsSection";
-import { getDefaultProgressFiltersForSource, getFiltersForReportsTab } from "./reportFilter.constants";
+import {
+  getDefaultProgressFiltersForSource,
+  getFiltersForReportsTab,
+  toReportFilterUrl
+} from "./reportFilter.constants";
 import ReportsIndexBulkBar from "./ReportsIndexBulkBar";
 import ReportsIndexHeader from "./ReportsIndexHeader";
 
@@ -55,15 +61,29 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const uuidFromQuery = typeof router.query.uuid === "string" ? router.query.uuid : undefined;
   const tabFromQuery = typeof router.query.tab === "string" ? router.query.tab : undefined;
   const activeTab: ReportsIndexTab = isReportsIndexTab(tabFromQuery) ? tabFromQuery : "progress-reports";
-  // Read for the tab being rendered, so a tab switch never shows the other tab's filters.
-  const { queryByTab, setQueryByTab, accordionStates } = useReportsContext();
-  const { filters: tabFilters } = useReportsTabFilters(activeTab);
+  // The filters and search of the tab in view are kept in the URL; the context remembers the other tabs' ones.
+  const { filtersByTab, setFiltersByTab, queryByTab, setQueryByTab, accordionStates } = useReportsContext();
+  const { filters: tabFilters } = useReportsUrlFilters();
+  // A tab that hasn't been in view yet starts with the filters the page was opened with.
+  const [initialFilters] = useState(tabFilters);
   const filters = useMemo(() => getFiltersForReportsTab(tabFilters, activeTab), [activeTab, tabFilters]);
-  const query = queryByTab[activeTab] ?? "";
+  const {
+    filters: { search: searchFromUrl },
+    setFilters: setUrlSearch
+  } = useUrlFilters(SEARCH_URL_KEYS);
+  // Follows the search input as the user types; the URL catches up after a pause.
+  const query = queryByTab[activeTab] ?? searchFromUrl[0] ?? "";
   const setQuery = useCallback(
     (nextQuery: string) => setQueryByTab(current => ({ ...current, [activeTab]: nextQuery })),
     [activeTab, setQueryByTab]
   );
+  useEffect(() => {
+    const timeoutId = window.setTimeout(
+      () => setUrlSearch({ search: toUrlValue(query.trim()) }),
+      INDEX_SEARCH_DEBOUNCE_MS
+    );
+    return () => window.clearTimeout(timeoutId);
+  }, [query, setUrlSearch]);
   const accordionStorage = useMemo(() => ({ scope: activeTab, states: accordionStates }), [activeTab, accordionStates]);
   const [viewValue, setViewValue] = useState(
     viewFromQuery === ALL_PROJECTS_VIEW_VALUE ? ALL_PROJECTS_VIEW_VALUE : project.uuid
@@ -176,14 +196,14 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
     [isAllProjectsView, isSwitchingProject, progressLoading, progressSections, project.uuid]
   );
 
-  const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
   const indexHref = getReportsIndexUrl(SOURCE, project.uuid, {
     tab: activeTab,
     view:
       viewValue === ALL_PROJECTS_VIEW_VALUE || isOrganisationView || activeTab !== "progress-reports"
         ? viewValue
         : undefined,
-    reportType: reportTypeFromQuery
+    filters: tabFilters,
+    search: searchFromUrl[0]
   });
 
   const [restore, setRestore] = useState<ReportsIndexRestoreState | null>(null);
@@ -405,18 +425,17 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       }
 
       void router.replace(
-        getReportsIndexUrl(SOURCE, nextView, {
-          reportType: reportTypeFromQuery
-        }),
+        getReportsIndexUrl(SOURCE, nextView, { filters: tabFilters, search: query.trim() }),
         undefined,
         { shallow: true }
       );
     },
-    [clearSelection, project.uuid, router, activeTab, reportTypeFromQuery]
+    [clearSelection, project.uuid, router, activeTab, tabFilters, query]
   );
 
   const handleTabChange = useCallback(
     (tab: string) => {
+      if (tab === activeTab) return;
       clearSelection();
       const nextView =
         tab === "financial-reports"
@@ -425,21 +444,41 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
           ? ALL_PROJECTS_VIEW_VALUE
           : viewValue;
       setViewValue(nextView);
-      const query = { ...router.query };
+      // Remember the filters and search of the tab being left, and put the next tab's ones in the URL.
+      setFiltersByTab(current => ({ ...current, [activeTab]: tabFilters }));
+      setQueryByTab(current => ({ ...current, [activeTab]: query }));
+      const urlQuery: Query = {
+        ...router.query,
+        ...toReportFilterUrl(filtersByTab[tab] ?? initialFilters),
+        search: toUrlValue((queryByTab[tab] ?? "").trim())
+      };
       if (tab === "progress-reports" && nextView === project.uuid) {
-        delete query.view;
+        delete urlQuery.view;
       } else {
-        query.view = nextView;
+        urlQuery.view = nextView;
       }
       if (tab !== "progress-reports") {
-        query.tab = tab;
-        delete query.reportType;
+        urlQuery.tab = tab;
       } else {
-        delete query.tab;
+        delete urlQuery.tab;
       }
-      void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
+      void router.replace({ pathname: router.pathname, query: urlQuery }, undefined, { shallow: true });
     },
-    [clearSelection, isOrganisationView, project.uuid, router, viewValue]
+    [
+      activeTab,
+      clearSelection,
+      filtersByTab,
+      initialFilters,
+      isOrganisationView,
+      project.uuid,
+      query,
+      queryByTab,
+      router,
+      setFiltersByTab,
+      setQueryByTab,
+      tabFilters,
+      viewValue
+    ]
   );
 
   useEffect(() => {
@@ -463,6 +502,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         periodOptions={periodOptions}
         onTabChange={handleTabChange}
         onViewChange={handleViewChange}
+        initialQuery={query}
         onQueryChange={setQuery}
         indexHref={indexHref}
         isAllProjectsView={isAllProjectsView}

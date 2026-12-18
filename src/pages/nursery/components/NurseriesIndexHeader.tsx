@@ -40,6 +40,8 @@ type NurseriesIndexHeaderProps = {
   addNurseryHref?: string;
   onApplyFilters: (statuses: string[], updates: string[]) => void;
   onViewChange: (value: string) => void;
+  /** The search term in effect when the page loads, shown in the search input. */
+  initialQuery: string;
   onQueryChange: (query: string) => void;
   embeddedInProject?: boolean;
   showViewSelector?: boolean;
@@ -59,6 +61,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   addNurseryHref,
   onApplyFilters,
   onViewChange,
+  initialQuery,
   onQueryChange,
   embeddedInProject = false,
   showViewSelector = true
@@ -203,6 +206,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
       classNameContentSearch="w-[19rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
       search={{
         placeholder: t("Search"),
+        defaultValue: initialQuery,
         options: suggestionOptions,
         displayResults: "text",
         count: nurseryCount,

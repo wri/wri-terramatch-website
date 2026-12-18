@@ -91,6 +91,8 @@ export interface SearchProps {
   onSearchSubmit?: (query: string) => void;
   onSelect?: (option: ListItemProps) => void;
   value?: string;
+  /** The text in the input when it first renders, for an uncontrolled search. */
+  defaultValue?: string;
   onChange?: (value: string) => void;
   count?: number;
 }

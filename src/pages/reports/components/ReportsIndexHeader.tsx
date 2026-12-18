@@ -2,13 +2,13 @@ import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { uniqBy } from "lodash";
-import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { useReportingFramework } from "@/connections/ReportingFramework";
 import { getReportStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
-import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
+import { useReportsUrlFilters } from "@/context/reports.provider";
 import { useDate } from "@/hooks/useDate";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
@@ -29,21 +29,13 @@ import { FilterChangeSource, getNeedsActionChange } from "@/utils/analytics/need
 import { IndexFilterValues, trackIndexSearchUsed } from "@/utils/analytics/reportsIndexAnalytics";
 
 import type { TreeSpeciesUploadPeriod } from "../reportIndex.types";
-import {
-  ALL_PROJECTS_VIEW_VALUE,
-  getReportsIndexUrl,
-  isReportsIndexTab,
-  isReportsNeedsActionSelection,
-  REPORTS_INDEX_TABS,
-  withReportsIndexReturn
-} from "../reportIndex.utils";
+import { ALL_PROJECTS_VIEW_VALUE, isReportsNeedsActionSelection, withReportsIndexReturn } from "../reportIndex.utils";
 import { ReportPeriodOptions } from "../reportPeriodFilter";
 import {
   clearReportPeriodFilters,
   EMPTY_REPORT_FILTERS,
   formatReportPeriodLabel,
   getFiltersForReportsTab,
-  getInitialReportFilters,
   getReportPeriodControl,
   getReportTypeLabels,
   hasReportTypeFilter,
@@ -56,7 +48,6 @@ import AddTreeSpeciesAction, { REPORT_ACTION_DISABLED_CLASS } from "./TreeSpecie
 type ReportsIndexHeaderProps = {
   activeTab: string;
   source: "project" | "site" | "nursery";
-  sourceUuid?: string;
   projectUuid: string;
   projectFrameworkKey: string | null;
   reportCount: number;
@@ -69,6 +60,8 @@ type ReportsIndexHeaderProps = {
   periodOptions: ReportPeriodOptions;
   onTabChange: (tab: string) => void;
   onViewChange: (value: string) => void;
+  /** The search term in effect when the page loads, shown in the search input. */
+  initialQuery?: string;
   /** Omit to hide the search box, e.g. on a single site / nursery profile where searching adds nothing. */
   onQueryChange?: (query: string) => void;
   indexHref: string;
@@ -141,7 +134,6 @@ const toIndexFilterValues = (
 const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   activeTab,
   source,
-  sourceUuid,
   projectUuid,
   projectFrameworkKey,
   reportCount,
@@ -152,6 +144,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   periodOptions,
   onTabChange,
   onViewChange,
+  initialQuery,
   onQueryChange,
   indexHref,
   entityProfile = false,
@@ -166,13 +159,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const t = useT();
   const router = useRouter();
   const { format } = useDate();
-  const { setFiltersByTab } = useReportsContext();
-  const { filters, setFilters } = useReportsTabFilters(activeTab);
+  const { filters, setFilters } = useReportsUrlFilters();
   const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
-
-  const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
-  const dueMonthFromQuery = typeof router.query.dueMonth === "string" ? router.query.dueMonth : undefined;
-  const dueYearFromQuery = typeof router.query.dueYear === "string" ? router.query.dueYear : undefined;
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
@@ -279,21 +267,6 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [activeTab, entityProfile, format, needsActionActive, selectedFilters, setFilters, trackFiltersChanged]
   );
 
-  const initialFiltersSourceRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const filtersSource = `${source}:${sourceUuid}`;
-    const periodFromQuery =
-      dueMonthFromQuery == null || dueYearFromQuery == null
-        ? undefined
-        : { month: dueMonthFromQuery, year: dueYearFromQuery };
-    if (reportTypeFromQuery == null && periodFromQuery == null && initialFiltersSourceRef.current === filtersSource) {
-      return;
-    }
-    initialFiltersSourceRef.current = filtersSource;
-    const initialFilters = getInitialReportFilters(source, reportTypeFromQuery, periodFromQuery);
-    setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [dueMonthFromQuery, dueYearFromQuery, reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
-
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
     if (projectFrameworkKey == null) return;
@@ -387,25 +360,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateStatusOptions
   ]);
 
-  const clearFilters = useCallback(() => {
-    updateActiveFilters(EMPTY_REPORT_FILTERS, "clearAll");
-    // On an entity profile tab the filters are local; never navigate away to the reports index.
-    if (entityProfile) return;
-    if (source === "project") {
-      if (router.query.reportType == null) return;
-      const query = { ...router.query };
-      delete query.reportType;
-      void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
-      return;
-    }
-
-    void router.replace(
-      getReportsIndexUrl("project", projectUuid, {
-        tab: isReportsIndexTab(activeTab) ? activeTab : undefined,
-        view: viewValue === ALL_PROJECTS_VIEW_VALUE ? ALL_PROJECTS_VIEW_VALUE : undefined
-      })
-    );
-  }, [activeTab, entityProfile, projectUuid, router, source, updateActiveFilters, viewValue]);
+  const clearFilters = useCallback(() => updateActiveFilters(EMPTY_REPORT_FILTERS, "clearAll"), [updateActiveFilters]);
 
   const toolbarBackground = entityProfile ? "!bg-theme-neutral-100" : "!bg-theme-neutral-200";
 
@@ -470,6 +425,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
               ? undefined
               : {
                   placeholder: t("Search"),
+                  defaultValue: initialQuery,
                   options:
                     searchSuggestions != null ? localSuggestionOptions : suggestionsEnabled ? suggestionOptions : [],
                   displayResults: hasSuggestions ? "text" : "none",

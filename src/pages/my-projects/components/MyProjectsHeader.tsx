@@ -30,6 +30,8 @@ type MyProjectsHeaderProps = {
   filterOptions: MyProjectsFilterOptions;
   onApplyFilters: (filters: MyProjectsFilters) => void;
   onClearFilters: () => void;
+  /** The search term in effect when the page loads, shown in the search input. */
+  initialQuery: string;
   onQueryChange: (query: string) => void;
   onQuerySubmit: (query: string) => void;
 };
@@ -42,6 +44,7 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   filterOptions,
   onApplyFilters,
   onClearFilters,
+  initialQuery,
   onQueryChange,
   onQuerySubmit
 }) => {
@@ -130,6 +133,7 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
             classNameContentSearch="w-[15.25rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
             search={{
               placeholder: t("Search"),
+              defaultValue: initialQuery,
               options: suggestionOptions,
               displayResults: "text",
               count: projectCount,
