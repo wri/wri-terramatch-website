@@ -127,7 +127,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setPolygonSearch,
     setPolygonFilters,
     handleClearPolygonFilters
-  } = useSitePolygonFilters({ t });
+  } = useSitePolygonFilters({ t, inUrl: true });
 
   const {
     pageNumber: tablePageNumber,
