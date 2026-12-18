@@ -2,19 +2,25 @@ import { Box, Flex, Grid } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useMemo, useState } from "react";
 
+import {
+  FinancialQuestionGroup,
+  getFinancialQuestionGroups
+} from "@/components/elements/Inputs/FinancialTableInput/types";
 import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { getShortPeriodLabel } from "@/components/extensive/WizardForm/utils";
+import Loader from "@/components/generic/Loading/Loader";
 import { FinancialReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { getEntitySetupButtonLabel, getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
+import { useEntityForm } from "@/hooks/useFormGet";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 import {
+  FinancialYearSummary,
   getExternalFinanceByYear,
   getFinancialYearSummaries,
-  hasStandaloneRevenue,
   NON_PROFIT_ORGANISATION_TYPE
 } from "@/utils/financialReport";
 
@@ -25,6 +31,14 @@ import FinancialInsightsEmptyState from "../components/overview/FinancialInsight
 import NetProfitChart from "../components/overview/NetProfitChart";
 import OperatingBudgetChart from "../components/overview/OperatingBudgetChart";
 import RevenueChart from "../components/overview/RevenueChart";
+
+// The summary values each financial question collects, used to tell whether its chart has data.
+const GROUP_SUMMARY_KEYS: Partial<Record<FinancialQuestionGroup, (keyof FinancialYearSummary)[]>> = {
+  profit: ["revenue", "expenses", "profit"],
+  revenue: ["revenue"],
+  budget: ["budget"],
+  "current-ratio": ["currentRatio", "currentAssets", "currentLiabilities"]
+};
 
 type FinancialReportOverviewTabProps = {
   report: FinancialReportFullDto;
@@ -64,33 +78,36 @@ const FinancialReportOverviewTab: FC<FinancialReportOverviewTabProps> = ({ repor
     [report.status, report.updateRequestStatus]
   );
 
-  const { summaries, externalFinance, hasInsights, isStandaloneRevenue } = useMemo(() => {
+  // The charts follow the financial questions on the report's form.
+  const { isLoading: isFormLoading, form } = useEntityForm("financialReports", report.uuid);
+  const { formGroups, hasFundingTypes } = useMemo(() => {
+    const questions = (form?.sections ?? []).flatMap(({ questions }) => questions);
+    return {
+      formGroups: questions
+        .filter(({ inputType }) => inputType === "financialIndicators")
+        .flatMap(({ collection }) => getFinancialQuestionGroups(collection).groups),
+      hasFundingTypes: questions.some(({ inputType }) => inputType === "fundingType")
+    };
+  }, [form?.sections]);
+
+  const { summaries, externalFinance, hasInsights } = useMemo(() => {
     // A due report has not been started, so any data it carries was prefilled from a previous period.
-    if (isReportDue) return { summaries: [], externalFinance: [], hasInsights: false, isStandaloneRevenue: false };
+    if (isReportDue) return { summaries: [], externalFinance: [], hasInsights: false };
 
     const yearSummaries = getFinancialYearSummaries(report.financialCollection ?? [], report.currency);
     const externalFinanceByYear = getExternalFinanceByYear(
       report.fundingTypes ?? [],
       yearSummaries.map(({ year }) => year)
     );
-    const hasIndicatorData = yearSummaries.some(summary =>
-      isEnterprise
-        ? summary.revenue != null ||
-          summary.expenses != null ||
-          summary.profit != null ||
-          summary.currentRatio != null ||
-          summary.currentAssets != null ||
-          summary.currentLiabilities != null
-        : summary.budget != null || summary.revenue != null
-    );
+    const summaryKeys = formGroups.flatMap(group => GROUP_SUMMARY_KEYS[group] ?? []);
+    const hasIndicatorData = yearSummaries.some(summary => summaryKeys.some(key => summary[key] != null));
 
     return {
       summaries: yearSummaries,
       externalFinance: externalFinanceByYear,
-      hasInsights: hasIndicatorData || externalFinanceByYear.some(({ amount }) => amount != null),
-      isStandaloneRevenue: hasStandaloneRevenue(yearSummaries)
+      hasInsights: hasIndicatorData || (hasFundingTypes && externalFinanceByYear.some(({ amount }) => amount != null))
     };
-  }, [isEnterprise, isReportDue, report.currency, report.financialCollection, report.fundingTypes]);
+  }, [formGroups, hasFundingTypes, isReportDue, report.currency, report.financialCollection, report.fundingTypes]);
 
   // Enterprise reports have a taller insights column, so the About section moves into the sidebar.
   const showAboutInSidebar = hasInsights && isEnterprise;
@@ -115,25 +132,29 @@ const FinancialReportOverviewTab: FC<FinancialReportOverviewTabProps> = ({ repor
                 : undefined
             }
           >
-            {hasInsights ? (
+            {isFormLoading ? (
+              <Loader className="h-32 w-full" />
+            ) : hasInsights ? (
               <Grid templateColumns={{ base: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }} gap={5}>
                 {isEnterprise ? (
                   <>
-                    {isStandaloneRevenue ? (
-                      <RevenueChart summaries={summaries} />
-                    ) : (
-                      <NetProfitChart summaries={summaries} />
+                    {formGroups.includes("profit") && <NetProfitChart summaries={summaries} />}
+                    {formGroups.includes("revenue") && <RevenueChart summaries={summaries} />}
+                    {formGroups.includes("budget") && <OperatingBudgetChart summaries={summaries} />}
+                    {formGroups.includes("current-ratio") && <CurrentRatioChart summaries={summaries} />}
+                    {hasFundingTypes && (
+                      <Box gridColumn="1 / -1" minWidth={0}>
+                        <ExternalFinanceChart data={externalFinance} />
+                      </Box>
                     )}
-                    <CurrentRatioChart summaries={summaries} />
-                    <Box gridColumn="1 / -1" minWidth={0}>
-                      <ExternalFinanceChart data={externalFinance} />
-                    </Box>
                   </>
                 ) : (
                   <>
-                    <OperatingBudgetChart summaries={summaries} />
-                    {isStandaloneRevenue && <RevenueChart summaries={summaries} />}
-                    <ExternalFinanceChart data={externalFinance} />
+                    {formGroups.includes("budget") && <OperatingBudgetChart summaries={summaries} />}
+                    {formGroups.includes("revenue") && <RevenueChart summaries={summaries} />}
+                    {formGroups.includes("profit") && <NetProfitChart summaries={summaries} />}
+                    {formGroups.includes("current-ratio") && <CurrentRatioChart summaries={summaries} />}
+                    {hasFundingTypes && <ExternalFinanceChart data={externalFinance} />}
                   </>
                 )}
               </Grid>

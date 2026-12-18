@@ -27,7 +27,7 @@ const getFinancialCollections = (questions: BuilderQuestion[]): (string | null |
   ]);
 
 // The Profit Analysis and Revenue questions both own the revenue collection, so they can't be on the same form.
-const validateProfitAndRevenue = (_: unknown, values: BuilderValues) => {
+export const validateProfitAndRevenue = (_: unknown, values: BuilderValues) => {
   const collections = getFinancialCollections((values.steps ?? []).flatMap(({ fields }) => fields ?? []));
   return collections.includes("profit") && collections.includes("revenue")
     ? "Profit Analysis and Revenue cannot be added to the same form"
