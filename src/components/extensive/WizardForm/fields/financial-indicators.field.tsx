@@ -1,10 +1,11 @@
-import { uniq } from "lodash";
+import { sortBy, uniq } from "lodash";
 import * as yup from "yup";
 
 import FinancialIndicatorsAdditionalOptions from "@/admin/modules/form/components/FormBuilder/AdditionalOptions/FinancialIndicatorsAdditionalOptions";
 import RHFFinancialIndicatorsDataTable from "@/components/elements/Inputs/FinancialTableInput/RHFFinancialIndicatorTable";
 import {
   FinancialIndicator,
+  FinancialQuestionGroup,
   getFinancialQuestionGroups,
   hasRequiredDocumentationFiles
 } from "@/components/elements/Inputs/FinancialTableInput/types";
@@ -17,10 +18,50 @@ import { FormFieldFactory } from "@/components/extensive/WizardForm/types";
 import { isNotNull } from "@/utils/array";
 import { addValidationWith, arrayValidator } from "@/utils/yup";
 
+// The values the developer enters for each year of a financial overview question (the ratios are calculated).
+// The table saves 0 for every year that wasn't filled in, so a 0 counts as a missing value.
+const REQUIRED_YEAR_COLLECTIONS: Partial<Record<FinancialQuestionGroup, string[]>> = {
+  budget: ["budget"],
+  "current-ratio": ["current-assets", "current-liabilities"],
+  "exchange-rate": ["exchange-rate"],
+  profit: ["revenue", "expenses"],
+  revenue: ["revenue"]
+};
+
+const isYear = (indicator: FinancialIndicator, year: number) => Number(indicator.year) === year;
+
 export const FinancialIndicatorsField: FormFieldFactory = {
   addValidation: addValidationWith(field => {
-    const { validation, collection } = field;
-    if (!getFinancialQuestionGroups(collection).groups.includes("documentation")) return arrayValidator(field);
+    const { validation, collection, years } = field;
+    const { groups, isLegacy } = getFinancialQuestionGroups(collection);
+    // A required financial overview question needs every year selected on the form to be completed.
+    const requiredYears = validation?.required === true && !isLegacy ? sortBy(years ?? []) : [];
+
+    if (!groups.includes("documentation")) {
+      if (requiredYears.length === 0) return arrayValidator(field);
+
+      const collections = REQUIRED_YEAR_COLLECTIONS[groups[0]] ?? [];
+      return yup.array().test("required-years", function (value) {
+        const indicators: FinancialIndicator[] = Array.isArray(value) ? value : [];
+        const missingYears = requiredYears.filter(year =>
+          collections.some(
+            collection =>
+              !indicators.some(
+                indicator =>
+                  indicator.collection === collection &&
+                  isYear(indicator, year) &&
+                  indicator.amount != null &&
+                  indicator.amount !== 0
+              )
+          )
+        );
+        return missingYears.length === 0
+          ? true
+          : this.createError({
+              message: `Data is required for years ${missingYears.join(", ")}. Please complete each year.`
+            });
+      });
+    }
 
     return yup.array().test("required-documentation", function (value) {
       // Documentation is only mandatory when the form question itself is marked required.
@@ -44,6 +85,23 @@ export const FinancialIndicatorsField: FormFieldFactory = {
         return this.createError({
           message: "At least one document upload is required. Please upload at least one supporting document."
         });
+      }
+
+      // Each year selected on a financial overview question needs its own documents.
+      if (requiredYears.length > 0) {
+        const missingDocumentYears = requiredYears.filter(
+          year =>
+            !documentationEntries.some(
+              (entry: FinancialIndicator) => isYear(entry, year) && hasRequiredDocumentationFiles(entry.documentation)
+            )
+        );
+        return missingDocumentYears.length === 0
+          ? true
+          : this.createError({
+              message: `Document upload is required for years ${missingDocumentYears.join(
+                ", "
+              )}. Please upload at least one supporting document for each year.`
+            });
       }
 
       const missingYears = documentationEntries
@@ -89,7 +147,7 @@ export const FinancialIndicatorsField: FormFieldFactory = {
         FINANCIAL_TABLE_GROUPS[group].some(collection => presentCollections.has(collection))
     );
     const documentation = questionGroups.includes("documentation") ? getDocumentationEntries(indicators) : [];
-    const years = field.years ?? uniq(indicators.map(({ year }) => year).filter(isNotNull)).sort((a, b) => a - b);
+    const years = sortBy(field.years ?? uniq(indicators.map(({ year }) => year).filter(isNotNull)));
     const hasContent = (groups.length > 0 && years.length > 0) || documentation.length > 0;
 
     entries.push({

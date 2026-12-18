@@ -1,3 +1,4 @@
+import { sortBy } from "lodash";
 import { FC, MutableRefObject } from "react";
 import { FormDataConsumerRenderParams, required, SelectArrayInput } from "react-admin";
 
@@ -59,6 +60,8 @@ const FinancialIndicatorsAdditionalOptions: FC<FinancialIndicatorsAdditionalOpti
           return { id: year, name: year };
         })}
       fullWidth
+      // Saved in chronological order, so the form shows the years in that order whatever order they were picked in.
+      parse={(value: number[] | undefined) => (value == null ? value : sortBy(value))}
       validate={
         collection === "profit" || collection === "revenue" ? [required(), validateProfitAndRevenue] : required()
       }

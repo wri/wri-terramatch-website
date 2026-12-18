@@ -1,4 +1,4 @@
-import { debounce, Dictionary } from "lodash";
+import { debounce, Dictionary, sortBy } from "lodash";
 import { useEffect, useMemo } from "react";
 import { UseControllerProps, UseFormReturn } from "react-hook-form";
 import { v4 as uuidv4 } from "uuid";
@@ -232,9 +232,12 @@ export function formatFinancialData(
     return sym ? `${sym} ${num}` : num;
   };
 
+  // Forms saved before the years were sorted on save can hold them in the order they were picked.
+  const sortedYears = years == null ? undefined : sortBy(years);
+
   return {
     forProfitAnalysisData:
-      years?.map(year => {
+      sortedYears?.map(year => {
         const row: Dictionary<FinancialIndicator> = groupedData.forProfitAnalysisData[year] ?? {};
         return {
           uuid: row.revenue?.uuid ?? row.expenses?.uuid ?? row.profit?.uuid ?? uuidv4(),
@@ -248,7 +251,7 @@ export function formatFinancialData(
         };
       }) ?? [],
     nonProfitAnalysisData:
-      years?.map(year => {
+      sortedYears?.map(year => {
         const row = groupedData.nonProfitAnalysisData[year] ?? {};
         return {
           uuid: row.budget?.uuid ?? uuidv4(),
@@ -260,7 +263,7 @@ export function formatFinancialData(
     // Standalone revenue shares the "revenue" collection with the net profit section; only one of the
     // two sections is ever enabled on a given question.
     revenueAnalysisData:
-      years?.map(year => {
+      sortedYears?.map(year => {
         const revenue = groupedData.forProfitAnalysisData[year]?.revenue;
         return {
           uuid: revenue?.uuid ?? uuidv4(),
@@ -270,7 +273,7 @@ export function formatFinancialData(
         };
       }) ?? [],
     currentRatioData:
-      years?.map(year => {
+      sortedYears?.map(year => {
         const row: Dictionary<FinancialIndicator> = groupedData.currentRatioData[year] ?? {};
         return {
           uuid:
@@ -285,7 +288,7 @@ export function formatFinancialData(
         };
       }) ?? [],
     documentationData:
-      years?.map((year): DocumentationData => {
+      sortedYears?.map((year): DocumentationData => {
         const row = groupedData.documentationData[year];
         const emptyDoc: DocumentationData = {
           uuid: uuidv4(),
@@ -306,7 +309,7 @@ export function formatFinancialData(
         };
       }) ?? [],
     exchangeRateData:
-      years?.map(year => {
+      sortedYears?.map(year => {
         const row = groupedData.exchangeRateData[year];
         return {
           uuid: row?.uuid ?? uuidv4(),
