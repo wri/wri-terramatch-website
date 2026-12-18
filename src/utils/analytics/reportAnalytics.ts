@@ -21,7 +21,6 @@ export type ReportEntityType =
   | "financial-report"
   | "disturbance-report"
   | "srp-report";
-export type ReportUserRole = "admin" | "project-developer";
 
 export type { PageContext };
 export {
@@ -75,12 +74,6 @@ export const resolveReportEntityTypeFromEntityName = (entityName?: EntityName | 
   return REPORT_ENTITY_NAMES[entityName] ?? null;
 };
 
-export const getAnalyticsUserRole = (): ReportUserRole => {
-  if (typeof window === "undefined") return "project-developer";
-
-  return window.location.pathname.startsWith("/admin") ? "admin" : "project-developer";
-};
-
 export const isReportReopenedStatus = (status?: string | null): boolean =>
   status === "draft" || status === "information-required";
 
@@ -106,7 +99,7 @@ type ReportAnalyticsContext = {
   entity?: FormAnalyticsEntity;
   entityType: ReportEntityType;
   entityId: string;
-  userRole?: ReportUserRole;
+  userRole?: string;
 };
 
 export const trackReportAnalyticsEvent = (

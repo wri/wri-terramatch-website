@@ -27,11 +27,8 @@ import { v3EntityName } from "@/helpers/entity";
 import { useRequestComplete } from "@/hooks/useConnectionUpdate";
 import { useEntityForm } from "@/hooks/useFormGet";
 import { SingularEntityName } from "@/types/common";
-import {
-  getAnalyticsUserRole,
-  resolveReportEntityTypeFromAdminResource,
-  trackReportAnalyticsEvent
-} from "@/utils/analytics/reportAnalytics";
+import { resolveReportEntityTypeFromAdminResource, trackReportAnalyticsEvent } from "@/utils/analytics/reportAnalytics";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
 import { isNotNull } from "@/utils/array";
 
 type StatusFormValues = {

@@ -2,6 +2,7 @@ import { pickBy } from "lodash";
 
 import { POLYGON_REVIEW_PATH } from "@/pages/polygon-review/utils/polygonReviewUrl";
 import { PAGE_CONTEXT_POLYGONS_INDEX } from "@/utils/analytics/pageContext";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
 
 type PolygonEventName =
   | "polygon_drawn"
@@ -263,6 +264,7 @@ export const trackPolygonEvent = (eventName: PolygonEventName, { source, ...para
 
   pushToDataLayer(eventName, {
     page_context: getPolygonsIndexPageContext(),
+    user_role: getAnalyticsUserRole(),
     ...params,
     polygon_source: source ?? params.polygon_source
   });
@@ -299,7 +301,7 @@ export const trackOnboardingCardEvent = (eventName: OnboardingCardEventName, par
 };
 
 export const trackReportsIndexEvent = (eventName: ReportsIndexEventName, params: Ga4EventParams): void => {
-  trackGa4Event(eventName, params);
+  trackGa4Event(eventName, { user_role: getAnalyticsUserRole(), ...params });
 };
 
 export const trackSideNavigationEvent = (eventName: SideNavigationEventName, params: Ga4EventParams): void => {
@@ -316,5 +318,9 @@ export type PolygonIssueEventName = "polygon_issue_clicked";
 export const trackPolygonIssueEvent = (eventName: PolygonIssueEventName, params: Ga4EventParams): void => {
   if (typeof window === "undefined") return;
 
-  trackGa4Event(eventName, { page_context: getPolygonsIndexPageContext(), ...params });
+  trackGa4Event(eventName, {
+    page_context: getPolygonsIndexPageContext(),
+    user_role: getAnalyticsUserRole(),
+    ...params
+  });
 };

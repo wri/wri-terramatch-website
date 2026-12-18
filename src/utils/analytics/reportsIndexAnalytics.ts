@@ -7,12 +7,8 @@ import {
   PageContext,
   REPORT_OPENED_ENTRY_POINT_INDEX_ROW_ACTION
 } from "@/utils/analytics/pageContext";
-import {
-  getAnalyticsUserRole,
-  ReportEntityType,
-  ReportUserRole,
-  trackReportAnalyticsEvent
-} from "@/utils/analytics/reportAnalytics";
+import { ReportEntityType, trackReportAnalyticsEvent } from "@/utils/analytics/reportAnalytics";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
 import { FormAnalyticsEntity, Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
 
 type IndexSortField =
@@ -226,7 +222,7 @@ export const trackReportsIndexReportOpened = ({
   entityType: ReportEntityType;
   entityId: string;
   entity?: FormAnalyticsEntity;
-  userRole?: ReportUserRole;
+  userRole?: string;
 }): void => {
   trackReportAnalyticsEvent("report_opened", {
     entity,
@@ -284,7 +280,7 @@ export const trackReportOverviewReportOpened = ({
   entityType: ReportEntityType;
   entityId: string;
   entity?: FormAnalyticsEntity;
-  userRole?: ReportUserRole;
+  userRole?: string;
 }): void => {
   trackReportAnalyticsEvent("report_opened", {
     entity,
