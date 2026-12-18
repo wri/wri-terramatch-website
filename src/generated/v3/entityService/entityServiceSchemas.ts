@@ -1165,6 +1165,10 @@ export type AuditStatusDto = {
   id: number;
   uuid: string;
   status: string | null;
+  /**
+   * The status after the change, on audits that record a status change. A polygon status change also holds the comment written with it.
+   */
+  newStatus: string | null;
   firstName: string | null;
   lastName: string | null;
   comment: string | null;
@@ -1182,7 +1186,6 @@ export type CreateAuditStatusAttributes = {
   comment?: string | null;
   status?: string | null;
   isActive?: boolean | null;
-  requestRemoved?: boolean | null;
 };
 
 export type CreateAuditStatusData = {
@@ -1199,7 +1202,6 @@ export type UpdateAuditStatusAttributes = {
   comment?: string | null;
   status?: string | null;
   isActive?: boolean | null;
-  requestRemoved?: boolean | null;
   isRead?: boolean;
 };
 

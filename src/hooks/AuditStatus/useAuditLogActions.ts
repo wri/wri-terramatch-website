@@ -345,8 +345,7 @@ const useAuditLogActions = ({
       createChangeRequest({
         type: "change-request",
         comment,
-        isActive: true,
-        requestRemoved: false
+        isActive: true
       });
     },
     [targetUuid, v3EntityType, buttonToggle, createChangeRequest]

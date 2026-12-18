@@ -1,7 +1,7 @@
 import { useT } from "@transifex/react";
 import { useCallback, useMemo, useRef, useState } from "react";
 
-import { useAuditStatuses } from "@/connections/AuditStatus";
+import { isPolygonComment, useAuditStatuses } from "@/connections/AuditStatus";
 import { useLightSite } from "@/connections/Entity";
 import {
   closeMapPopupsFromMapPopup,
@@ -80,7 +80,7 @@ export function PolygonPopupChampions({
     if (auditStatusesData == null) {
       return 0;
     }
-    return auditStatusesData.filter(audit => audit.type === "comment").length;
+    return auditStatusesData.filter(isPolygonComment).length;
   }, [auditStatusesData]);
 
   const metrics = useMemo(() => {
