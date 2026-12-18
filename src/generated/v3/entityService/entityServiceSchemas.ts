@@ -1480,6 +1480,7 @@ export type SiteLightDto = {
    */
   updateRequestStatus: "draft" | "pending-approval" | "approved" | "information-required" | null;
   name: string | null;
+  ppcExternalId: number | null;
   /**
    * The associated project name
    */
@@ -2187,6 +2188,7 @@ export type SiteFullDto = {
    */
   updateRequestStatus: "draft" | "pending-approval" | "approved" | "information-required" | null;
   name: string | null;
+  ppcExternalId: number | null;
   /**
    * The associated project name
    */
@@ -2237,7 +2239,6 @@ export type SiteFullDto = {
    */
   treesRegeneratingSpeciesCount: number;
   workdayCount: number;
-  ppcExternalId: number | null;
   sitingStrategy: string | null;
   descriptionSitingStrategy: string | null;
   description: string | null;
