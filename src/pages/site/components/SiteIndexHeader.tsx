@@ -11,7 +11,6 @@ import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/compon
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
@@ -20,6 +19,7 @@ import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigat
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { useRouter } from "@/router/useRouter";
+import { FilterChangeSource, getNeedsActionChange } from "@/utils/analytics/needsActionTracking";
 
 import type { SiteIndexProject } from "./siteIndex.types";
 import { ALL_PROJECTS_VIEW, toSiteIndexUpdateRequestStatuses } from "./siteIndex.utils";
@@ -120,7 +120,6 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   );
 
   const needsActionActive = isEntityNeedsActionSelection(statusFilters, updateFilters);
-  const { getNeedsActionChange } = useNeedsActionTracking(needsActionActive);
 
   const applyFilters = useCallback(
     (
@@ -133,18 +132,13 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
         previous: { status: statusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(updateFilters) },
         next: { status: nextStatusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(nextUpdateFilters) },
         clearedAll: changeSource === "clearAll",
-        needsAction: getNeedsActionChange(
-          changeSource,
-          isEntityNeedsActionSelection(nextStatusFilters, nextUpdateFilters)
-        )
+        needsAction: getNeedsActionChange(changeSource, needsActionActive)
       });
       onApplyFilters(nextStatusFilters, nextUpdateFilters);
     },
-    [analytics, getNeedsActionChange, onApplyFilters, statusFilters, updateFilters]
+    [analytics, needsActionActive, onApplyFilters, statusFilters, updateFilters]
   );
 
-  // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
-  // both, so turning it off (or removing either chip) clears both.
   const toggleNeedsAction = useCallback(
     () =>
       needsActionActive
@@ -157,6 +151,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
 
   const selectedFilters = useMemo<SelectedFilter[]>(
     () => [
+      ...(needsActionActive ? [{ label: t("Needs Action"), onRemove: toggleNeedsAction }] : []),
       ...(statusFilters.length === 0
         ? []
         : [
@@ -165,7 +160,7 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
               label: statusFilters.map(
                 status => getSiteIndexStatusOptions(t).find(option => option.value === status)?.label ?? status
               ),
-              onRemove: () => applyFilters([], needsActionActive ? [] : updateFilters)
+              onRemove: () => applyFilters([], updateFilters)
             }
           ]),
       ...(updateFilters.length === 0
@@ -176,11 +171,11 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
               label: updateFilters.map(
                 update => getSiteIndexUpdateOptions(t).find(option => option.value === update)?.label ?? update
               ),
-              onRemove: () => applyFilters(needsActionActive ? [] : statusFilters, [])
+              onRemove: () => applyFilters(statusFilters, [])
             }
           ])
     ],
-    [applyFilters, needsActionActive, statusFilters, t, updateFilters]
+    [applyFilters, needsActionActive, statusFilters, t, toggleNeedsAction, updateFilters]
   );
 
   const addSiteButton = {

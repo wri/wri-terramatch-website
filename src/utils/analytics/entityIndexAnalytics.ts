@@ -1,10 +1,10 @@
-import type { NeedsActionChange } from "@/hooks/useNeedsActionTracking";
 import type { SortColumn } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 import {
   MetricsCardFramework,
   MetricsCardScope,
   trackMetricsCardAnalyticsEvent
 } from "@/utils/analytics/metricsCardAnalytics";
+import type { NeedsActionChange } from "@/utils/analytics/needsActionTracking";
 import { ACCORDION_CONTEXT_PROJECT_SUBGROUP, PageContext } from "@/utils/analytics/pageContext";
 import { Ga4EventParams, ReportsIndexEventName, trackReportEvent, trackReportsIndexEvent } from "@/utils/ga4";
 

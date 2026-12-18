@@ -1,8 +1,5 @@
-import { renderHook } from "@testing-library/react";
-
-import { useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
-
 import { createEntityIndexAnalytics } from "./entityIndexAnalytics";
+import { getNeedsActionChange } from "./needsActionTracking";
 import { trackIndexFiltersChanged } from "./reportsIndexAnalytics";
 
 const empty = { status: [], change_request_status: [] };
@@ -41,8 +38,13 @@ describe.each(["sites_index", "project_sites_tab", "nurseries_index", "project_n
       expectEvent(context, "needs_action", "applied", 2);
     });
 
-    it("reports one removal when both chips disappear", () => {
-      trackFiltersChanged({ previous: preset, next: empty, clearedAll: false, needsAction: "removed" });
+    it("reports one removal when the Needs Action chip is removed", () => {
+      trackFiltersChanged({
+        previous: preset,
+        next: empty,
+        clearedAll: false,
+        needsAction: getNeedsActionChange("quickFilter", true)
+      });
       expectEvent(context, "needs_action", "removed", 0);
     });
 
@@ -50,6 +52,16 @@ describe.each(["sites_index", "project_sites_tab", "nurseries_index", "project_n
       trackFiltersChanged({ previous: empty, next: preset, clearedAll: false });
       trackFiltersChanged({ previous: preset, next: preset, clearedAll: false });
       expectEvent(context, "status", "applied", 2, "approved");
+    });
+
+    it.each(["status", "change_request_status"] as const)("reports only removal of the %s chip", field => {
+      trackFiltersChanged({
+        previous: preset,
+        next: { ...preset, [field]: [] },
+        clearedAll: false,
+        needsAction: getNeedsActionChange("filters", true)
+      });
+      expectEvent(context, field, "removed", 1);
     });
 
     it("keeps Clear all distinct", () => {
@@ -67,10 +79,11 @@ describe("Reports filters", () => {
     expectEvent("reports_index", "needs_action", "applied", 3);
   });
 
-  it("sends only removal when Apply also changes type and date", () => {
+  it("sends only the status change when Apply also changes type and date", () => {
     const next = { ...reports, status: "submitted", report_type: "nursery-report", due_date: "2026" };
-    trackIndexFiltersChanged({ ...change, next, needsAction: "removed" });
-    expectEvent("reports_index", "needs_action", "removed", 3);
+    const needsAction = getNeedsActionChange("filters", true);
+    trackIndexFiltersChanged({ ...change, next, needsAction });
+    expectEvent("reports_index", "status", "applied", 3, "submitted");
   });
 
   it("preserves report type when removing the preset", () => {
@@ -90,29 +103,11 @@ describe("Reports filters", () => {
 });
 
 describe("Needs Action attribution", () => {
-  it.each(["quickFilter", "filters"] as const)("remembers activation until removed via %s", source => {
-    const { result, rerender } = renderHook(active => useNeedsActionTracking(active), { initialProps: false });
-    expect(result.current.getNeedsActionChange("quickFilter", true)).toBe("applied");
-    rerender(true);
-    expect(result.current.getNeedsActionChange("filters", true)).toBeUndefined();
-    expect(result.current.getNeedsActionChange(source, false)).toBe("removed");
-    expect(result.current.getNeedsActionChange("filters", false)).toBeUndefined();
-  });
-
-  it("does not attribute manual or initial selections to the quick filter", () => {
-    const { result, rerender } = renderHook(active => useNeedsActionTracking(active), { initialProps: false });
-    expect(result.current.getNeedsActionChange("filters", true)).toBeUndefined();
-    rerender(true);
-    expect(result.current.getNeedsActionChange("filters", false)).toBeUndefined();
-  });
-
-  it("isolates tabs and forgets the activation on Clear all", () => {
-    const { result, rerender } = renderHook(tab => useNeedsActionTracking(true, tab), { initialProps: "progress" });
-    result.current.getNeedsActionChange("quickFilter", true);
-    rerender("additional");
-    expect(result.current.getNeedsActionChange("filters", false)).toBeUndefined();
-    rerender("progress");
-    expect(result.current.getNeedsActionChange("clearAll", false)).toBeUndefined();
-    expect(result.current.getNeedsActionChange("filters", false)).toBeUndefined();
+  it("attributes only direct interaction with the quick filter", () => {
+    expect(getNeedsActionChange("quickFilter", false)).toBe("applied");
+    expect(getNeedsActionChange("quickFilter", true)).toBe("removed");
+    expect(getNeedsActionChange("filters", false)).toBeUndefined();
+    expect(getNeedsActionChange("filters", true)).toBeUndefined();
+    expect(getNeedsActionChange("clearAll", true)).toBeUndefined();
   });
 });
