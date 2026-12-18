@@ -77,6 +77,12 @@ export type SideNavigationEventName =
 
 export type BreadcrumbEventName = "breadcrumb_clicked";
 
+export type WhatsNewEventName =
+  | "whats_new_modal_opened"
+  | "whats_new_step_viewed"
+  | "whats_new_link_clicked"
+  | "whats_new_modal_closed";
+
 export type Ga4EntityType = "project" | "site" | "nursery";
 
 /** Every parameter key sent by any GA4 event. Keep this list alphabetical. */
@@ -88,7 +94,9 @@ const GA4_PARAM_KEYS = [
   "attention_count",
   "breadcrumb_level",
   "card_type",
+  "close_method",
   "cohort",
+  "completed",
   "country_facet_used",
   "current_form_step_id",
   "current_section",
@@ -121,9 +129,15 @@ const GA4_PARAM_KEYS = [
   "metric_label",
   "metric_name",
   "metric_scope",
+  "modal_last_step_viewed",
+  "modal_step_id",
+  "modal_step_nav_action",
+  "modal_step_number",
+  "modal_total_steps",
   "nav_action",
   "nav_item",
   "nav_state",
+  "open_method",
   "open_mode",
   "outcome",
   "page_context",
@@ -300,6 +314,10 @@ export const trackSideNavigationEvent = (eventName: SideNavigationEventName, par
 };
 
 export const trackBreadcrumbEvent = (eventName: BreadcrumbEventName, params: Ga4EventParams): void => {
+  trackGa4Event(eventName, params);
+};
+
+export const trackWhatsNewEvent = (eventName: WhatsNewEventName, params: Ga4EventParams): void => {
   trackGa4Event(eventName, params);
 };
 
