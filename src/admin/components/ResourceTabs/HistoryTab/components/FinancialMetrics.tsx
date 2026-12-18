@@ -1,5 +1,6 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
+import { sortBy } from "lodash";
 import { useMemo } from "react";
 import { useShowContext } from "react-admin";
 
@@ -131,7 +132,7 @@ const FinancialMetrics = ({
       }
     },
     ...(Array.isArray(years)
-      ? years.map(year => ({
+      ? sortBy(years).map(year => ({
           id: String(year),
           header: String(year),
           accessorKey: String(year),
