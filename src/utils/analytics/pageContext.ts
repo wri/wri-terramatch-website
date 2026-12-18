@@ -5,6 +5,7 @@ export const PAGE_CONTEXT_REPORT_OVERVIEW = "report_overview";
 export const PAGE_CONTEXT_REPORTS_INDEX = "reports_index";
 export const PAGE_CONTEXT_POLYGONS_INDEX = "polygons_index";
 export const PAGE_CONTEXT_SIDE_NAVIGATION = "side_navigation";
+export const PAGE_CONTEXT_PROJECTS_INDEX = "projects_index";
 export const PAGE_CONTEXT_SITES_INDEX = "sites_index";
 export const PAGE_CONTEXT_NURSERIES_INDEX = "nurseries_index";
 export const PAGE_CONTEXT_PROJECT_SITES_TAB = "project_sites_tab";
