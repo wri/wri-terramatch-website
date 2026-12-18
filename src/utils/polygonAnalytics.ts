@@ -1,7 +1,11 @@
 import { uniq } from "lodash";
 
 import type { ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
-import { getExcludedCriteriaIds, isValidCriteriaData } from "@/helpers/polygonValidation";
+import {
+  getExcludedCriteriaIds,
+  getPolygonValidationResult,
+  PolygonValidationResult
+} from "@/helpers/polygonValidation";
 
 import { getPolygonAnalyticsContext, trackPolygonEvent, trackPolygonIssueEvent } from "./ga4";
 
@@ -118,11 +122,54 @@ export const resolveValidationErrorTypes = (validation: ValidationDto): PolygonV
   return Array.from(errorTypes);
 };
 
-export const isFirstPassValidation = (priorValidationStatus: string | null | undefined): boolean => {
-  const normalized = priorValidationStatus?.toLowerCase() ?? "";
-  return (
-    normalized === "" || normalized === "notchecked" || normalized === "not_checked" || normalized === "not checked"
-  );
+export type PreviousValidationResult = "not_validated" | PolygonValidationResult;
+
+const PREVIOUS_VALIDATION_RESULT_BY_STATUS: Record<string, PreviousValidationResult> = {
+  passed: "pass",
+  partial: "partial",
+  failed: "fail"
+};
+
+/** The validation state of a polygon before a run. Undefined when it is not known, which is not "not validated". */
+export const toPreviousValidationResult = (
+  validationStatus: string | null | undefined
+): PreviousValidationResult | undefined =>
+  validationStatus === null ? "not_validated" : PREVIOUS_VALIDATION_RESULT_BY_STATUS[validationStatus ?? ""];
+
+/** Only a polygon that was not validated before and passes now counts. An unknown previous state does not. */
+export const isFirstPassValidation = (
+  previousValidationResult: PreviousValidationResult | undefined,
+  validationResult: PolygonValidationResult
+): boolean => previousValidationResult === "not_validated" && validationResult === "pass";
+
+export const trackPolygonValidationRun = ({
+  entityUuid,
+  entityType,
+  polygonId,
+  validationResult,
+  previousValidationResult,
+  shapeEdited
+}: {
+  entityUuid: string | null | undefined;
+  entityType?: string | null;
+  polygonId: string | undefined;
+  validationResult: PolygonValidationResult;
+  previousValidationResult?: PreviousValidationResult;
+  /** Undefined when it is not known whether the shape was edited since its creation. */
+  shapeEdited?: boolean;
+}): void => {
+  const params = {
+    ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
+    polygon_id: polygonId,
+    previous_validation_result: previousValidationResult,
+    shape_edited: shapeEdited
+  };
+
+  trackPolygonEvent("polygon_validation_run", { ...params, validation_result: validationResult });
+
+  if (isFirstPassValidation(previousValidationResult, validationResult)) {
+    trackPolygonEvent("first_pass_validation_passed", { ...params, validation_result: validationResult });
+  }
 };
 
 export const trackPolygonRunValidationClicked = ({
@@ -317,39 +364,35 @@ export const trackPolygonValidationResults = ({
   entityType = "sites",
   polygonId,
   validation,
-  priorValidationStatus
+  priorValidationStatus,
+  shapeEdited
 }: {
   entityUuid: string;
   entityType?: PolygonAnalyticsEntityName;
   polygonId: string;
   validation: ValidationDto;
+  /** The polygon validation status before the run: null when it was not validated, undefined when it is unknown. */
   priorValidationStatus?: string | null;
+  shapeEdited?: boolean;
 }): void => {
-  const passed = isValidCriteriaData(validation);
-  const validationResult = passed ? "pass" : "fail";
+  const validationResult = getPolygonValidationResult(validation);
 
-  trackPolygonEvent("polygon_validation_run", {
-    ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
-    polygon_id: polygonId,
-    validation_result: validationResult
+  trackPolygonValidationRun({
+    entityUuid,
+    entityType,
+    polygonId,
+    validationResult,
+    previousValidationResult: toPreviousValidationResult(priorValidationStatus),
+    shapeEdited
   });
 
-  if (!passed) {
-    const errorTypes = resolveValidationErrorTypes(validation);
-    for (const errorType of errorTypes) {
-      trackPolygonEvent("polygon_validation_error", {
-        ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
-        polygon_id: polygonId,
-        error_type: errorType
-      });
-    }
-    return;
-  }
+  if (validationResult !== "fail") return;
 
-  if (isFirstPassValidation(priorValidationStatus)) {
-    trackPolygonEvent("first_pass_validation_passed", {
+  for (const errorType of resolveValidationErrorTypes(validation)) {
+    trackPolygonEvent("polygon_validation_error", {
       ...getPolygonAnalyticsContext({ entityType, entityId: entityUuid }),
-      polygon_id: polygonId
+      polygon_id: polygonId,
+      error_type: errorType
     });
   }
 };

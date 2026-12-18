@@ -23,6 +23,8 @@ export type PolygonValidationJobsStartedOptions = {
   trackBulkCompletion?: boolean;
   validationAfterCriteriaClear?: boolean;
   startedAtMs?: number;
+  /** True when the run follows a shape edit. Left out when it is not known whether the shape was edited. */
+  shapeEdited?: boolean;
 };
 
 export type PolygonValidationJobsStartedCallback = (
@@ -35,6 +37,7 @@ export type PolygonRunValidationCallback = (polygons: ValidatablePolygon[]) => P
 export type PolygonRunValidationWithResultsOptions = {
   validationAfterCriteriaClear?: boolean;
   previousGeometryPolygonUuid?: string;
+  shapeEdited?: boolean;
 };
 
 export type PolygonRunValidationWithResultsCallback = (
