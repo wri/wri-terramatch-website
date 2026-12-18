@@ -41,6 +41,17 @@ describe("useUrlFilters", () => {
     expect(result.current.location.search).toBe("?status=draft");
   });
 
+  it("keeps both of two changes made one after the other", () => {
+    const { result } = renderUrlFilters("/sites?project=abc&status=draft&search=forest");
+
+    act(() => {
+      result.current.setFilters({ status: [] });
+      result.current.setFilters({ search: [] });
+    });
+
+    expect(result.current.location.search).toBe("?project=abc");
+  });
+
   it("keeps the same filters object when another param changes", () => {
     const { result } = renderUrlFilters("/sites?status=draft");
     const { filters } = result.current;

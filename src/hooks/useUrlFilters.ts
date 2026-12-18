@@ -20,7 +20,8 @@ export const toUrlValue = (value: string) => (value === "" ? [] : [value]);
 export const useUrlFilters = <K extends string>(keys: readonly K[]) => {
   const { search } = useLocation();
   const navigate = useNavigate();
-  // Read when a change is written, so a change made from a timer starts from the current URL.
+  // Read when a change is written, so a change made from a timer, or right after another change, starts from the
+  // current URL.
   const searchRef = useLatestRef(search);
 
   // Stable while the given keys are unchanged, so a change to another param doesn't produce new filter arrays.
@@ -41,6 +42,8 @@ export const useUrlFilters = <K extends string>(keys: readonly K[]) => {
       const nextSearch = params.toString();
       if (nextSearch === new URLSearchParams(searchRef.current).toString()) return;
 
+      // A second change before the next render then builds on this one.
+      searchRef.current = `?${nextSearch}`;
       navigate({ search: nextSearch }, { replace: true, preventScrollReset: true });
     },
     [navigate, searchRef]

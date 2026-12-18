@@ -13,6 +13,7 @@ import {
 } from "@/connections/UserAssociation";
 import { UserAssociationDto } from "@/generated/v3/userService/userServiceSchemas";
 import { useSearchTracking } from "@/hooks/useSearchTracking";
+import { toUrlValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import ActionStatusTag from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag";
 import { type ActionStatusTagState } from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag.type";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
@@ -73,6 +74,10 @@ const STATUS_LABELS: Record<AssociationStatus, string> = {
   rejected: "Rejected"
 };
 
+const isAssociationStatus = (value: string): value is AssociationStatus => Object.hasOwn(STATUS_LABELS, value);
+
+const TEAM_URL_KEYS = ["search", "status"] as const;
+
 const toTeamMemberRow = (
   user: UserAssociationDto,
   status: string,
@@ -108,13 +113,18 @@ const TeamTabContent: FC = () => {
   const organisationUuid = String(query.id ?? "");
   const isMobile = useMediaQuery("(max-width: 1200px)");
 
-  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared.
-  const [searchQuery, setSearchQuery] = useState("");
+  // searchQuery filters the table; it only changes when a suggestion is picked or the search is cleared. It and the
+  // status filter are kept in the URL.
+  const {
+    filters: { search, status: statusFromUrl },
+    setFilters
+  } = useUrlFilters(TEAM_URL_KEYS);
+  const searchQuery = search[0] ?? "";
+  const selectedStatus = statusFromUrl.find(isAssociationStatus) ?? null;
   // suggestionQuery is what is typed, and drives the suggestions.
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const ignoreClearAfterPickRef = useRef(false);
   const [searchResetKey, setSearchResetKey] = useState(0);
-  const [selectedStatus, setSelectedStatus] = useState<AssociationStatus | null>(null);
   const [rowAction, setRowAction] = useState<RowActionState | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -129,9 +139,9 @@ const TeamTabContent: FC = () => {
         next: status == null ? null : STATUS_ANALYTICS_VALUES[status],
         clearedAll
       });
-      setSelectedStatus(status);
+      setFilters({ status: status == null ? [] : [status] });
     },
-    [selectedStatus]
+    [selectedStatus, setFilters]
   );
 
   const [approvedLoaded, { data: approvedUsers }] = useOrganisationUserAssociations({
@@ -196,10 +206,10 @@ const TeamTabContent: FC = () => {
 
   const applySearchQuery = useCallback(
     (query: string) => {
-      setSearchQuery(query);
+      setFilters({ search: toUrlValue(query) });
       trackSearchQueryChanged(query);
     },
-    [trackSearchQueryChanged]
+    [setFilters, trackSearchQueryChanged]
   );
 
   const handleQueryChange = useCallback(
@@ -459,7 +469,9 @@ const TeamTabContent: FC = () => {
           onSelect: handleSuggestionSelect,
           onQueryChange: handleQueryChange,
           count: teamMembers.length,
-          resetKey: searchResetKey
+          resetKey: searchResetKey,
+          // The input is only made again to clear it, so only the first one shows the term in effect.
+          defaultValue: searchResetKey === 0 ? searchQuery : ""
         }}
         button={{ children: t("Add Team Member"), leftIcon: <UserAddIcon />, onClick: handleInvite }}
         showClearFilters={selectedStatus != null || searchQuery.length > 0}
