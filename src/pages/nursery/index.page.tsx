@@ -90,6 +90,7 @@ const NurseriesIndexContent: FC = () => {
       <NurseriesIndexHeader
         nurseryCount={nurseryCount}
         loading={loading}
+        filtering={query.trim() !== debouncedQuery}
         viewValue={viewValue}
         viewItems={viewItems}
         statuses={statuses}

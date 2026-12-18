@@ -29,6 +29,8 @@ type NurseriesIndexHeaderProps = {
   nurseryCount: number;
   /** True while the nurseries for the current search and filters are loading, so `nurseryCount` isn't final yet. */
   loading: boolean;
+  /** True while the typed search is waiting to reach the nurseries request. */
+  filtering: boolean;
   viewValue: string;
   viewItems: HighLevelSelectorItem[];
   statuses: string[];
@@ -48,6 +50,7 @@ const ALL_PROJECTS_VIEW = "all-projects";
 const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   nurseryCount,
   loading,
+  filtering,
   viewValue,
   viewItems,
   statuses,
@@ -69,7 +72,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const analytics = useEntityIndexAnalytics();
   const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking({
     resultCount: nurseryCount,
-    loading
+    loading: loading || filtering
   });
 
   const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
