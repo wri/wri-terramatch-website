@@ -14,7 +14,6 @@ import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/T
 import { useRouter } from "@/router/useRouter";
 
 import {
-  EMPTY_MY_PROJECTS_FILTERS,
   getFilterCategoryLabels,
   MY_PROJECTS_FILTER_KEYS,
   MyProjectsFilterOptions,
@@ -30,7 +29,9 @@ type MyProjectsHeaderProps = {
   filters: MyProjectsFilters;
   filterOptions: MyProjectsFilterOptions;
   onApplyFilters: (filters: MyProjectsFilters) => void;
+  onClearFilters: () => void;
   onQueryChange: (query: string) => void;
+  onQuerySubmit: (query: string) => void;
 };
 
 const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
@@ -40,7 +41,9 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   filters,
   filterOptions,
   onApplyFilters,
-  onQueryChange
+  onClearFilters,
+  onQueryChange,
+  onQuerySubmit
 }) => {
   const t = useT();
   const router = useRouter();
@@ -77,7 +80,7 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
         return;
       }
       ignoreClearAfterPickRef.current = false;
-      if (query.trim() === "") onQueryChange(query);
+      onQueryChange(query);
       debouncedSetSuggestionQuery(query);
     },
     [onQueryChange, debouncedSetSuggestionQuery]
@@ -85,13 +88,12 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
   const handleSuggestionSelect = useCallback(
     (option: ListItemProps) => {
       ignoreClearAfterPickRef.current = true;
-      onQueryChange(option.label);
+      onQuerySubmit(option.label);
     },
-    [onQueryChange]
+    [onQuerySubmit]
   );
 
   const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), []);
-  const clearFilters = useCallback(() => onApplyFilters(EMPTY_MY_PROJECTS_FILTERS), [onApplyFilters]);
   const openAccessCodeModal = useCallback(() => setIsAccessCodeModalOpen(true), []);
   const closeAccessCodeModal = useCallback(() => setIsAccessCodeModalOpen(false), []);
 
@@ -133,12 +135,13 @@ const MyProjectsHeader: FC<MyProjectsHeaderProps> = ({
               count: projectCount,
               label: projectCount === 1 ? t("Project") : t("Projects"),
               onSelect: handleSuggestionSelect,
-              onQueryChange: handleSearchQueryChange
+              onQueryChange: handleSearchQueryChange,
+              onSearchSubmit: onQuerySubmit
             }}
             selectedFilters={selectedFilters}
             showClearFilters={selectedFilters.length > 0}
             onClickFilterButton={openFilterDrawer}
-            onClearFilters={clearFilters}
+            onClearFilters={onClearFilters}
           />
         )}
       </Box>

@@ -13,6 +13,7 @@ import { useMyUser } from "@/connections/User";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useOnUnmount } from "@/hooks/useOnMount";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import ProjectCard from "@/redesignComponents/containers/Cards/ProjectCard/ProjectCard";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
@@ -20,6 +21,11 @@ import { DEFAULT_PAGE_SIZE, MIN_PAGE_SIZE_OPTION } from "@/redesignComponents/da
 import PaginationTable from "@/redesignComponents/navigation/Pagination/PaginationTable";
 import ApiSlice from "@/store/apiSlice";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import {
+  trackMyProjectsFiltersChanged,
+  trackMyProjectsRowActionClicked,
+  trackMyProjectsSearchUsed
+} from "@/utils/analytics/myProjectsIndexAnalytics";
 
 import MyProjectsEmptyState from "./components/MyProjectsEmptyState";
 import MyProjectsHeader from "./components/MyProjectsHeader";
@@ -42,6 +48,7 @@ const MyProjectsPage: FC = () => {
   const [isOrgLoaded, { organisation }] = useMyOrg();
   const [, { user }] = useMyUser();
   const [query, setQuery] = useState("");
+  const [searchInput, setSearchInput] = useState("");
   const [filters, setFilters] = useState(EMPTY_MY_PROJECTS_FILTERS);
   const [currentPage, setCurrentPage] = useState(FIRST_PAGE);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -81,17 +88,54 @@ const MyProjectsPage: FC = () => {
     };
   }, [countryOptions, projectFilterOptions, t, user?.frameworks]);
 
-  const handleQueryChange = useDebounce(
+  const applyQuery = useDebounce(
     useCallback((nextQuery: string) => {
-      setQuery(nextQuery.trim());
+      setQuery(nextQuery);
       setCurrentPage(FIRST_PAGE);
     }, [])
   );
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useSearchTracking(trackMyProjectsSearchUsed, {
+    resultCount: indexTotal ?? 0,
+    loading: !isLoaded || indexTotal == null || query !== searchInput
+  });
 
-  const handleApplyFilters = useCallback((nextFilters: MyProjectsFilters) => {
-    setFilters(nextFilters);
-    setCurrentPage(FIRST_PAGE);
-  }, []);
+  const handleQueryChange = useCallback(
+    (nextQuery: string) => {
+      const term = nextQuery.trim();
+      setSearchInput(term);
+      applyQuery(term);
+      trackSearchQueryChanged(term);
+    },
+    [applyQuery, trackSearchQueryChanged]
+  );
+
+  const handleQuerySubmit = useCallback(
+    (nextQuery: string) => {
+      const term = nextQuery.trim();
+      if (term === "") return;
+
+      setSearchInput(term);
+      applyQuery(term);
+      trackSearchSubmitted(term);
+    },
+    [applyQuery, trackSearchSubmitted]
+  );
+
+  const changeFilters = useCallback(
+    (nextFilters: MyProjectsFilters, clearedAll: boolean) => {
+      trackMyProjectsFiltersChanged({ previous: filters, next: nextFilters, clearedAll });
+      setFilters(nextFilters);
+      setCurrentPage(FIRST_PAGE);
+    },
+    [filters]
+  );
+
+  const handleApplyFilters = useCallback(
+    (nextFilters: MyProjectsFilters) => changeFilters(nextFilters, false),
+    [changeFilters]
+  );
+
+  const handleClearFilters = useCallback(() => changeFilters(EMPTY_MY_PROJECTS_FILTERS, true), [changeFilters]);
 
   const handlePageSizeChange = useCallback((nextPageSize: number) => {
     setPageSize(nextPageSize);
@@ -109,7 +153,9 @@ const MyProjectsPage: FC = () => {
         filters={filters}
         filterOptions={filterOptions}
         onApplyFilters={handleApplyFilters}
+        onClearFilters={handleClearFilters}
         onQueryChange={handleQueryChange}
+        onQuerySubmit={handleQuerySubmit}
       />
       <PageContent className={classNames("h-auto flex-1 gap-6", { "pt-0": showToolbar })}>
         {isOrgPending ? (
@@ -127,7 +173,11 @@ const MyProjectsPage: FC = () => {
         ) : (
           <Box className="grid grid-cols-2 gap-6 mobile:grid-cols-1">
             {projects.map(project => (
-              <ProjectCard key={project.uuid} project={project} />
+              <ProjectCard
+                key={project.uuid}
+                project={project}
+                onActionClick={actionType => trackMyProjectsRowActionClicked({ actionType, status: project.status })}
+              />
             ))}
           </Box>
         )}

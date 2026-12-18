@@ -21,6 +21,8 @@ import { getProjectCardMetrics } from "./projectCardMetrics";
 
 export type ProjectCardProject = ProjectMetaDto;
 
+export type ProjectCardActionType = "open" | "open_sites" | "open_nurseries" | "open_reports";
+
 type CardAction = {
   key: string;
   Icon: ComponentType<IconProps>;
@@ -31,9 +33,10 @@ type CardAction = {
 
 export interface ProjectCardProps {
   project: ProjectCardProject;
+  onActionClick?: (actionType: ProjectCardActionType) => void;
 }
 
-const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
+const ProjectCard: FC<ProjectCardProps> = ({ project, onActionClick }) => {
   const t = useT();
   const router = useRouter();
   const framework = useFramework(project.frameworkKey);
@@ -42,7 +45,10 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
   const title = project.name ?? "-";
   const projectPath = `/project/${project.uuid}`;
   const metrics = useMemo(() => getProjectCardMetrics(t, framework, project), [framework, project, t]);
-  const handleViewProjectClick = useCallback(() => void router.push(projectPath), [projectPath, router]);
+  const handleViewProjectClick = useCallback(() => {
+    onActionClick?.("open");
+    void router.push(projectPath);
+  }, [onActionClick, projectPath, router]);
 
   const actions = useMemo<CardAction[]>(
     () =>
@@ -52,7 +58,10 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
           Icon: SiteIcon,
           label: t("{count} Sites", { count: project.totalSites }),
           disabled: project.totalSites === 0,
-          onClick: () => void router.push(`${projectPath}?tab=sites`)
+          onClick: () => {
+            onActionClick?.("open_sites");
+            void router.push(`${projectPath}?tab=sites`);
+          }
         },
         shouldHideNurseries(framework)
           ? undefined
@@ -61,17 +70,32 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
               Icon: NurseryIcon,
               label: t("{count} Nurseries", { count: project.totalNurseries }),
               disabled: project.totalNurseries === 0,
-              onClick: () => void router.push(`${projectPath}?tab=nurseries`)
+              onClick: () => {
+                onActionClick?.("open_nurseries");
+                void router.push(`${projectPath}?tab=nurseries`);
+              }
             },
         {
           key: "reports",
           Icon: ReportsIcon,
           label: t("Reports"),
           disabled: project.totalProjectReports === 0,
-          onClick: () => void router.push(`${projectPath}?tab=reports`)
+          onClick: () => {
+            onActionClick?.("open_reports");
+            void router.push(`${projectPath}?tab=reports`);
+          }
         }
       ].filter(isNotNull),
-    [framework, project.totalNurseries, project.totalProjectReports, project.totalSites, projectPath, router, t]
+    [
+      framework,
+      onActionClick,
+      project.totalNurseries,
+      project.totalProjectReports,
+      project.totalSites,
+      projectPath,
+      router,
+      t
+    ]
   );
 
   return (
