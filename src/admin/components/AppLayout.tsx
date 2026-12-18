@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { FC } from "react";
 import { Layout, LayoutProps } from "react-admin";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 import { BackButton } from "@/admin/components/BackButton";
 import AdminEntityScopeBridge from "@/admin/components/EntityScope/AdminEntityScopeBridge";

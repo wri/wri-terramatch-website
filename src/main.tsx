@@ -4,7 +4,7 @@ import * as Sentry from "@sentry/react";
 import { tx } from "@transifex/native";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider } from "react-router-dom";
+import { RouterProvider } from "react-router/dom";
 
 import * as environment from "@/constants/environment";
 import { sentryDsn } from "@/constants/environment";

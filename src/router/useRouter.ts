@@ -6,7 +6,7 @@
  */
 import { omit } from "lodash";
 import { useContext, useMemo } from "react";
-import { Location, Params, UNSAFE_DataRouterContext, useLocation, useMatches, useParams } from "react-router-dom";
+import { Location, Params, UNSAFE_DataRouterContext, useLocation, useMatches, useParams } from "react-router";
 
 import { getAppRouter } from "@/router/appRouter";
 import { isExternalUrl } from "@/router/externalUrl";

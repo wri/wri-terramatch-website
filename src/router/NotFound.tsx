@@ -1,6 +1,6 @@
 import { useT } from "@transifex/react";
 import { FC, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 import Button from "@/components/elements/Button/Button";
 import Text from "@/components/elements/Text/Text";

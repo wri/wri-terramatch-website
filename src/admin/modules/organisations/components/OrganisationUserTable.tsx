@@ -1,7 +1,7 @@
 import { Typography } from "@mui/material";
 import { useMemo } from "react";
 import { useShowContext } from "react-admin";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 
 import Menu from "@/components/elements/Menu/Menu";
 import { MENU_PLACEMENT_RIGHT_BOTTOM } from "@/components/elements/Menu/MenuVariant";

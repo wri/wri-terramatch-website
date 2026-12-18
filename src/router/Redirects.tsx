@@ -1,5 +1,5 @@
-import { FC, ReactElement } from "react";
-import { Navigate, useParams, useSearchParams } from "react-router-dom";
+import { ComponentType, FC } from "react";
+import { Navigate, useParams, useSearchParams } from "react-router";
 
 type ReportsSource = "project" | "site" | "nursery";
 
@@ -12,15 +12,15 @@ export const ParamRedirect: FC<{ source: ReportsSource }> = ({ source }) => {
   return <Navigate to={reportsIndexPath(source, uuid)} replace />;
 };
 
-type TabRedirectProps = {
-  tab: string;
-  source: ReportsSource;
-  page: ReactElement;
-};
-
-/** Renders the page, unless the URL asks for a tab that has moved to the reports index. */
-export const TabRedirect: FC<TabRedirectProps> = ({ tab, source, page }) => {
-  const { uuid } = useParams();
-  const [searchParams] = useSearchParams();
-  return searchParams.get("tab") === tab ? <Navigate to={reportsIndexPath(source, uuid)} replace /> : page;
+/**
+ * Wraps an entity detail page so that it redirects to the reports index instead when the URL asks for a tab that has
+ * moved there.
+ */
+export const withTabRedirect = (Page: ComponentType, tab: string, source: ReportsSource) => {
+  const PageWithTabRedirect: FC = () => {
+    const { uuid } = useParams();
+    const [searchParams] = useSearchParams();
+    return searchParams.get("tab") === tab ? <Navigate to={reportsIndexPath(source, uuid)} replace /> : <Page />;
+  };
+  return PageWithTabRedirect;
 };

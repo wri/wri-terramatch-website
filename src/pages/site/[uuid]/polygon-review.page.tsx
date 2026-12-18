@@ -1,6 +1,7 @@
 import { FC, useEffect } from "react";
 
 import { useMyUser } from "@/connections/User";
+import { withTabRedirect } from "@/router/Redirects";
 import { useRouter } from "@/router/useRouter";
 
 import SitePageProviders from "./components/SitePageProviders";
@@ -30,4 +31,4 @@ const SitePolygonReviewPage: FC = () => {
   );
 };
 
-export default SitePolygonReviewPage;
+export default withTabRedirect(SitePolygonReviewPage, "completed-tasks", "site");

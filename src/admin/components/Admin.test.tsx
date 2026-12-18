@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { Admin, CreateButton, DataProvider, Resource } from "react-admin";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { createMemoryRouter, RouterProvider } from "react-router";
 
 const dataProvider = {
   getList: () => Promise.resolve({ data: [], total: 0 })

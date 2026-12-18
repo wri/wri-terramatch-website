@@ -4,7 +4,7 @@ import classNames from "classnames";
 import { format } from "date-fns";
 import React, { useEffect, useMemo, useState } from "react";
 import { useBasename, useShowContext } from "react-admin";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 import ExportProcessingAlert from "@/admin/components/Alerts/ExportProcessingAlert";
 import CustomChipField from "@/admin/components/Fields/CustomChipField";

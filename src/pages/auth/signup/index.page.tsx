@@ -1,6 +1,6 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useCallback } from "react";
+import { FC, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
@@ -28,15 +28,14 @@ const SignUpFormDataSchema = (t: any) =>
 
 export type SignUpFormData = yup.InferType<ReturnType<typeof SignUpFormDataSchema>>;
 
-const SignUpPage = ({
-  role,
-  selectedOption,
-  selectedTitleOption
-}: {
-  role: string;
-  selectedOption: string;
-  selectedTitleOption: string;
-}) => {
+type SignUpPageProps = {
+  role?: string;
+  selectedOption?: string;
+  selectedTitleOption?: string;
+};
+
+/** The create account page also renders this page, and passes in the choices made there. */
+const SignUpPage: FC<SignUpPageProps> = ({ role = "", selectedOption = "", selectedTitleOption = "" }) => {
   const t = useT();
   const router = useRouter();
 

@@ -8,7 +8,7 @@ import {
   useBasename,
   useShowContext
 } from "react-admin";
-import type { To } from "react-router-dom";
+import type { To } from "react-router";
 
 import ShowActions from "@/admin/components/Actions/ShowActions";
 import Table from "@/components/elements/Table/Table";

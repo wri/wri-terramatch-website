@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
             groups: [
               {
                 name: "react",
-                test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run[\\/]router)[\\/]/
+                test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/
               },
               {
                 name: "design-system",
@@ -81,6 +81,12 @@ export default defineConfig(({ mode }) => {
       // loads a second copy of Chakra, whose context the ESM ChakraProvider in tests doesn't provide. Its ESM build is
       // plain `.js` in a package without `"type": "module"`, so Vite must transform it rather than leave it to Node.
       alias: [
+        // Tests resolve react-router to its CJS build, but react-admin, which Node loads directly, gets its ESM build
+        // through react-router-dom. Two copies of react-router mean react-admin doesn't see the app's router.
+        {
+          find: /^react-router$/,
+          replacement: path.resolve(import.meta.dirname, "node_modules/react-router/dist/development/index.mjs")
+        },
         {
           find: /^@worldresources\/wri-design-systems$/,
           replacement: "@worldresources/wri-design-systems/dist/index.esm.js"

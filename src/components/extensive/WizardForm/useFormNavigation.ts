@@ -1,6 +1,6 @@
 import { isFunction } from "lodash";
 import { SetStateAction, useCallback, useRef } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router";
 
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
 import { useRouter } from "@/router/useRouter";

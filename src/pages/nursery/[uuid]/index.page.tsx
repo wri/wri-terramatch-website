@@ -11,6 +11,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import NurseryBanner from "@/redesignComponents/content/Banner/NurseryBanner/NurseryBanner";
 import { NurseryIcon, ProjectIcon } from "@/redesignComponents/foundations/Icons";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { withTabRedirect } from "@/router/Redirects";
 import { useRouter } from "@/router/useRouter";
 import ProjectResponsiveTypography from "@/styles/ResponsiveTypography";
 import { PAGE_CONTEXT_NURSERY_OVERVIEW } from "@/utils/analytics/pageContext";
@@ -155,4 +156,4 @@ const NurseryDetailPage = () => {
   );
 };
 
-export default NurseryDetailPage;
+export default withTabRedirect(NurseryDetailPage, "completed-tasks", "nursery");

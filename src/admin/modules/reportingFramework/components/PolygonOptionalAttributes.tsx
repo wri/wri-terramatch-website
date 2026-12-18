@@ -3,7 +3,7 @@ import { Box, Button, IconButton, Paper, Stack, Toolbar, Typography } from "@mui
 import type { FC } from "react";
 import { useCallback } from "react";
 import { useCreatePath } from "react-admin";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import modules from "@/admin/modules";
 import { useReportingFramework } from "@/connections/ReportingFramework";

@@ -10,6 +10,7 @@ import { getSiteDetailUrl, SITE_INDEX_ORIGIN } from "@/pages/site/components/sit
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import SiteBanner from "@/redesignComponents/content/Banner/SiteBanner/SiteBanner";
 import { ProjectIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
+import { withTabRedirect } from "@/router/Redirects";
 import { useRouter } from "@/router/useRouter";
 import { PAGE_CONTEXT_SITE_OVERVIEW } from "@/utils/analytics/pageContext";
 
@@ -145,4 +146,4 @@ const SiteDetailPage: FC = () => {
   );
 };
 
-export default SiteDetailPage;
+export default withTabRedirect(SiteDetailPage, "completed-tasks", "site");

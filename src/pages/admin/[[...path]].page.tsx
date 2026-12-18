@@ -1,7 +1,7 @@
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import { FC } from "react";
 import { Admin, CustomRoutes, Resource } from "react-admin";
-import { Route } from "react-router-dom";
+import { Route } from "react-router";
 
 import { authProvider } from "@/admin/apiProvider/authProvider";
 import { dataProvider } from "@/admin/apiProvider/dataProviders";

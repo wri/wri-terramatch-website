@@ -1,7 +1,7 @@
 import { Dictionary } from "lodash";
 import { useCallback, useEffect } from "react";
 import { Edit, useCreatePath, useEditContext, useResourceContext } from "react-admin";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import WizardForm from "@/components/extensive/WizardForm";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
