@@ -87,7 +87,7 @@ const useWhatsNewUpdates = (): WhatsNewUpdate[] => {
         link: { label: t("Learn more"), analyticsLabel: "learn_more", href: guideNavigationHref }
       },
       {
-        id: "organization_overview",
+        id: "organisation_overview",
         media: "/images/whats-new/organization-page.mp4",
         title: t("Get a full Organisation overview in one click"),
         description: t(
