@@ -125,8 +125,9 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadingMore,
     loadMore,
     reportCount: reportCounts?.totalReports ?? 0,
-    // The last count stays in reportCount while the count for the current search and filters loads.
-    reportCountLoading: !reportCountsLoaded,
+    // The last count stays in reportCount while the count for the current search and filters loads, including while
+    // the typed search waits to reach the request.
+    reportCountLoading: !reportCountsLoaded || search !== query.trim(),
     needsAction,
     reportingPeriods
   };

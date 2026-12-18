@@ -80,6 +80,7 @@ const ProjectNurseriesTabContent: FC<ProjectNurseriesTabProps> = ({ project }) =
         embeddedInProject
         nurseryCount={nurseryTotal}
         loading={loading}
+        filtering={query.trim() !== debouncedQuery}
         viewValue={project.uuid}
         viewItems={[]}
         statuses={statuses}
