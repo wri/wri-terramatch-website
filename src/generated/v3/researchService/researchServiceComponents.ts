@@ -559,17 +559,17 @@ export type BulkDeleteSitePolygonsError = Fetcher.ErrorWrapper<
 >;
 
 export type BulkDeleteSitePolygonsVariables = {
-  body: Schemas.SitePolygonBulkDeleteBodyDto;
+  body?: Schemas.SitePolygonBulkDeleteBodyDto;
 };
 
 /**
- * Deletes multiple site polygons and all their associated records including indicators,
- *        criteria site records, audit statuses, and geometry data. This operation soft deletes
- *        ALL related site polygons by primaryUuid (version management) and deletes polygon
- *        geometry for all related site polygons. The request body follows JSON:API format with
- *        an array of resource identifiers (type and id).
+ * Deletes the site polygons in data, or every polygon matching selection, and all their associated
+ *        records including indicators, criteria site records, audit statuses, and geometry data. This operation soft
+ *        deletes ALL related site polygons by primaryUuid (version management) and deletes polygon geometry for all
+ *        related site polygons.
  *
- *        Up to 50 polygons are deleted in the request. Larger selections return a delayed job.
+ *        With data, up to 50 polygons are deleted in the request; larger lists return a delayed
+ *        job. With selection, the request always returns a delayed job.
  */
 export const bulkDeleteSitePolygons = new V3ApiEndpoint<
   | {
@@ -1318,12 +1318,14 @@ export type BulkUpdateSitePolygonAttributesVariables = {
 };
 
 /**
- * Creates a new version for each site polygon with the same attribute changes applied.
+ * Creates a new version for each site polygon in data, or for every polygon matching selection,
+ *     with the same attribute changes applied.
  *     Supported fields: plantStart, practice, targetSys, distr, numTrees, submissionCycle.
  *     At least one attribute field must be provided. Empty string or empty array explicitly clears a field.
  *     Omitted fields inherit values from each polygon's active version.
  *
- *     Up to 50 polygons are updated in the request. Larger selections return a delayed job.
+ *     With data, up to 50 polygons are updated in the request; larger lists return a delayed job.
+ *     With selection, the request always returns a delayed job that reports progress and the updated count.
  */
 export const bulkUpdateSitePolygonAttributes = new V3ApiEndpoint<
   | {

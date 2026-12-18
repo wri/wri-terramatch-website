@@ -709,6 +709,10 @@ export type GeoJsonExportAttributes = {
    */
   searchFields?: ("siteName" | "polyName" | "polygonUuid")[];
   /**
+   * Site polygon UUIDs to leave out of the selection.
+   */
+  excludeUuids?: string[];
+  /**
    * Sort the rows the way the table is sorted.
    */
   sort?: GeoJsonExportSort;
@@ -880,67 +884,6 @@ export type SitePolygonBulkAttributeUpdateData = {
   id: string;
 };
 
-export type SitePolygonBulkAttributeChangesDto = {
-  /**
-   * Planting start date (ISO 8601). Empty string clears the field.
-   *
-   * @example 2023-01-15T00:00:00Z
-   */
-  plantStart?: string;
-  /**
-   * Restoration practice slug(s). Empty array clears the field.
-   *
-   * @example tree-planting
-   */
-  practice?: string[];
-  /**
-   * Target land use system slug. Empty string clears the field.
-   *
-   * @example natural-forest
-   */
-  targetSys?: string;
-  /**
-   * Tree distribution slug(s). Empty array clears the field.
-   *
-   * @example full
-   */
-  distr?: string[];
-  /**
-   * Submission cycle slug. Empty string clears the field.
-   *
-   * @example 1
-   */
-  submissionCycle?: string;
-  /**
-   * Number of trees planted
-   *
-   * @example 150
-   */
-  numTrees?: number;
-};
-
-export type SitePolygonBulkAttributeUpdateBodyDto = {
-  /**
-   * Array of site polygon resource identifiers to update
-   *
-   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
-   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
-   */
-  data: SitePolygonBulkAttributeUpdateData[];
-  /**
-   * Attribute values applied to every site polygon in data. At least one field must be provided. Omitted fields are inherited from each polygon's active version.
-   */
-  attributeChanges: SitePolygonBulkAttributeChangesDto;
-};
-
-export type SitePolygonStatusUpdate = {
-  type: "sitePolygons";
-  /**
-   * @format uuid
-   */
-  id: string;
-};
-
 export type SitePolygonSelectionAttributes = {
   /**
    * All active polygons in these projects.
@@ -1037,17 +980,81 @@ export type SitePolygonSelectionAttributes = {
   excludeUuids?: string[];
 };
 
+export type SitePolygonBulkAttributeChangesDto = {
+  /**
+   * Planting start date (ISO 8601). Empty string clears the field.
+   *
+   * @example 2023-01-15T00:00:00Z
+   */
+  plantStart?: string;
+  /**
+   * Restoration practice slug(s). Empty array clears the field.
+   *
+   * @example tree-planting
+   */
+  practice?: string[];
+  /**
+   * Target land use system slug. Empty string clears the field.
+   *
+   * @example natural-forest
+   */
+  targetSys?: string;
+  /**
+   * Tree distribution slug(s). Empty array clears the field.
+   *
+   * @example full
+   */
+  distr?: string[];
+  /**
+   * Submission cycle slug. Empty string clears the field.
+   *
+   * @example 1
+   */
+  submissionCycle?: string;
+  /**
+   * Number of trees planted
+   *
+   * @example 150
+   */
+  numTrees?: number;
+};
+
+export type SitePolygonBulkAttributeUpdateBodyDto = {
+  /**
+   * Site polygon resource identifiers to update. Provide exactly one of data or selection.
+   *
+   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
+   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
+   */
+  data?: SitePolygonBulkAttributeUpdateData[];
+  /**
+   * Every polygon matching these filters, minus excludeUuids. Provide exactly one of data or selection.
+   */
+  selection?: SitePolygonSelectionAttributes;
+  /**
+   * Attribute values applied to every site polygon in data or selection. At least one field must be provided. Omitted fields are inherited from each polygon's active version.
+   */
+  attributeChanges: SitePolygonBulkAttributeChangesDto;
+};
+
+export type SitePolygonStatusUpdate = {
+  type: "sitePolygons";
+  /**
+   * @format uuid
+   */
+  id: string;
+};
+
 export type SitePolygonStatusBulkUpdateBodyDto = {
   /**
-   * Site polygons to update. Provide exactly one of data or selection.
+   * Site polygons to update. With a selection, polygons not eligible for the status are skipped. Provide exactly one of data or selection.
    *
-   * @example {"id":"123e4567-e89b-12d3-a456-426614174000"}
-   * @example {"id":"123e4567-e89b-12d3-a456-426614174001"}
+   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
+   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
    */
   data?: SitePolygonStatusUpdate[];
   /**
    * Every polygon matching these filters, minus excludeUuids. Provide exactly one of data or selection.
-   *       Polygons that are not eligible for the requested status are skipped.
    */
   selection?: SitePolygonSelectionAttributes;
   /**
@@ -1096,12 +1103,16 @@ export type SitePolygonDeleteData = {
 
 export type SitePolygonBulkDeleteBodyDto = {
   /**
-   * Array of site polygon resource identifiers to delete
+   * Site polygon resource identifiers to delete. Provide exactly one of data or selection.
    *
    * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
    * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
    */
-  data: SitePolygonDeleteData[];
+  data?: SitePolygonDeleteData[];
+  /**
+   * Every polygon matching these filters, minus excludeUuids. Provide exactly one of data or selection.
+   */
+  selection?: SitePolygonSelectionAttributes;
 };
 
 export type VersionUpdateAttributes = {
@@ -1691,11 +1702,12 @@ export type ResearchTreeCountDto = {
    * The UUID of the project this tree count belongs to
    */
   projectUuid: string;
-  verificationMethod: "field" | "remote";
+  verificationMethod: "field" | "not-verified" | "remote";
   reportedCount: number | null;
   treeCountAdj: number | null;
   upperBounds: number | null;
   lowerBounds: number | null;
+  projectPhase: "baseline" | "early-insights" | "endline" | null;
   /**
    * @format date-time
    */
@@ -1713,11 +1725,12 @@ export type CreateResearchTreeCountAttributes = {
    * @format uuid
    */
   projectUuid: string;
-  verificationMethod: "field" | "remote";
+  verificationMethod: "field" | "not-verified" | "remote";
   reportedCount?: number;
   treeCountAdj?: number;
   upperBounds?: number;
   lowerBounds?: number;
+  projectPhase?: "baseline" | "early-insights" | "endline";
 };
 
 export type CreateResearchTreeCountData = {
@@ -1730,7 +1743,7 @@ export type CreateResearchTreeCountBody = {
 };
 
 export type UpdateResearchTreeCountAttributes = {
-  verificationMethod?: "field" | "remote";
+  verificationMethod?: "field" | "not-verified" | "remote";
   /**
    * Send null to clear the value
    */
@@ -1747,6 +1760,10 @@ export type UpdateResearchTreeCountAttributes = {
    * Send null to clear the value
    */
   lowerBounds?: number | null;
+  /**
+   * Send null to clear the value
+   */
+  projectPhase?: "baseline" | "early-insights" | "endline" | null;
 };
 
 export type UpdateResearchTreeCountData = {

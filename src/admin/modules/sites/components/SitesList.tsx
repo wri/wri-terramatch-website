@@ -75,6 +75,7 @@ const SiteDataGrid: FC = () => {
   return (
     <Datagrid bulkActionButtons={<CustomBulkDeleteWithConfirmButton source="name" />} rowClick={"show"}>
       <TextField source="name" label="Site Name" />
+      <TextField source="ppcExternalId" label="PPC ID" sortable={false} emptyText="-" />
       <FunctionField
         source="status"
         label="Status"
