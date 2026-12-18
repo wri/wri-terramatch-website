@@ -23,24 +23,15 @@ export const TREE_SPECIES_UPLOAD_LIMIT_MB = 10;
 
 export const TREE_SPECIES_UPLOAD_LIMIT_BYTES = TREE_SPECIES_UPLOAD_LIMIT_MB * 1024 * 1024;
 
-const getCollectionLabel = (t: typeof useT, collection: string) => {
-  switch (collection) {
-    case "tree-planted":
-      return t("Trees Planted");
-    case "replanting":
-      return t("Trees Replanted");
-    case "anr":
-      return t("Assisted Natural Regeneration");
-    case "non-tree":
-      return t("Non-Tree");
-    case "invasive":
-      return t("Invasive");
-    case "established":
-      return t("Established");
-    default:
-      return t("Unknown type");
-  }
-};
+const UPLOAD_COLLECTIONS = ["tree-planted", "replanting"] as const;
+
+type UploadCollection = (typeof UPLOAD_COLLECTIONS)[number];
+
+const isUploadCollection = (collection: string): collection is UploadCollection =>
+  (UPLOAD_COLLECTIONS as readonly string[]).includes(collection);
+
+const getCollectionLabel = (t: typeof useT, collection: UploadCollection) =>
+  collection === "replanting" ? t("Trees Replanted") : t("Trees Planted");
 
 export const useSiteReportTreeCollections = (frameworkKey: string | null) => {
   const t = useT();
@@ -58,6 +49,7 @@ export const useSiteReportTreeCollections = (frameworkKey: string | null) => {
               .filter(({ inputType }) => inputType === "treeSpecies")
               .map(({ collection }) => collection)
               .filter(isNotNull)
+              .filter(isUploadCollection)
           ).map(collection => ({ value: collection, label: getCollectionLabel(t, collection) })),
     [form, t]
   );
