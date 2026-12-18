@@ -6,7 +6,6 @@ import { useReportOverviewOpened } from "@/hooks/useReportOverviewOpened";
 import { FormAnalyticsEntity, ReportEventName } from "@/utils/ga4";
 
 import {
-  getAnalyticsUserRole,
   isReportReopenedStatus,
   ReportEntityType,
   resolveReportEntityType,
@@ -14,6 +13,7 @@ import {
   resolveReportSectionName,
   trackReportAnalyticsEvent
 } from "./reportAnalytics";
+import { toAnalyticsUserRole } from "./userRole";
 
 describe("reportAnalytics", () => {
   const gtag = jest.fn();
@@ -55,21 +55,12 @@ describe("reportAnalytics", () => {
     });
   });
 
-  describe("getAnalyticsUserRole", () => {
-    const originalHref = window.location.href;
-
-    afterEach(() => {
-      window.history.replaceState({}, "", originalHref);
-    });
-
-    it("derives admin role from admin URLs", () => {
-      window.history.replaceState({}, "", "/admin/projectReport/123");
-      expect(getAnalyticsUserRole()).toBe("admin");
-    });
-
-    it("derives project-developer role outside admin URLs", () => {
-      window.history.replaceState({}, "", "/entity/project-reports/edit/123");
-      expect(getAnalyticsUserRole()).toBe("project-developer");
+  describe("toAnalyticsUserRole", () => {
+    it("derives the role from the account, not the page", () => {
+      expect(toAnalyticsUserRole(["admin-terrafund"])).toBe("admin");
+      expect(toAnalyticsUserRole(["project-developer"])).toBe("project-developer");
+      expect(toAnalyticsUserRole(["project-manager"])).toBe("project-manager");
+      expect(toAnalyticsUserRole([])).toBeUndefined();
     });
   });
 

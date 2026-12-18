@@ -4,11 +4,11 @@ import { EntityFullDto } from "@/connections/Entity";
 import { EntityName } from "@/types/common";
 import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
 import {
-  getAnalyticsUserRole,
   isReportReopened,
   resolveReportEntityTypeFromEntityName,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
 import { FormAnalyticsEntity } from "@/utils/ga4";
 
 type EditEntity = FormAnalyticsEntity & Pick<EntityFullDto, "uuid" | "status" | "createdAt" | "updatedAt">;
