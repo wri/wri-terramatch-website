@@ -487,7 +487,6 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           onClickFilterButton={() => setIsFilterDrawerOpen(true)}
           onClearFilters={clearFilters}
         />
-        {/* Disturbance reports belong to the project, so they aren't offered from a site / nursery profile. */}
         {source === "project" && activeTab !== "financial-reports" && (
           <Flex className={classNames("justify-end gap-2 px-6 pb-4", toolbarBackground)}>
             {activeTab === "progress-reports" && (
