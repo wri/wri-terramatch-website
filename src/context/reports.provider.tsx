@@ -1,7 +1,14 @@
-import React, { createContext, ReactNode, useCallback, useContext } from "react";
+import React, { createContext, ReactNode, useCallback, useContext, useMemo } from "react";
 
 import { IndexAccordionStates } from "@/hooks/useIndexAccordionOpen";
-import { EMPTY_REPORT_FILTERS, ReportFilterState } from "@/pages/reports/components/reportFilter.constants";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
+import {
+  EMPTY_REPORT_FILTERS,
+  fromReportFilterUrl,
+  REPORT_FILTER_URL_KEYS,
+  ReportFilterState,
+  toReportFilterUrl
+} from "@/pages/reports/components/reportFilter.constants";
 
 export type ReportsFilterValues = {
   dueDateFrom: string;
@@ -58,12 +65,26 @@ export const useReportsContext = () => {
   return context;
 };
 
-/** The report filters of the given tab, and a setter that only changes that tab's filters. */
-export const useReportsTabFilters = (tab: string) => {
+/**
+ * The report filters of the given tab, and a setter that only changes that tab's filters. With `inUrl`, for the tab
+ * in view on the reports index, the filters are kept in the URL instead, and `filtersByTab` only remembers the
+ * filters of the other tabs.
+ */
+export const useReportsTabFilters = (tab: string, inUrl = false) => {
   const { filtersByTab, setFiltersByTab } = useReportsContext();
-  const setFilters = useCallback(
+  const setTabFilters = useCallback(
     (filters: ReportFilterState) => setFiltersByTab(current => ({ ...current, [tab]: filters })),
     [setFiltersByTab, tab]
   );
-  return { filters: filtersByTab[tab] ?? EMPTY_REPORT_FILTERS, setFilters };
+
+  const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(REPORT_FILTER_URL_KEYS);
+  const urlReportFilters = useMemo(() => fromReportFilterUrl(urlFilters), [urlFilters]);
+  const setUrlReportFilters = useCallback(
+    (filters: ReportFilterState) => setUrlFilters(toReportFilterUrl(filters)),
+    [setUrlFilters]
+  );
+
+  return inUrl
+    ? { filters: urlReportFilters, setFilters: setUrlReportFilters }
+    : { filters: filtersByTab[tab] ?? EMPTY_REPORT_FILTERS, setFilters: setTabFilters };
 };

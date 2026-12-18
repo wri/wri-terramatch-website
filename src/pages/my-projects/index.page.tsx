@@ -10,10 +10,11 @@ import { useProjectMetaFilterOptions, useProjectMetaIndex } from "@/connections/
 import { useGadmOptions } from "@/connections/Gadm";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
-import { useDebounce } from "@/hooks/useDebounce";
+import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useOnUnmount } from "@/hooks/useOnMount";
 import { useSearchTracking } from "@/hooks/useSearchTracking";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import ProjectCard from "@/redesignComponents/containers/Cards/ProjectCard/ProjectCard";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
@@ -31,11 +32,14 @@ import MyProjectsEmptyState from "./components/MyProjectsEmptyState";
 import MyProjectsHeader from "./components/MyProjectsHeader";
 import {
   EMPTY_MY_PROJECTS_FILTERS,
+  fromMyProjectsUrlFilters,
   getPlantingStatusOptions,
   getProgrammeOptions,
   getProjectStatusOptions,
+  MY_PROJECTS_FILTER_URL_KEYS,
   MyProjectsFilterOptions,
   MyProjectsFilters,
+  toMyProjectsUrlFilters,
   toProjectMetaFilter
 } from "./myProjectsFilters";
 
@@ -47,9 +51,14 @@ const MyProjectsPage: FC = () => {
   const isMobile = useIsMobile();
   const [isOrgLoaded, { organisation }] = useMyOrg();
   const [, { user }] = useMyUser();
-  const [query, setQuery] = useState("");
-  const [searchInput, setSearchInput] = useState("");
-  const [filters, setFilters] = useState(EMPTY_MY_PROJECTS_FILTERS);
+  const {
+    query: searchInput,
+    setQuery: setSearchInput,
+    debouncedQuery: query,
+    inputKey: searchInputKey
+  } = useIndexUrlSearch();
+  const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(MY_PROJECTS_FILTER_URL_KEYS);
+  const filters = useMemo(() => fromMyProjectsUrlFilters(urlFilters), [urlFilters]);
   const [currentPage, setCurrentPage] = useState(FIRST_PAGE);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [total, setTotal] = useState(0);
@@ -88,12 +97,8 @@ const MyProjectsPage: FC = () => {
     };
   }, [countryOptions, projectFilterOptions, t, user?.frameworks]);
 
-  const applyQuery = useDebounce(
-    useCallback((nextQuery: string) => {
-      setQuery(nextQuery);
-      setCurrentPage(FIRST_PAGE);
-    }, [])
-  );
+  useValueChanged(query, () => setCurrentPage(FIRST_PAGE));
+
   const { trackSearchQueryChanged, trackSearchSubmitted } = useSearchTracking(trackMyProjectsSearchUsed, {
     resultCount: indexTotal ?? 0,
     loading: !isLoaded || indexTotal == null || query !== searchInput
@@ -103,10 +108,9 @@ const MyProjectsPage: FC = () => {
     (nextQuery: string) => {
       const term = nextQuery.trim();
       setSearchInput(term);
-      applyQuery(term);
       trackSearchQueryChanged(term);
     },
-    [applyQuery, trackSearchQueryChanged]
+    [setSearchInput, trackSearchQueryChanged]
   );
 
   const handleQuerySubmit = useCallback(
@@ -115,19 +119,18 @@ const MyProjectsPage: FC = () => {
       if (term === "") return;
 
       setSearchInput(term);
-      applyQuery(term);
       trackSearchSubmitted(term);
     },
-    [applyQuery, trackSearchSubmitted]
+    [setSearchInput, trackSearchSubmitted]
   );
 
   const changeFilters = useCallback(
     (nextFilters: MyProjectsFilters, clearedAll: boolean) => {
       trackMyProjectsFiltersChanged({ previous: filters, next: nextFilters, clearedAll });
-      setFilters(nextFilters);
+      setUrlFilters(toMyProjectsUrlFilters(nextFilters));
       setCurrentPage(FIRST_PAGE);
     },
-    [filters]
+    [filters, setUrlFilters]
   );
 
   const handleApplyFilters = useCallback(
@@ -147,6 +150,7 @@ const MyProjectsPage: FC = () => {
       <ResponsiveTypography />
       <title>{t("My Projects")}</title>
       <MyProjectsHeader
+        key={searchInputKey}
         projectCount={total}
         showToolbar={showToolbar}
         showAddProject={!isOrgPending}
@@ -154,6 +158,7 @@ const MyProjectsPage: FC = () => {
         filterOptions={filterOptions}
         onApplyFilters={handleApplyFilters}
         onClearFilters={handleClearFilters}
+        initialQuery={query}
         onQueryChange={handleQueryChange}
         onQuerySubmit={handleQuerySubmit}
       />

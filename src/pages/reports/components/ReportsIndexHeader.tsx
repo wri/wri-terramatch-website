@@ -31,8 +31,6 @@ import { IndexFilterValues, trackIndexSearchUsed } from "@/utils/analytics/repor
 import type { TreeSpeciesUploadPeriod } from "../reportIndex.types";
 import {
   ALL_PROJECTS_VIEW_VALUE,
-  getReportsIndexUrl,
-  isReportsIndexTab,
   isReportsNeedsActionSelection,
   REPORTS_INDEX_TABS,
   withReportsIndexReturn
@@ -69,6 +67,8 @@ type ReportsIndexHeaderProps = {
   periodOptions: ReportPeriodOptions;
   onTabChange: (tab: string) => void;
   onViewChange: (value: string) => void;
+  /** The search term in effect when the page loads, shown in the search input. */
+  initialQuery?: string;
   /** Omit to hide the search box, e.g. on a single site / nursery profile where searching adds nothing. */
   onQueryChange?: (query: string) => void;
   indexHref: string;
@@ -152,6 +152,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   periodOptions,
   onTabChange,
   onViewChange,
+  initialQuery,
   onQueryChange,
   indexHref,
   entityProfile = false,
@@ -167,7 +168,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
   const router = useRouter();
   const { format } = useDate();
   const { setFiltersByTab } = useReportsContext();
-  const { filters, setFilters } = useReportsTabFilters(activeTab);
+  // On the reports index, the filters of the tab in view are kept in the URL.
+  const { filters, setFilters } = useReportsTabFilters(activeTab, !entityProfile);
   const { trackFiltersChanged, trackDisturbanceReportClicked } = useReportsIndexAnalytics();
 
   const reportTypeFromQuery = typeof router.query.reportType === "string" ? router.query.reportType : undefined;
@@ -279,8 +281,10 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     [activeTab, entityProfile, format, needsActionActive, selectedFilters, setFilters, trackFiltersChanged]
   );
 
+  // An entity profile's filters only live in the context, so a link to the profile's reports may set them up.
   const initialFiltersSourceRef = useRef<string | undefined>(undefined);
   useEffect(() => {
+    if (!entityProfile) return;
     const filtersSource = `${source}:${sourceUuid}`;
     const periodFromQuery =
       dueMonthFromQuery == null || dueYearFromQuery == null
@@ -292,7 +296,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     initialFiltersSourceRef.current = filtersSource;
     const initialFilters = getInitialReportFilters(source, reportTypeFromQuery, periodFromQuery);
     setFiltersByTab(Object.fromEntries(REPORTS_INDEX_TABS.map(tab => [tab, initialFilters])));
-  }, [dueMonthFromQuery, dueYearFromQuery, reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
+  }, [dueMonthFromQuery, dueYearFromQuery, entityProfile, reportTypeFromQuery, setFiltersByTab, source, sourceUuid]);
 
   // The report is only created once the user continues from the introduction, so cancelling it leaves no draft behind.
   const openDisturbanceReportIntro = useCallback(() => {
@@ -387,25 +391,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     updateStatusOptions
   ]);
 
-  const clearFilters = useCallback(() => {
-    updateActiveFilters(EMPTY_REPORT_FILTERS, "clearAll");
-    // On an entity profile tab the filters are local; never navigate away to the reports index.
-    if (entityProfile) return;
-    if (source === "project") {
-      if (router.query.reportType == null) return;
-      const query = { ...router.query };
-      delete query.reportType;
-      void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
-      return;
-    }
-
-    void router.replace(
-      getReportsIndexUrl("project", projectUuid, {
-        tab: isReportsIndexTab(activeTab) ? activeTab : undefined,
-        view: viewValue === ALL_PROJECTS_VIEW_VALUE ? ALL_PROJECTS_VIEW_VALUE : undefined
-      })
-    );
-  }, [activeTab, entityProfile, projectUuid, router, source, updateActiveFilters, viewValue]);
+  const clearFilters = useCallback(() => updateActiveFilters(EMPTY_REPORT_FILTERS, "clearAll"), [updateActiveFilters]);
 
   const toolbarBackground = entityProfile ? "!bg-theme-neutral-100" : "!bg-theme-neutral-200";
 
@@ -470,6 +456,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
               ? undefined
               : {
                   placeholder: t("Search"),
+                  defaultValue: initialQuery,
                   options:
                     searchSuggestions != null ? localSuggestionOptions : suggestionsEnabled ? suggestionOptions : [],
                   displayResults: hasSuggestions ? "text" : "none",
