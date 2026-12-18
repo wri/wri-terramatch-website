@@ -67,7 +67,10 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const statusOptions = useMemo(() => getStatusOptions(t), [t]);
   const updateOptions = useMemo(() => getUpdateStatusFilterOptions(t), [t]);
   const analytics = useEntityIndexAnalytics();
-  const { trackSearchQueryChanged } = useEntityIndexSearchTracking({ resultCount: nurseryCount, loading });
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking({
+    resultCount: nurseryCount,
+    loading
+  });
 
   const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
 
@@ -134,9 +137,10 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const handleSuggestionSelect = useCallback(
     (option: ListItemProps) => {
       ignoreClearAfterPickRef.current = true;
-      handleQueryChange(option.label);
+      onQueryChange(option.label);
+      trackSearchSubmitted(option.label);
     },
-    [handleQueryChange]
+    [onQueryChange, trackSearchSubmitted]
   );
   const activeFilterLabels = useMemo<SelectedFilter[]>(
     () => [
