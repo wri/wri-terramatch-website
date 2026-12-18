@@ -5,7 +5,7 @@ import { FC, useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
-import { ReportsProvider, useReportsTabFilters } from "@/context/reports.provider";
+import { ReportsProvider, useReportsUrlFilters } from "@/context/reports.provider";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
 import AdditionalReportsContent from "@/pages/reports/components/AdditionalReportsContent";
@@ -55,8 +55,7 @@ interface ReportsTabProps {
 const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
   const t = useT();
   const { query: searchTerm, setQuery: setSearchTerm, inputKey: searchInputKey } = useIndexUrlSearch();
-  // This page has no tabs: its filters are kept in the URL, under "progress-reports", the tab its header is given.
-  const { filters } = useReportsTabFilters("progress-reports", true);
+  const { filters } = useReportsUrlFilters();
   const {
     sections: progressSections,
     loading: progressLoading,
@@ -127,7 +126,6 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         key={searchInputKey}
         activeTab="progress-reports"
         source="project"
-        sourceUuid={project.uuid}
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount + additionalReportCount}
@@ -142,7 +140,6 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         onQueryChange={setSearchTerm}
         indexHref=""
         entityProfile
-        filtersInUrl
         availableReportTypes={availableReportTypes}
         treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
       />

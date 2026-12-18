@@ -5,7 +5,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from "react";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { indexProjectConnection } from "@/connections/Entity";
 import { useMyOrg } from "@/connections/Organisation";
-import { useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
+import { useReportsContext, useReportsUrlFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useAllPages } from "@/hooks/useConnection";
 import { IndexAccordionStorageContext } from "@/hooks/useIndexAccordionOpen";
@@ -63,7 +63,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const activeTab: ReportsIndexTab = isReportsIndexTab(tabFromQuery) ? tabFromQuery : "progress-reports";
   // The filters and search of the tab in view are kept in the URL; the context remembers the other tabs' ones.
   const { filtersByTab, setFiltersByTab, queryByTab, setQueryByTab, accordionStates } = useReportsContext();
-  const { filters: tabFilters } = useReportsTabFilters(activeTab, true);
+  const { filters: tabFilters } = useReportsUrlFilters();
   // A tab that hasn't been in view yet starts with the filters the page was opened with.
   const [initialFilters] = useState(tabFilters);
   const filters = useMemo(() => getFiltersForReportsTab(tabFilters, activeTab), [activeTab, tabFilters]);

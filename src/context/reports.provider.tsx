@@ -3,7 +3,6 @@ import React, { createContext, ReactNode, useCallback, useContext, useMemo } fro
 import { IndexAccordionStates } from "@/hooks/useIndexAccordionOpen";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import {
-  EMPTY_REPORT_FILTERS,
   fromReportFilterUrl,
   REPORT_FILTER_URL_KEYS,
   ReportFilterState,
@@ -66,25 +65,15 @@ export const useReportsContext = () => {
 };
 
 /**
- * The report filters of the given tab, and a setter that only changes that tab's filters. With `inUrl`, for the tab
- * in view on the reports index, the filters are kept in the URL instead, and `filtersByTab` only remembers the
- * filters of the other tabs.
+ * The report filters in view, kept in the URL. The reports index keeps the filters of its other tabs in
+ * `filtersByTab`, and puts them back in the URL when their tab comes into view.
  */
-export const useReportsTabFilters = (tab: string, inUrl = false) => {
-  const { filtersByTab, setFiltersByTab } = useReportsContext();
-  const setTabFilters = useCallback(
-    (filters: ReportFilterState) => setFiltersByTab(current => ({ ...current, [tab]: filters })),
-    [setFiltersByTab, tab]
-  );
-
+export const useReportsUrlFilters = () => {
   const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(REPORT_FILTER_URL_KEYS);
-  const urlReportFilters = useMemo(() => fromReportFilterUrl(urlFilters), [urlFilters]);
-  const setUrlReportFilters = useCallback(
-    (filters: ReportFilterState) => setUrlFilters(toReportFilterUrl(filters)),
+  const filters = useMemo(() => fromReportFilterUrl(urlFilters), [urlFilters]);
+  const setFilters = useCallback(
+    (nextFilters: ReportFilterState) => setUrlFilters(toReportFilterUrl(nextFilters)),
     [setUrlFilters]
   );
-
-  return inUrl
-    ? { filters: urlReportFilters, setFilters: setUrlReportFilters }
-    : { filters: filtersByTab[tab] ?? EMPTY_REPORT_FILTERS, setFilters: setTabFilters };
+  return { filters, setFilters };
 };

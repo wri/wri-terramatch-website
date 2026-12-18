@@ -1,7 +1,6 @@
 import type { useT } from "@transifex/react";
 
 import { toUrlValue, UrlFilters } from "@/hooks/useUrlFilters";
-import type { ReportPeriod } from "@/pages/reports/reportPeriodFilter";
 
 export type ReportTypeOption =
   | "project-report"
@@ -57,17 +56,6 @@ const REPORT_TYPE_OPTIONS: ReportTypeOption[] = [
 
 const isReportTypeOption = (value: string | undefined): value is ReportTypeOption =>
   REPORT_TYPE_OPTIONS.some(option => option === value);
-
-export const getInitialReportFilters = (
-  source: "project" | "site" | "nursery",
-  reportType?: string,
-  period?: ReportPeriod
-): ReportFilterState => {
-  const filters = isReportTypeOption(reportType)
-    ? { ...EMPTY_REPORT_FILTERS, reportTypes: [reportType] }
-    : getDefaultProgressFiltersForSource(source);
-  return period == null ? filters : { ...filters, dueMonth: period.month, dueYear: period.year };
-};
 
 /** The URL query params that hold the report filters of the reports index tab in view. */
 export const REPORT_FILTER_URL_KEYS = [
