@@ -254,11 +254,6 @@
     @apply flex items-center justify-center rounded-full border border-solid border-white bg-primary;
   }
 
-  .swiper-button-next:after,
-  .swiper-button-prev:after {
-    content: "" !important;
-  }
-
   .test .swiper-button-next {
     right: var(--swiper-navigation-sides-offset, 55px);
     top: calc(100% - 20px);
