@@ -399,6 +399,8 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
     );
   }, [activeTab, entityProfile, projectUuid, router, source, updateActiveFilters, viewValue]);
 
+  const toolbarBackground = entityProfile ? "!bg-theme-neutral-100" : "!bg-theme-neutral-200";
+
   return (
     <>
       {!entityProfile && (
@@ -421,7 +423,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
       <Box className={classNames("sticky z-10", entityProfile ? "top-[5.5625rem] mobile:top-[7.8125rem]" : "top-11")}>
         {!entityProfile && (
           <Toolbar
-            className="items-end border-b border-theme-neutral-200 bg-theme-neutral-100 !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
+            className="border-theme-neutral-200 bg-theme-neutral-100 items-end border-b !px-2 pt-5 mobile:flex-col-reverse mobile:items-stretch mobile:gap-3"
             classNameContentLeft="min-w-0 mobile:flex-shrink"
             classNameContentRight="mt-[-1.25rem] mobile:mt-0 mobile:w-full mobile:flex-shrink"
             contentLeft={
@@ -453,10 +455,7 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           />
         )}
         <ToolbarTable
-          className={classNames(
-            "!px-6 !pb-6 !pt-5",
-            entityProfile ? "!bg-theme-neutral-100" : "!bg-theme-neutral-200 "
-          )}
+          className={classNames("!px-6 !pb-6 !pt-5", toolbarBackground)}
           classNameContentLeft="flex-1"
           search={
             onQueryChange == null
@@ -487,22 +486,20 @@ const ReportsIndexHeader: FC<ReportsIndexHeaderProps> = ({
           showClearFilters={activeFilterLabels.length > 0}
           onClickFilterButton={() => setIsFilterDrawerOpen(true)}
           onClearFilters={clearFilters}
-          actions={
-            // Disturbance reports belong to the project, so they aren't offered from a site / nursery profile.
-            source === "project" && activeTab !== "financial-reports" ? (
-              <Flex gap={2} alignItems="center">
-                {activeTab === "progress-reports" && (
-                  <AddTreeSpeciesAction isAllProjectsView={isAllProjectsView} periods={treeSpeciesUploadPeriods} />
-                )}
-                <DisturbanceReportAction
-                  frameworkKey={projectFrameworkKey}
-                  isAllProjectsView={isAllProjectsView}
-                  onClick={openDisturbanceReportIntro}
-                />
-              </Flex>
-            ) : undefined
-          }
         />
+        {/* Disturbance reports belong to the project, so they aren't offered from a site / nursery profile. */}
+        {source === "project" && activeTab !== "financial-reports" && (
+          <Flex className={classNames("justify-end gap-2 px-6 pb-4", toolbarBackground)}>
+            {activeTab === "progress-reports" && (
+              <AddTreeSpeciesAction isAllProjectsView={isAllProjectsView} periods={treeSpeciesUploadPeriods} />
+            )}
+            <DisturbanceReportAction
+              frameworkKey={projectFrameworkKey}
+              isAllProjectsView={isAllProjectsView}
+              onClick={openDisturbanceReportIntro}
+            />
+          </Flex>
+        )}
       </Box>
       <ReportsFilterDrawer
         open={isFilterDrawerOpen}
