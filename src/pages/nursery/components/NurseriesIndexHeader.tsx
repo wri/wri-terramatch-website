@@ -140,7 +140,6 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   );
   const activeFilterLabels = useMemo<SelectedFilter[]>(
     () => [
-      ...(needsActionActive ? [{ label: t("Needs Action"), onRemove: toggleNeedsAction }] : []),
       ...(statuses.length === 0
         ? []
         : [
@@ -160,7 +159,7 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             }
           ])
     ],
-    [applyFilters, needsActionActive, statusOptions, statuses, t, toggleNeedsAction, updateOptions, updates]
+    [applyFilters, statusOptions, statuses, t, updateOptions, updates]
   );
 
   const addNurseryButton = {
