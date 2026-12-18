@@ -12,7 +12,6 @@ import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { getStatusOptions, getUpdateStatusFilterOptions } from "@/constants/options/status";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import { FilterChangeSource, useNeedsActionTracking } from "@/hooks/useNeedsActionTracking";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import HighLevelSelector from "@/redesignComponents/Forms/Inputs/HighLevelSelector/HighLevelSelector";
@@ -22,6 +21,7 @@ import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigat
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
 import { useRouter } from "@/router/useRouter";
+import { FilterChangeSource, getNeedsActionChange } from "@/utils/analytics/needsActionTracking";
 
 import NurseriesFilterDrawer from "./NurseriesFilterDrawer";
 
@@ -70,7 +70,6 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   const { trackSearchQueryChanged } = useEntityIndexSearchTracking({ resultCount: nurseryCount, loading });
 
   const needsActionActive = isEntityNeedsActionSelection(statuses, updates);
-  const { getNeedsActionChange } = useNeedsActionTracking(needsActionActive);
 
   const applyFilters = useCallback(
     (nextStatuses: string[], nextUpdates: string[], changeSource: FilterChangeSource = "filters") => {
@@ -78,15 +77,13 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
         previous: { status: statuses, change_request_status: updates },
         next: { status: nextStatuses, change_request_status: nextUpdates },
         clearedAll: changeSource === "clearAll",
-        needsAction: getNeedsActionChange(changeSource, isEntityNeedsActionSelection(nextStatuses, nextUpdates))
+        needsAction: getNeedsActionChange(changeSource, needsActionActive)
       });
       onApplyFilters(nextStatuses, nextUpdates);
     },
-    [analytics, getNeedsActionChange, onApplyFilters, statuses, updates]
+    [analytics, needsActionActive, onApplyFilters, statuses, updates]
   );
 
-  // "Needs Action" is on while the ticked statuses and update statuses only select items that need action. It sets
-  // both, so turning it off (or removing either chip) clears both.
   const toggleNeedsAction = useCallback(
     () =>
       needsActionActive
@@ -143,13 +140,14 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
   );
   const activeFilterLabels = useMemo<SelectedFilter[]>(
     () => [
+      ...(needsActionActive ? [{ label: t("Needs Action"), onRemove: toggleNeedsAction }] : []),
       ...(statuses.length === 0
         ? []
         : [
             {
               category: t("Status"),
               label: statuses.map(status => statusOptions.find(option => option.value === status)?.title ?? status),
-              onRemove: () => applyFilters([], needsActionActive ? [] : updates)
+              onRemove: () => applyFilters([], updates)
             }
           ]),
       ...(updates.length === 0
@@ -158,11 +156,11 @@ const NurseriesIndexHeader: FC<NurseriesIndexHeaderProps> = ({
             {
               category: t("Updates"),
               label: updates.map(update => updateOptions.find(option => option.value === update)?.title ?? update),
-              onRemove: () => applyFilters(needsActionActive ? [] : statuses, [])
+              onRemove: () => applyFilters(statuses, [])
             }
           ])
     ],
-    [applyFilters, needsActionActive, statusOptions, statuses, t, updateOptions, updates]
+    [applyFilters, needsActionActive, statusOptions, statuses, t, toggleNeedsAction, updateOptions, updates]
   );
 
   const addNurseryButton = {

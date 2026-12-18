@@ -1,4 +1,4 @@
-import type { NeedsActionChange } from "@/hooks/useNeedsActionTracking";
+import type { NeedsActionChange } from "@/utils/analytics/needsActionTracking";
 import {
   ACCORDION_CONTEXT_REPORT_DETAILS,
   ACCORDION_CONTEXT_REPORTING_PERIOD_GROUP,
