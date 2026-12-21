@@ -72,8 +72,8 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
   const [projectsLoaded, projects] = useAllPages(indexProjectConnection, {});
   const isSingleProject = projects?.length === 1;
   useEffect(() => {
-    if (isSingleProject && viewValue !== project.uuid) setViewValue(project.uuid);
-  }, [isSingleProject, project.uuid, viewValue]);
+    if (isSingleProject && activeTab !== "financial-reports" && viewValue !== project.uuid) setViewValue(project.uuid);
+  }, [activeTab, isSingleProject, project.uuid, viewValue]);
   const projectUuidsInOrder = useMemo(() => (projects ?? []).map(item => item.uuid), [projects]);
   const [myOrgLoaded, myOrg] = useMyOrg();
   const {
@@ -89,7 +89,7 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
       financialSections.flatMap(section =>
         section.organisationUuid == null
           ? []
-          : [{ value: section.organisationUuid, label: section.name ?? t("Organisation") }]
+          : [{ value: section.organisationUuid, label: section.name ?? t("Organization") }]
       ),
     [financialSections, t]
   );
@@ -466,7 +466,9 @@ const ReportsIndexContent: FC<ReportsIndexContentProps> = ({ project }) => {
         onQueryChange={setQuery}
         indexHref={indexHref}
         isAllProjectsView={isAllProjectsView}
-        showViewSelector={activeTab === "financial-reports" ? organisationViewItems.length > 1 : !isSingleProject}
+        showViewSelector={
+          activeTab === "financial-reports" ? organisationViewItems.length > 1 || isOrganisationView : !isSingleProject
+        }
         showFinancialTab={hasFinancialReports || activeTab === "financial-reports"}
         treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
         searchSuggestions={activeTab === "financial-reports" ? financialSearchSuggestions : undefined}

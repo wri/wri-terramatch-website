@@ -185,7 +185,7 @@ const toFinancialSections = (
       id,
       type: "organisation" as const,
       name,
-      caption: "Organisation",
+      caption: "Organization",
       organisationUuid: id === UNKNOWN_ORGANISATION ? null : id,
       groups: [
         { id: `${id}-financial-reports`, type: "financial-report" as const, reports: reports.sort(byYearDescending) }
@@ -331,7 +331,7 @@ export const useAdditionalReportsData = (
           id: draft.id,
           type: "organisation" as const,
           name: draft.name,
-          caption: "Organisation",
+          caption: "Organization",
           organisationUuid: draft.organisationUuid,
           groups: [],
           children
