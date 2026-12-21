@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import type { EntityUpdateStatusValue } from "@/components/extensive/EntityIndex/EntityUpdateStatus";
+import { getNeedsActionStatuses } from "@/components/extensive/EntityIndex/needsAction";
 import { ReportsFilterValues } from "@/context/reports.provider";
 
 import {
@@ -53,7 +54,9 @@ const matchesStatuses = (
   { statuses, updateStatuses }: Pick<ReportFilterCriteria, "statuses" | "updateStatuses">
 ) => {
   // While "Needs Action" is on, its update status only applies to the approved reports.
-  if (isReportsNeedsActionSelection(statuses, updateStatuses)) return matchesNeedsActionSelection(report, statuses);
+  if (isReportsNeedsActionSelection(statuses, updateStatuses)) {
+    return matchesNeedsActionSelection(report, getNeedsActionStatuses(statuses, updateStatuses));
+  }
   if (statuses.length > 0 && !statuses.includes(report.status)) return false;
   // A "Nothing to report" report never shows an update status.
   if (

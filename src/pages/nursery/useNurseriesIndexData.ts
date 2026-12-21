@@ -1,6 +1,10 @@
 import { useEffect, useMemo } from "react";
 
-import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
+import {
+  EntityNeedsActionSummary,
+  getNeedsActionStatuses,
+  isEntityNeedsActionSelection
+} from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectNurseriesMetaIndexConnection, useNurseryCounts } from "@/connections/Entity";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
 import ApiSlice from "@/store/apiSlice";
@@ -27,17 +31,18 @@ export type NurseriesIndexQuery = {
  * comes from the nurseries meta endpoint, and each project section loads its own nurseries when it opens.
  */
 export const useNurseriesIndexData = ({ search, statuses, updates, projectUuid, reloadNonce }: NurseriesIndexQuery) => {
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statuses, updates);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statuses, updates) : statuses;
+    return {
       search: search === "" ? undefined : search,
-      status: statuses.length > 0 ? statuses : undefined,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updates.length > 0 ? updates : undefined,
       // While "Needs Action" is on, its update status only applies to the approved nurseries.
-      needsAction: isEntityNeedsActionSelection(statuses, updates) ? true : undefined,
+      needsAction: needsAction ? true : undefined,
       projectUuid
-    }),
-    [projectUuid, search, statuses, updates]
-  );
+    };
+  }, [projectUuid, search, statuses, updates]);
 
   useEffect(() => {
     if (reloadNonce === 0) return;
