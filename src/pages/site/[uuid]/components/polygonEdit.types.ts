@@ -25,6 +25,11 @@ export type PolygonValidationJobsStartedOptions = {
   startedAtMs?: number;
   /** True when the run follows a shape edit. Left out when it is not known whether the shape was edited. */
   shapeEdited?: boolean;
+  /**
+   * For a run on one polygon after a save that reset its validation without changing its shape: the validation
+   * status from before the save, sent to analytics as the previous result.
+   */
+  previousValidationStatus?: SitePolygonLightDto["validationStatus"];
 };
 
 export type PolygonValidationJobsStartedCallback = (
@@ -38,6 +43,7 @@ export type PolygonRunValidationWithResultsOptions = {
   validationAfterCriteriaClear?: boolean;
   previousGeometryPolygonUuid?: string;
   shapeEdited?: boolean;
+  previousValidationStatus?: SitePolygonLightDto["validationStatus"];
 };
 
 export type PolygonRunValidationWithResultsCallback = (
