@@ -207,7 +207,7 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ openMethod, onSkip, onFinish })
                     stepId: id,
                     linkUrl: link.href,
                     linkLabel: link.analyticsLabel,
-                    ...eventContext
+                    pageContext
                   })
                 }
                 target="_blank"
