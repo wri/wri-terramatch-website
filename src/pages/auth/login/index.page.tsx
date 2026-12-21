@@ -43,9 +43,8 @@ const LoginPage = () => {
 
     let redirectTarget: string | null = null;
 
-    if (returnUrl && typeof returnUrl === "string") {
-      redirectTarget = decodeURIComponent(returnUrl);
-    } else if (typeof window !== "undefined") {
+    // Bootstrap sends the user on to the return URL, along with the other redirects after signing in.
+    if (returnUrl == null && typeof window !== "undefined") {
       const savedUrl = localStorage.getItem("dashboardReturnUrl");
       if (savedUrl) {
         redirectTarget = savedUrl;
