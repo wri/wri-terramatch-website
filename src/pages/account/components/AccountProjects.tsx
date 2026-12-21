@@ -2,8 +2,10 @@ import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC } from "react";
 
+import { ADMIN_BASENAME } from "@/admin/hooks/useAdminPathname";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { useProjectMetaIndex } from "@/connections/Entity";
+import { useMyUser } from "@/connections/User";
 import { ProjectMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ProjectCardDetails from "@/redesignComponents/containers/Cards/ProjectCard/ProjectCardDetails";
@@ -13,7 +15,7 @@ import { useRouter } from "@/router/useRouter";
 // The largest page the API allows; users are on far fewer projects than this.
 const PAGE_SIZE = 100;
 
-const ProjectRow: FC<{ project: ProjectMetaDto }> = ({ project }) => {
+const ProjectRow: FC<{ project: ProjectMetaDto; href: string }> = ({ project, href }) => {
   const t = useT();
   const router = useRouter();
 
@@ -30,7 +32,7 @@ const ProjectRow: FC<{ project: ProjectMetaDto }> = ({ project }) => {
         size="small"
         flexShrink={0}
         rightIcon={<ChevronRightIcon boxSize="0.625rem" />}
-        onClick={() => void router.push(`/project/${project.uuid}`)}
+        onClick={() => void router.push(href)}
       >
         {t("View Project")}
       </Button>
@@ -40,6 +42,7 @@ const ProjectRow: FC<{ project: ProjectMetaDto }> = ({ project }) => {
 
 const AccountProjects: FC = () => {
   const t = useT();
+  const [, { isAdmin }] = useMyUser();
   const [, { data: projects }] = useProjectMetaIndex({ pageNumber: 1, pageSize: PAGE_SIZE });
 
   if (projects == null || projects.length === 0) return null;
@@ -48,7 +51,12 @@ const AccountProjects: FC = () => {
     <PageItem title={t("Your Projects")}>
       <Flex direction="column" backgroundColor="neutral.100" padding={5} borderRadius={1} gap={4}>
         {projects.map(project => (
-          <ProjectRow key={project.uuid} project={project} />
+          <ProjectRow
+            key={project.uuid}
+            project={project}
+            // Admins (including project managers) are redirected away from the PD project page.
+            href={isAdmin ? `${ADMIN_BASENAME}/project/${project.uuid}/show` : `/project/${project.uuid}`}
+          />
         ))}
       </Flex>
     </PageItem>
