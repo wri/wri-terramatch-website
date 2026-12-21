@@ -3,13 +3,22 @@ import { Navigate, useParams, useSearchParams } from "react-router-dom";
 
 type ReportsSource = "project" | "site" | "nursery";
 
-const reportsIndexPath = (source: ReportsSource, uuid?: string) =>
-  `/reports?${new URLSearchParams({ source, uuid: uuid ?? "" })}`;
+/** Campaign params from email links, kept so GA4 still attributes the visit after the redirect. */
+const UTM_PARAM_PREFIX = "utm_";
+
+const reportsIndexPath = (source: ReportsSource, uuid: string | undefined, searchParams: URLSearchParams) => {
+  const params = new URLSearchParams({ source, uuid: uuid ?? "" });
+  searchParams.forEach((value, key) => {
+    if (key.startsWith(UTM_PARAM_PREFIX)) params.append(key, value);
+  });
+  return `/reports?${params}`;
+};
 
 /** Sends an entity detail URL from before the reports index existed to the reports index for that entity. */
 export const ParamRedirect: FC<{ source: ReportsSource }> = ({ source }) => {
   const { uuid } = useParams();
-  return <Navigate to={reportsIndexPath(source, uuid)} replace />;
+  const [searchParams] = useSearchParams();
+  return <Navigate to={reportsIndexPath(source, uuid, searchParams)} replace />;
 };
 
 type TabRedirectProps = {
@@ -22,5 +31,9 @@ type TabRedirectProps = {
 export const TabRedirect: FC<TabRedirectProps> = ({ tab, source, page }) => {
   const { uuid } = useParams();
   const [searchParams] = useSearchParams();
-  return searchParams.get("tab") === tab ? <Navigate to={reportsIndexPath(source, uuid)} replace /> : page;
+  return searchParams.get("tab") === tab ? (
+    <Navigate to={reportsIndexPath(source, uuid, searchParams)} replace />
+  ) : (
+    page
+  );
 };
