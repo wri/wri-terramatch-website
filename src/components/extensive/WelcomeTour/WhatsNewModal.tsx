@@ -1,6 +1,5 @@
 import { Flex, Link, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { guideNavigation, guideNavigationFr } from "@/constants/links";
@@ -16,7 +15,9 @@ import {
   trackWhatsNewModalClosed,
   trackWhatsNewModalOpened,
   trackWhatsNewStepViewed,
+  useWhatsNewPageContext,
   WhatsNewCloseMethod,
+  WhatsNewEventContext,
   WhatsNewOpenMethod
 } from "@/utils/analytics/whatsNewAnalytics";
 
@@ -117,8 +118,11 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ openMethod, onSkip, onFinish })
   const t = useT();
   const updates = useWhatsNewUpdates();
   const [current, setCurrent] = useState(0);
-  const { asPath } = useRouter();
-  const [pathname] = asPath.split(/[?#]/, 1);
+  const pageContext = useWhatsNewPageContext();
+  const eventContext = useMemo<WhatsNewEventContext>(
+    () => ({ totalSteps: updates.length, pageContext }),
+    [updates.length, pageContext]
+  );
   const { id, media, title, description, link } = updates[current];
   const isLast = current === updates.length - 1;
   const contentRef = useRef<HTMLDivElement>(null);
@@ -129,26 +133,26 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ openMethod, onSkip, onFinish })
     if (openedTrackedRef.current) return;
     openedTrackedRef.current = true;
 
-    trackWhatsNewModalOpened({ openMethod, totalSteps: updates.length, pathname });
-    trackWhatsNewStepViewed({ stepNumber: 1, stepId: updates[0].id, navAction: "initial", pathname });
-  }, [openMethod, pathname, updates]);
+    trackWhatsNewModalOpened({ openMethod, ...eventContext });
+    trackWhatsNewStepViewed({ stepNumber: 1, stepId: updates[0].id, navAction: "initial", ...eventContext });
+  }, [eventContext, openMethod, updates]);
 
   const handleStepChange = useCallback(
     (index: number, navAction: CarouselNavigationAction) => {
       if (index === current) return;
 
       setCurrent(index);
-      trackWhatsNewStepViewed({ stepNumber: index + 1, stepId: updates[index].id, navAction, pathname });
+      trackWhatsNewStepViewed({ stepNumber: index + 1, stepId: updates[index].id, navAction, ...eventContext });
     },
-    [current, pathname, updates]
+    [current, eventContext, updates]
   );
 
   const closeWith = useCallback(
     (closeMethod: WhatsNewCloseMethod, onClose: () => void) => () => {
-      trackWhatsNewModalClosed({ closeMethod, lastStepViewed: current + 1, pathname });
+      trackWhatsNewModalClosed({ closeMethod, lastStepViewed: current + 1, ...eventContext });
       onClose();
     },
-    [current, pathname]
+    [current, eventContext]
   );
 
   return (
@@ -203,7 +207,7 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ openMethod, onSkip, onFinish })
                     stepId: id,
                     linkUrl: link.href,
                     linkLabel: link.analyticsLabel,
-                    pathname
+                    ...eventContext
                   })
                 }
                 target="_blank"
