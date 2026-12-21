@@ -131,7 +131,7 @@ const AdditionalReportsEntitySection: FC<{
             <ListSectionHeader
               level="top-level"
               title={
-                sectionName ?? section.name ?? (section.type === "organisation" ? t("Organisation") : t("Project"))
+                sectionName ?? section.name ?? (section.type === "organisation" ? t("Organization") : t("Project"))
               }
               titleHref={
                 section.type === "project"
@@ -140,7 +140,7 @@ const AdditionalReportsEntitySection: FC<{
                   ? `/organization/${section.id}`
                   : undefined
               }
-              caption={section.type === "organisation" ? t("Organisation") : section.caption}
+              caption={section.type === "organisation" ? t("Organization") : section.caption}
               open={open}
               statusLabels={<AttentionBadge count={attentionCount} />}
             />
