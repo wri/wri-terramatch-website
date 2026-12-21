@@ -28,7 +28,7 @@ export type WhatsNewOpenMethod = "auto" | "navbar_button";
 export type WhatsNewStepNavAction = "initial" | "next" | "back" | "jump";
 export type WhatsNewCloseMethod = "x" | "skip" | "got_it";
 
-/** Sent with every What's new event. */
+/** Sent with the What's new events. The link click sends only the page context. */
 export type WhatsNewEventContext = {
   totalSteps: number;
   pageContext: PageContext | undefined;
@@ -116,13 +116,13 @@ export const trackWhatsNewLinkClicked = ({
   stepId,
   linkUrl,
   linkLabel,
-  ...context
-}: WhatsNewEventContext & { stepId: string; linkUrl: string; linkLabel: string }): void => {
+  pageContext
+}: Pick<WhatsNewEventContext, "pageContext"> & { stepId: string; linkUrl: string; linkLabel: string }): void => {
   trackWhatsNewEvent("whats_new_link_clicked", {
     modal_step_id: stepId,
     link_url: linkUrl,
     link_label: linkLabel,
-    ...contextParams(context)
+    page_context: pageContext
   });
 };
 
