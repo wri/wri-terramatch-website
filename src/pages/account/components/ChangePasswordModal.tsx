@@ -98,7 +98,7 @@ const ChangePasswordModal: FC<ChangePasswordModalProps> = ({ userUuid, open, onC
     <Modal
       open={open}
       onClose={hideModal}
-      size="small"
+      size="medium"
       header={
         <Text textStyle="400-bold" color="neutral.800">
           {t("Change your Password")}
