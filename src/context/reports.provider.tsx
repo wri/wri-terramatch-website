@@ -1,7 +1,13 @@
-import React, { createContext, ReactNode, useCallback, useContext } from "react";
+import React, { createContext, ReactNode, useCallback, useContext, useMemo } from "react";
 
 import { IndexAccordionStates } from "@/hooks/useIndexAccordionOpen";
-import { EMPTY_REPORT_FILTERS, ReportFilterState } from "@/pages/reports/components/reportFilter.constants";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
+import {
+  fromReportFilterUrl,
+  REPORT_FILTER_URL_KEYS,
+  ReportFilterState,
+  toReportFilterUrl
+} from "@/pages/reports/components/reportFilter.constants";
 
 export type ReportsFilterValues = {
   dueDateFrom: string;
@@ -58,12 +64,16 @@ export const useReportsContext = () => {
   return context;
 };
 
-/** The report filters of the given tab, and a setter that only changes that tab's filters. */
-export const useReportsTabFilters = (tab: string) => {
-  const { filtersByTab, setFiltersByTab } = useReportsContext();
+/**
+ * The report filters in view, kept in the URL. The reports index keeps the filters of its other tabs in
+ * `filtersByTab`, and puts them back in the URL when their tab comes into view.
+ */
+export const useReportsUrlFilters = () => {
+  const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(REPORT_FILTER_URL_KEYS);
+  const filters = useMemo(() => fromReportFilterUrl(urlFilters), [urlFilters]);
   const setFilters = useCallback(
-    (filters: ReportFilterState) => setFiltersByTab(current => ({ ...current, [tab]: filters })),
-    [setFiltersByTab, tab]
+    (nextFilters: ReportFilterState) => setUrlFilters(toReportFilterUrl(nextFilters)),
+    [setUrlFilters]
   );
-  return { filters: filtersByTab[tab] ?? EMPTY_REPORT_FILTERS, setFilters };
+  return { filters, setFilters };
 };

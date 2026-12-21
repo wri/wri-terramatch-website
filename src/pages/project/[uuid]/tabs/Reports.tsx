@@ -5,8 +5,9 @@ import { FC, useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
-import { ReportsProvider, useReportsContext, useReportsTabFilters } from "@/context/reports.provider";
+import { ReportsProvider, useReportsUrlFilters } from "@/context/reports.provider";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
 import AdditionalReportsContent from "@/pages/reports/components/AdditionalReportsContent";
 import ProjectReportsSection from "@/pages/reports/components/ProjectReportsSection";
 import {
@@ -53,9 +54,8 @@ interface ReportsTabProps {
 
 const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
   const t = useT();
-  const { searchTerm, setSearchTerm } = useReportsContext();
-  // This page has no tabs: its filters are kept under "progress-reports", the tab its header is given.
-  const { filters } = useReportsTabFilters("progress-reports");
+  const { query: searchTerm, setQuery: setSearchTerm, inputKey: searchInputKey } = useIndexUrlSearch();
+  const { filters } = useReportsUrlFilters();
   const {
     sections: progressSections,
     loading: progressLoading,
@@ -123,9 +123,9 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
   return (
     <div className="flex h-full w-full flex-col">
       <ReportsIndexHeader
+        key={searchInputKey}
         activeTab="progress-reports"
         source="project"
-        sourceUuid={project.uuid}
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount + additionalReportCount}
@@ -136,6 +136,7 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
         periodOptions={periodOptions}
         onTabChange={() => {}}
         onViewChange={() => {}}
+        initialQuery={searchTerm}
         onQueryChange={setSearchTerm}
         indexHref=""
         entityProfile

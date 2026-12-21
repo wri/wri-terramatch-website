@@ -1,31 +1,61 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useRestorationPracticeLabels } from "@/hooks/translation/useRestorationPracticeLabels";
 import { useSubmissionStatusLabels } from "@/hooks/translation/useSubmissionStatusLabels";
 import { useTargetLandUseLabels } from "@/hooks/translation/useTargetLandUseLabels";
 import { useValidationStatusLabels } from "@/hooks/translation/useValidationStatusLabels";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import { toUrlValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 
 import {
   EMPTY_POLYGON_FILTERS,
   formatCalcAreaRange,
+  fromPolygonFilterUrl,
+  POLYGON_FILTER_URL_KEYS,
   PolygonFilterState,
   SUBMISSION_CYCLE_LABELS,
+  toPolygonFilterUrl,
   toSitePolygonFilter
 } from "../components/polygonFilter.constants";
 
 type UseSitePolygonFiltersParams = {
   t: (key: string, params?: Record<string, unknown>) => string;
+  /** Keep the search term and filters in the URL, so a page refresh or a copied link keeps them. */
+  inUrl?: boolean;
 };
 
-export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
+export const useSitePolygonFilters = ({ t, inUrl = false }: UseSitePolygonFiltersParams) => {
   const submissionStatusLabels = useSubmissionStatusLabels();
   const validationStatusLabels = useValidationStatusLabels();
   const restorationPracticeLabels = useRestorationPracticeLabels();
   const targetLandUseLabels = useTargetLandUseLabels();
-  const [polygonSearch, setPolygonSearch] = useState("");
-  const [debouncedPolygonSearch, setDebouncedPolygonSearch] = useState("");
-  const [polygonFilters, setPolygonFilters] = useState<PolygonFilterState>(EMPTY_POLYGON_FILTERS);
+  const [localSearch, setLocalSearch] = useState("");
+  const [localFilters, setLocalFilters] = useState<PolygonFilterState>(EMPTY_POLYGON_FILTERS);
+  const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(POLYGON_FILTER_URL_KEYS);
+  const urlState = useMemo(() => fromPolygonFilterUrl(urlFilters), [urlFilters]);
+  const polygonSearch = inUrl ? urlState.search : localSearch;
+  const polygonFilters = inUrl ? urlState.filters : localFilters;
+  const [debouncedPolygonSearch, setDebouncedPolygonSearch] = useState(polygonSearch);
+  // Read by the setters, so an update function gets the filters in effect when it's called.
+  const polygonFiltersRef = useLatestRef(polygonFilters);
+
+  const setPolygonSearch = useCallback(
+    (search: string) => (inUrl ? setUrlFilters({ search: toUrlValue(search) }) : setLocalSearch(search)),
+    [inUrl, setUrlFilters]
+  );
+
+  const setPolygonFilters = useCallback(
+    (update: SetStateAction<PolygonFilterState>) => {
+      if (!inUrl) {
+        setLocalFilters(update);
+        return;
+      }
+      const next = typeof update === "function" ? update(polygonFiltersRef.current) : update;
+      setUrlFilters(toPolygonFilterUrl(next));
+    },
+    [inUrl, polygonFiltersRef, setUrlFilters]
+  );
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -41,10 +71,15 @@ export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
   );
 
   const handleClearPolygonFilters = useCallback(() => {
-    setPolygonFilters(EMPTY_POLYGON_FILTERS);
-    setPolygonSearch("");
+    if (inUrl) {
+      // One URL change for both, so the second doesn't start from the URL before the first.
+      setUrlFilters({ ...toPolygonFilterUrl(EMPTY_POLYGON_FILTERS), search: [] });
+    } else {
+      setLocalFilters(EMPTY_POLYGON_FILTERS);
+      setLocalSearch("");
+    }
     setDebouncedPolygonSearch("");
-  }, []);
+  }, [inUrl, setUrlFilters]);
 
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
@@ -149,6 +184,7 @@ export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
   }, [
     polygonFilters,
     restorationPracticeLabels,
+    setPolygonFilters,
     submissionStatusLabels,
     t,
     targetLandUseLabels,

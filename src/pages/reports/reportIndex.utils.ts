@@ -13,7 +13,7 @@ import type { TagSubmissionState } from "@/redesignComponents/actions/Tags/TagSu
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { mapStatusToTagStateEntity } from "@/utils/mapStatusToTagStateEntity";
 
-import type { ReportTypeOption } from "./components/reportFilter.constants";
+import { type ReportFilterState, type ReportTypeOption, toReportFilterUrl } from "./components/reportFilter.constants";
 import type {
   AdditionalReport,
   AdditionalReportsEntitySection,
@@ -93,6 +93,9 @@ export type ReportsIndexUrlOptions = {
   tab?: ReportsIndexTab;
   view?: string;
   reportType?: string;
+  /** All the filters of the tab; supersedes `reportType`. */
+  filters?: ReportFilterState;
+  search?: string;
 };
 
 export const getReportsIndexUrl = (source: ReportsIndexSource, uuid: string, options?: ReportsIndexUrlOptions) => {
@@ -105,6 +108,15 @@ export const getReportsIndexUrl = (source: ReportsIndexSource, uuid: string, opt
   }
   if (options?.reportType != null && options.reportType !== "") {
     params.set("reportType", options.reportType);
+  }
+  if (options?.filters != null) {
+    params.delete("reportType");
+    for (const [key, values] of Object.entries(toReportFilterUrl(options.filters))) {
+      for (const value of values) params.append(key, value);
+    }
+  }
+  if (options?.search != null && options.search !== "") {
+    params.set("search", options.search);
   }
   return `${REPORTS_INDEX_PATH}?${params.toString()}`;
 };
