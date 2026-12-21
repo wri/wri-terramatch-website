@@ -979,6 +979,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 
   const handleSaveAndRunValidation = useCallback(async (): Promise<boolean> => {
     const previousGeometryPolygonUuid = geometryChanged && geometryPolygonUuid !== "" ? geometryPolygonUuid : undefined;
+    // Saving can reset the validation even when the shape is unchanged, so read it first. A new shape starts unvalidated.
+    const previousValidationStatus = geometryChanged ? undefined : polygon?.validationStatus;
     const savedPolygon = await savePolygonData({ closeOnSave: false });
     if (savedPolygon == null) {
       return false;
@@ -1001,7 +1003,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
         await onRunValidationWithResultsModal([{ ...savedPolygon, polygonUuid: geometryPolygonUuidForValidation }], {
           validationAfterCriteriaClear: true,
           previousGeometryPolygonUuid,
-          shapeEdited: previousGeometryPolygonUuid != null ? true : undefined
+          shapeEdited: previousGeometryPolygonUuid != null ? true : undefined,
+          previousValidationStatus
         });
       } catch (error) {
         Log.error("Failed to run validation after saving polygon:", error);
@@ -1017,6 +1020,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     geometryPolygonUuid,
     onClose,
     onRunValidationWithResultsModal,
+    polygon?.validationStatus,
     resolvedSiteUuid,
     savePolygonData,
     t

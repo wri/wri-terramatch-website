@@ -66,7 +66,9 @@ export const useSitePolygonValidationState = () => {
     priorValidationStatusRef.current = new Map(
       polygons.map(polygon => [
         polygon.polygonUuid,
-        stillPendingUuids.has(polygon.polygonUuid) ? undefined : polygon.validationStatus
+        stillPendingUuids.has(polygon.polygonUuid)
+          ? undefined
+          : options?.previousValidationStatus ?? polygon.validationStatus
       ])
     );
     validationShapeEditedRef.current = options?.shapeEdited;

@@ -516,7 +516,8 @@ export const useSitePolygonBulkActions = ({
       try {
         await handleRunValidation(validatablePolygons, {
           validationAfterCriteriaClear: options?.validationAfterCriteriaClear,
-          shapeEdited: options?.shapeEdited
+          shapeEdited: options?.shapeEdited,
+          previousValidationStatus: options?.previousValidationStatus
         });
       } catch {
         onValidationPendingClear?.();
