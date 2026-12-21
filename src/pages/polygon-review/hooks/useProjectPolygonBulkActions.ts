@@ -3,7 +3,6 @@ import { noop } from "lodash";
 import { useCallback, useMemo } from "react";
 
 import { pruneSitePolygonsCache } from "@/connections/SitePolygons";
-import { usePolygonValidations } from "@/connections/Validation";
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import { usePolygonEditDrawer } from "@/context/polygonEditDrawer.provider";
@@ -31,7 +30,7 @@ const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
   fixableCandidates: [],
   notFixableCandidates: []
 };
-const fetchNoOverlapValidations = async (): Promise<ValidationDto[] | undefined> => undefined;
+const skipValidationsFetch = async (): Promise<ValidationDto[] | undefined> => undefined;
 
 const refetchPolygons = async () => {
   pruneSitePolygonsCache();
@@ -39,7 +38,6 @@ const refetchPolygons = async () => {
 
 type UseProjectPolygonBulkActionsParams = {
   projectUuid: string | null;
-  pagePolygons: SitePolygonLightDto[];
   polygons: SitePolygonLightDto[];
   selectedRows: PolygonTableRow[];
   selectedRowIds: Set<string | number>;
@@ -48,7 +46,6 @@ type UseProjectPolygonBulkActionsParams = {
 
 export const useProjectPolygonBulkActions = ({
   projectUuid,
-  pagePolygons,
   polygons,
   selectedRows,
   selectedRowIds,
@@ -79,16 +76,9 @@ export const useProjectPolygonBulkActions = ({
 
   const validationState = useSitePolygonValidationState();
 
-  const pagePolygonUuids = useMemo(
-    () =>
-      pagePolygons.map(polygon => polygon.polygonUuid).filter((uuid): uuid is string => uuid != null && uuid !== ""),
-    [pagePolygons]
-  );
-  const { validations: pageValidations, fetchValidations: fetchPageValidations } =
-    usePolygonValidations(pagePolygonUuids);
   const polygonValidations = useMemo(
-    () => buildPolygonValidationsMap([...pageValidations, ...validationState.supplementalValidations]),
-    [pageValidations, validationState.supplementalValidations]
+    () => buildPolygonValidationsMap(validationState.supplementalValidations),
+    [validationState.supplementalValidations]
   );
 
   const selection = useSelectedSitePolygons({
@@ -113,8 +103,8 @@ export const useProjectPolygonBulkActions = ({
     hasSelectedOverlapFailure: false,
     clearBulkTableSelection,
     refetchPolygons,
-    fetchAllValidationPages: fetchPageValidations,
-    fetchOverlapValidations: fetchNoOverlapValidations,
+    fetchAllValidationPages: skipValidationsFetch,
+    fetchOverlapValidations: skipValidationsFetch,
     onOverlapFixResultsOpen: noop,
     onValidationJobsStarted: validationState.handleValidationJobsStarted,
     onValidationPendingClear: validationState.clearValidationPending,
@@ -138,8 +128,8 @@ export const useProjectPolygonBulkActions = ({
     validationPollingGenerationRef: validationState.validationPollingGenerationRef,
     clearValidationPending: validationState.clearValidationPending,
     refetchPolygons,
-    fetchPageValidations,
-    fetchOverlapValidations: fetchNoOverlapValidations,
+    fetchPageValidations: skipValidationsFetch,
+    fetchOverlapValidations: skipValidationsFetch,
     isEditPolygonOpen,
     showValidationResultsModalIfPending: bulkActions.showValidationResultsModalIfPending,
     cancelPendingValidationResultsModal: bulkActions.cancelPendingValidationResultsModal,

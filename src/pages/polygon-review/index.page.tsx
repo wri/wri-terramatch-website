@@ -363,7 +363,6 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const polygonBulkActions = useProjectPolygonBulkActions({
     projectUuid: selectedProjectUuid,
-    pagePolygons,
     polygons: selectionPolygons,
     selectedRows,
     selectedRowIds,
