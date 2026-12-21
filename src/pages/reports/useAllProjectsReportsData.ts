@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
+import { getNeedsActionStatuses, NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { projectReportsMetaIndexConnection, useReportCounts } from "@/connections/Entity";
 import { ReportsFilterValues } from "@/context/reports.provider";
 import { ReportCountsGetQueryParams } from "@/generated/v3/entityService/entityServiceComponents";
@@ -45,18 +45,22 @@ const toReportsQuery = ({
   dueDateTo,
   dueMonth,
   dueYear
-}: ReportsFilterValues): ReportCountsGetQueryParams => ({
-  reportTypes: reportTypes.some(isProgressReportType)
-    ? reportTypes.filter(isProgressReportType).map(type => REPORT_INDEX_TYPE_TO_ENTITY[type])
-    : PROGRESS_REPORT_TYPES,
-  statuses: statuses.length === 0 ? undefined : statuses.filter(isReportStatus),
-  // While "Needs Action" is on, its update status only applies to the approved reports.
-  needsAction: isReportsNeedsActionSelection(statuses, updateStatuses) ? true : undefined,
-  updateRequestStatuses: updateStatuses.length === 0 ? undefined : updateStatuses.filter(isUpdateRequestStatus),
-  dueDateFrom: dueDateFrom === "" ? undefined : dueDateFrom,
-  dueDateTo: dueDateTo === "" ? undefined : dueDateTo,
-  ...getDueDateQuery(dueMonth, dueYear)
-});
+}: ReportsFilterValues): ReportCountsGetQueryParams => {
+  const needsAction = isReportsNeedsActionSelection(statuses, updateStatuses);
+  const selectedStatuses = needsAction ? getNeedsActionStatuses(statuses, updateStatuses) : statuses;
+  return {
+    reportTypes: reportTypes.some(isProgressReportType)
+      ? reportTypes.filter(isProgressReportType).map(type => REPORT_INDEX_TYPE_TO_ENTITY[type])
+      : PROGRESS_REPORT_TYPES,
+    statuses: selectedStatuses.length === 0 ? undefined : selectedStatuses.filter(isReportStatus),
+    // While "Needs Action" is on, its update status only applies to the approved reports.
+    needsAction: needsAction ? true : undefined,
+    updateRequestStatuses: updateStatuses.length === 0 ? undefined : updateStatuses.filter(isUpdateRequestStatus),
+    dueDateFrom: dueDateFrom === "" ? undefined : dueDateFrom,
+    dueDateTo: dueDateTo === "" ? undefined : dueDateTo,
+    ...getDueDateQuery(dueMonth, dueYear)
+  };
+};
 
 type AllProjectsReportsDataArgs = {
   query: string;

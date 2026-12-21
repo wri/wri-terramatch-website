@@ -1,6 +1,10 @@
 import { useEffect, useMemo } from "react";
 
-import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
+import {
+  EntityNeedsActionSummary,
+  getNeedsActionStatuses,
+  isEntityNeedsActionSelection
+} from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectSitesMetaIndexConnection, useSiteCounts } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
@@ -33,17 +37,18 @@ export const useSiteIndexData = ({
   reloadNonce
 }: SiteIndexQuery) => {
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statusFilters, updateRequestStatuses);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statusFilters, updateRequestStatuses) : statusFilters;
+    return {
       search: search === "" ? undefined : search,
-      status: statusFilters.length > 0 ? statusFilters : undefined,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
       // While "Needs Action" is on, its update status only applies to the approved sites.
-      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined,
+      needsAction: needsAction ? true : undefined,
       projectUuid
-    }),
-    [projectUuid, search, statusFilters, updateRequestStatuses]
-  );
+    };
+  }, [projectUuid, search, statusFilters, updateRequestStatuses]);
 
   useEffect(() => {
     if (reloadNonce === 0) return;
