@@ -49,7 +49,7 @@ const useWhatsNewUpdates = (): WhatsNewUpdate[] => {
       },
       {
         id: "account_organisation",
-        media: "/images/whats-new/organization-page.mp4",
+        media: "/images/whats-new/account-organisation.mp4",
         title: t("Your account and organisation at a glance"),
         description: t(
           "You can now update your account details and review your organization and project affiliations on a single page. The “My Organization” page also gives you a one-click overview of your organization's details, Key Indicators & Insights for your projects, and your Organization Financials."
@@ -154,7 +154,7 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ openMethod, onSkip, onFinish })
               key={media}
               src={media}
               aria-label={title}
-              className="max-h-full max-w-full rounded-lg border border-theme-neutral-300"
+              className="border-theme-neutral-300 max-h-full max-w-full rounded-lg border"
               autoPlay
               loop
               muted
