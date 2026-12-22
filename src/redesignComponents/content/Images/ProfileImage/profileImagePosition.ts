@@ -33,3 +33,21 @@ export const getImageTransform = (position?: ImagePosition, scale?: number): str
   if (scale != null && !Number.isNaN(scale)) transforms.push(`scale(${scale})`);
   return transforms.length > 0 ? transforms.join(" ") : undefined;
 };
+
+export type EditableImage = { uuid: string; src?: string; scale?: number; position?: ImagePosition };
+
+/** Converts stored media into the values the image editor works with. */
+export const toEditableImage = (media: {
+  uuid: string;
+  url: string | null;
+  profileImageScale: number | null;
+  profileImagePosition: unknown;
+}): EditableImage => {
+  const scale = Number(media.profileImageScale);
+  return {
+    uuid: media.uuid,
+    src: media.url ?? undefined,
+    scale: media.profileImageScale == null || Number.isNaN(scale) ? undefined : scale,
+    position: parseImagePosition(media.profileImagePosition) ?? undefined
+  };
+};

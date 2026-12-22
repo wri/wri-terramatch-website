@@ -1,31 +1,61 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
 
-import { SitePolygonsIndexQueryParams } from "@/generated/v3/researchService/researchServiceComponents";
 import { useRestorationPracticeLabels } from "@/hooks/translation/useRestorationPracticeLabels";
 import { useSubmissionStatusLabels } from "@/hooks/translation/useSubmissionStatusLabels";
 import { useTargetLandUseLabels } from "@/hooks/translation/useTargetLandUseLabels";
 import { useValidationStatusLabels } from "@/hooks/translation/useValidationStatusLabels";
+import { useLatestRef } from "@/hooks/useLatestRef";
+import { toUrlValue, useUrlFilters } from "@/hooks/useUrlFilters";
 import { SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 
 import {
   EMPTY_POLYGON_FILTERS,
   formatCalcAreaRange,
+  fromPolygonFilterUrl,
+  POLYGON_FILTER_URL_KEYS,
   PolygonFilterState,
-  SUBMISSION_CYCLE_LABELS
+  SUBMISSION_CYCLE_LABELS,
+  toPolygonFilterUrl,
+  toSitePolygonFilter
 } from "../components/polygonFilter.constants";
 
 type UseSitePolygonFiltersParams = {
   t: (key: string, params?: Record<string, unknown>) => string;
+  /** Keep the search term and filters in the URL, so a page refresh or a copied link keeps them. */
+  inUrl?: boolean;
 };
 
-export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
+export const useSitePolygonFilters = ({ t, inUrl = false }: UseSitePolygonFiltersParams) => {
   const submissionStatusLabels = useSubmissionStatusLabels();
   const validationStatusLabels = useValidationStatusLabels();
   const restorationPracticeLabels = useRestorationPracticeLabels();
   const targetLandUseLabels = useTargetLandUseLabels();
-  const [polygonSearch, setPolygonSearch] = useState("");
-  const [debouncedPolygonSearch, setDebouncedPolygonSearch] = useState("");
-  const [polygonFilters, setPolygonFilters] = useState<PolygonFilterState>(EMPTY_POLYGON_FILTERS);
+  const [localSearch, setLocalSearch] = useState("");
+  const [localFilters, setLocalFilters] = useState<PolygonFilterState>(EMPTY_POLYGON_FILTERS);
+  const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(POLYGON_FILTER_URL_KEYS);
+  const urlState = useMemo(() => fromPolygonFilterUrl(urlFilters), [urlFilters]);
+  const polygonSearch = inUrl ? urlState.search : localSearch;
+  const polygonFilters = inUrl ? urlState.filters : localFilters;
+  const [debouncedPolygonSearch, setDebouncedPolygonSearch] = useState(polygonSearch);
+  // Read by the setters, so an update function gets the filters in effect when it's called.
+  const polygonFiltersRef = useLatestRef(polygonFilters);
+
+  const setPolygonSearch = useCallback(
+    (search: string) => (inUrl ? setUrlFilters({ search: toUrlValue(search) }) : setLocalSearch(search)),
+    [inUrl, setUrlFilters]
+  );
+
+  const setPolygonFilters = useCallback(
+    (update: SetStateAction<PolygonFilterState>) => {
+      if (!inUrl) {
+        setLocalFilters(update);
+        return;
+      }
+      const next = typeof update === "function" ? update(polygonFiltersRef.current) : update;
+      setUrlFilters(toPolygonFilterUrl(next));
+    },
+    [inUrl, polygonFiltersRef, setUrlFilters]
+  );
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -35,36 +65,21 @@ export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
     return () => window.clearTimeout(timeout);
   }, [polygonSearch]);
 
-  const sitePolygonFilter = useMemo(() => {
-    const filter: Record<string, unknown> = {};
-    if (debouncedPolygonSearch !== "") {
-      filter.search = debouncedPolygonSearch;
-      filter.searchFields = ["polyName", "polygonUuid"];
-    }
-    if (polygonFilters.showDeleted) {
-      filter.deletedOnly = true;
-      return filter as Partial<SitePolygonsIndexQueryParams>;
-    }
-
-    if (polygonFilters.polygonStatus.length > 0) filter.polygonStatus = polygonFilters.polygonStatus;
-    if (polygonFilters.validationStatus.length > 0) filter.validationStatus = polygonFilters.validationStatus;
-    if (polygonFilters.plantStartFrom !== "") filter.plantStartFrom = `${polygonFilters.plantStartFrom}T00:00:00.000Z`;
-    if (polygonFilters.plantStartTo !== "") filter.plantStartTo = `${polygonFilters.plantStartTo}T00:00:00.000Z`;
-    if (polygonFilters.calcAreaMin != null) filter.calcAreaMin = polygonFilters.calcAreaMin;
-    if (polygonFilters.calcAreaMax != null) filter.calcAreaMax = polygonFilters.calcAreaMax;
-    if (polygonFilters.practice.length > 0) filter.practice = polygonFilters.practice;
-    if (polygonFilters.targetSys.length > 0) filter.targetSys = polygonFilters.targetSys;
-    if (polygonFilters.submissionCycle.length > 0) filter.submissionCycle = polygonFilters.submissionCycle;
-    if (polygonFilters.hasOverlap) filter.hasOverlap = true;
-    if (polygonFilters.hasDisturbance) filter.hasDisturbance = true;
-    return filter as Partial<SitePolygonsIndexQueryParams>;
-  }, [debouncedPolygonSearch, polygonFilters]);
+  const sitePolygonFilter = useMemo(
+    () => toSitePolygonFilter(polygonFilters, debouncedPolygonSearch),
+    [debouncedPolygonSearch, polygonFilters]
+  );
 
   const handleClearPolygonFilters = useCallback(() => {
-    setPolygonFilters(EMPTY_POLYGON_FILTERS);
-    setPolygonSearch("");
+    if (inUrl) {
+      // One URL change for both, so the second doesn't start from the URL before the first.
+      setUrlFilters({ ...toPolygonFilterUrl(EMPTY_POLYGON_FILTERS), search: [] });
+    } else {
+      setLocalFilters(EMPTY_POLYGON_FILTERS);
+      setLocalSearch("");
+    }
     setDebouncedPolygonSearch("");
-  }, []);
+  }, [inUrl, setUrlFilters]);
 
   const activeFilterLabels = useMemo<SelectedFilter[]>(() => {
     const labels: SelectedFilter[] = [];
@@ -127,7 +142,8 @@ export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
         label: polygonFilters.practice.map(practice => restorationPracticeLabels[practice]),
         onRemove: () => {
           setPolygonFilters(current => ({ ...current, practice: [] }));
-        }
+        },
+        category: t("Restoration Practice")
       });
     }
     if (polygonFilters.targetSys.length > 0) {
@@ -135,7 +151,8 @@ export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
         label: polygonFilters.targetSys.map(targetSys => targetLandUseLabels[targetSys]),
         onRemove: () => {
           setPolygonFilters(current => ({ ...current, targetSys: [] }));
-        }
+        },
+        category: t("Target Land Use")
       });
     }
     if (polygonFilters.submissionCycle.length > 0) {
@@ -167,6 +184,7 @@ export const useSitePolygonFilters = ({ t }: UseSitePolygonFiltersParams) => {
   }, [
     polygonFilters,
     restorationPracticeLabels,
+    setPolygonFilters,
     submissionStatusLabels,
     t,
     targetLandUseLabels,

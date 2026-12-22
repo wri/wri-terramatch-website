@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, ReactElement, useCallback, useMemo } from "react";
 
 import EntityGalleryTab from "@/components/extensive/EntityGallery/EntityGalleryTab";
@@ -20,6 +19,7 @@ import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ReportBanner from "@/redesignComponents/content/Banner/ReportBanner/ReportBanner";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { PAGE_CONTEXT_REPORT_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";
@@ -42,7 +42,7 @@ type NurseryReportContentProps = {
 
 const NurseryReportContent: FC<NurseryReportContentProps> = ({ nurseryReport, nursery, taskDueAt }) => {
   const t = useT();
-  useReportOverviewOpened("nursery-report", nurseryReport.uuid);
+  useReportOverviewOpened("nursery-report", nurseryReport);
   const router = useRouter();
   const nurseryReportUUID = nurseryReport.uuid;
   const currentTab = (router.query.tab as string) ?? "overview";

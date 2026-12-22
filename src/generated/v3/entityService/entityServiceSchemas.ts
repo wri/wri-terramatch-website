@@ -124,6 +124,7 @@ export type MediaDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -762,6 +763,10 @@ export type MediaMapEntryDto = {
    */
   thumbUrl: string | null;
   /**
+   * UUID of the site the media belongs to, directly or through a site report. Null for other owners.
+   */
+  siteUuid: string | null;
+  /**
    * @format date-time
    */
   createdAt: string;
@@ -1102,6 +1107,7 @@ export type DisturbanceDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -1159,6 +1165,10 @@ export type AuditStatusDto = {
   id: number;
   uuid: string;
   status: string | null;
+  /**
+   * The status after the change, on audits that record a status change. A polygon status change also holds the comment written with it.
+   */
+  newStatus: string | null;
   firstName: string | null;
   lastName: string | null;
   comment: string | null;
@@ -1176,7 +1186,6 @@ export type CreateAuditStatusAttributes = {
   comment?: string | null;
   status?: string | null;
   isActive?: boolean | null;
-  requestRemoved?: boolean | null;
 };
 
 export type CreateAuditStatusData = {
@@ -1193,7 +1202,6 @@ export type UpdateAuditStatusAttributes = {
   comment?: string | null;
   status?: string | null;
   isActive?: boolean | null;
-  requestRemoved?: boolean | null;
   isRead?: boolean;
 };
 
@@ -1329,6 +1337,14 @@ export type ReportCountsDto = {
    * The distinct due month / year of reports matching the requested filters, newest first. The due date filters (dueDateFrom, dueDateTo, dueMonth, dueYear) are not applied to this list.
    */
   reportingPeriods: ReportingPeriodDto[];
+  /**
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one report, regardless of the requested statuses. Approved stands for approved reports with an information required change request. Null without needsAction.
+   */
+  needsActionStatuses: ("due" | "draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved report has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type EntityCountsDto = {
@@ -1336,6 +1352,14 @@ export type EntityCountsDto = {
    * The total number of entities matching the requested filters
    */
   total: number;
+  /**
+   * Only with needsAction: the statuses to select to show every needs action group that has at least one entity, regardless of the requested statuses. Approved stands for approved entities with an information required change request. Null without needsAction.
+   */
+  needsActionStatuses: ("draft" | "information-required" | "approved")[] | null;
+  /**
+   * Only with needsAction: the update request statuses to select along with needsActionStatuses. Information required if an approved entity has an information required change request. Null without needsAction.
+   */
+  needsActionUpdateRequestStatuses: "information-required"[] | null;
 };
 
 export type ProjectLightDto = {
@@ -1456,6 +1480,7 @@ export type SiteLightDto = {
    */
   updateRequestStatus: "draft" | "pending-approval" | "approved" | "information-required" | null;
   name: string | null;
+  ppcExternalId: number | null;
   /**
    * The associated project name
    */
@@ -1608,6 +1633,7 @@ export type DisturbanceReportEntryDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -1795,11 +1821,11 @@ export type ProjectMetaDto = {
    */
   level0Project: string[] | null;
   /**
-   * Number of approved sites
+   * Number of sites in any status
    */
   totalSites: number;
   /**
-   * Number of approved nurseries
+   * Number of nurseries in any status
    */
   totalNurseries: number;
   /**
@@ -1833,6 +1859,17 @@ export type ProjectMetaDto = {
    */
   totalJobsCreated: number;
   jobsCreatedGoal: number | null;
+};
+
+export type ProjectMetaFilterOptionsDto = {
+  /**
+   * Framework keys of the projects, sorted
+   */
+  frameworkKeys: string[];
+  /**
+   * Level 0 country codes of the projects, sorted
+   */
+  countries: string[];
 };
 
 export type EntitySearchResultDto = {
@@ -2151,6 +2188,7 @@ export type SiteFullDto = {
    */
   updateRequestStatus: "draft" | "pending-approval" | "approved" | "information-required" | null;
   name: string | null;
+  ppcExternalId: number | null;
   /**
    * The associated project name
    */
@@ -2181,6 +2219,14 @@ export type SiteFullDto = {
    */
   projectUuid: string | null;
   /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
+  /**
    * When true, report generation is paused for this site. Independent of project archival.
    */
   isArchived: boolean;
@@ -2193,7 +2239,6 @@ export type SiteFullDto = {
    */
   treesRegeneratingSpeciesCount: number;
   workdayCount: number;
-  ppcExternalId: number | null;
   sitingStrategy: string | null;
   descriptionSitingStrategy: string | null;
   description: string | null;
@@ -2303,6 +2348,14 @@ export type NurseryFullDto = {
   projectUuid: string | null;
   feedback: string | null;
   /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
+  /**
    * When true, report generation is paused for this nursery. Independent of project archival.
    */
   isArchived: boolean;
@@ -2371,6 +2424,14 @@ export type ProjectReportFullDto = {
   updatedAt: string;
   pctSurvivalToDate: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   feedbackFields: string[] | null;
   localEngagementDescription: string | null;
   equitableOpportunities: string | null;
@@ -2533,6 +2594,14 @@ export type NurseryReportFullDto = {
   nothingToReport: boolean | null;
   seedlingsYoungTrees: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   projectReportTitle: string | null;
   feedbackFields: string[] | null;
   interestingFacts: string | null;
@@ -2623,6 +2692,14 @@ export type SiteReportFullDto = {
   totalTreesRegeneratingSpeciesCount: number | null;
   numTreesRegenerating: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   projectReportTitle: string | null;
   feedbackFields: string[] | null;
   title: string | null;
@@ -2711,6 +2788,7 @@ export type FinancialIndicatorDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -2746,6 +2824,7 @@ export type FundingTypeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -2803,6 +2882,10 @@ export type FinancialReportFullDto = {
    */
   updatedAt: string;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
   title: string | null;
   completion: number | null;
   nothingToReport: boolean | null;
@@ -2876,6 +2959,14 @@ export type DisturbanceReportFullDto = {
    */
   disturbanceEndDate: string | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   title: string | null;
   /**
    * @format date-time
@@ -2949,6 +3040,14 @@ export type SrpReportFullDto = {
    */
   submittedAt: string | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   title: string | null;
   nothingToReport: boolean | null;
   frameworkKey: string | null;
@@ -3406,6 +3505,7 @@ export type TrackingDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3456,6 +3556,7 @@ export type SeedingDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3491,6 +3592,7 @@ export type TreeSpeciesDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3525,6 +3627,7 @@ export type InvasiveDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3556,6 +3659,7 @@ export type StrataDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.

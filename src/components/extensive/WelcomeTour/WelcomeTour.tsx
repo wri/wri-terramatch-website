@@ -1,6 +1,6 @@
 import { Dialog } from "@headlessui/react";
 import { useMediaQuery } from "@mui/material";
-import { FC, useCallback, useEffect, useMemo, useState } from "react";
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Joyride, { Step } from "react-joyride";
 
 import { useMyUser } from "@/connections/User";
@@ -31,6 +31,8 @@ const WelcomeTour: FC<IProps> = ({ tourId, tourSteps, onFinish, onStart, onDontS
 
   const isLg = useMediaQuery("(min-width:1024px)");
   const [, { user }] = useMyUser();
+
+  const autoOpenedForUser = useRef<string | undefined>(undefined);
 
   const TOUR_COMPLETED_STORAGE_KEY = `${tourId}_${TOUR_COMPLETED_KEY}_${user?.uuid}`;
   const TOUR_SKIPPED_STORAGE_KEY = `${tourId}_${TOUR_SKIPPED_KEY}`;
@@ -83,7 +85,13 @@ const WelcomeTour: FC<IProps> = ({ tourId, tourSteps, onFinish, onStart, onDontS
       const isCompleted = localStorage.getItem(TOUR_COMPLETED_STORAGE_KEY) === "true";
 
       if (hasWelcomeModal && !isSkipped && !isCompleted && !modalInteracted) {
-        openModal(ModalId.WELCOME_MODAL, <WhatsNewModal onSkip={handleSkip} onFinish={handleDontShowAgain} />, true);
+        if (autoOpenedForUser.current === userId) return;
+        autoOpenedForUser.current = userId;
+        openModal(
+          ModalId.WELCOME_MODAL,
+          <WhatsNewModal openMethod="auto" onSkip={handleSkip} onFinish={handleDontShowAgain} />,
+          true
+        );
       } else if (!hasWelcomeModal && !isSkipped && !isCompleted && !modalInteracted) {
         setTourEnabled(true);
       }

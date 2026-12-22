@@ -34,7 +34,7 @@ const transformUserSave = (data: Record<string, unknown>) => ({
 });
 
 const UserEdit = () => {
-  const { isFrameworkAdmin } = useGetUserRole();
+  const { canManageUserRoles } = useGetUserRole();
   const countryChoices = useGadmChoices({ level: 0 });
 
   const schemaObject: any = {
@@ -46,7 +46,7 @@ const UserEdit = () => {
     organisationUuid: ORGANISATION_UUID_SCHEMA
   };
 
-  if (isFrameworkAdmin) {
+  if (canManageUserRoles) {
     schemaObject.roles = ROLES_SCHEMA;
   }
 
@@ -60,7 +60,7 @@ const UserEdit = () => {
         <TextInput source="jobRole" label="Job Title" fullWidth />
         <SelectInput source="locale" label="Locale" choices={localeChoices} fullWidth />
 
-        {isFrameworkAdmin && <UserRolesInput />}
+        {canManageUserRoles && <UserRolesInput />}
         <UserOrganisationInput />
         <SelectInput source="country" label="Country" choices={countryChoices} fullWidth />
         <SelectArrayInput

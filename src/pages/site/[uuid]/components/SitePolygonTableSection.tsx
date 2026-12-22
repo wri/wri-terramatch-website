@@ -1,6 +1,6 @@
 import { type SystemStyleObject, Box } from "@chakra-ui/react";
 import { noop } from "lodash";
-import type { FC, RefObject } from "react";
+import type { FC, ReactNode, RefObject } from "react";
 import { useMemo } from "react";
 
 import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
@@ -30,6 +30,7 @@ type SitePolygonTableSectionProps = {
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSortChange: (sortColumn: SortColumn) => void;
+  selectionHeader?: ReactNode;
 };
 
 const SitePolygonTableSection: FC<SitePolygonTableSectionProps> = ({
@@ -50,7 +51,8 @@ const SitePolygonTableSection: FC<SitePolygonTableSectionProps> = ({
   pageSize,
   onPageChange,
   onPageSizeChange,
-  onSortChange
+  onSortChange,
+  selectionHeader
 }) => {
   const renderRow = useMemo(() => renderPolygonTableRow(readOnly), [readOnly]);
   const isLocked = usePolygonTableLockLabel() != null;
@@ -96,6 +98,7 @@ const SitePolygonTableSection: FC<SitePolygonTableSectionProps> = ({
           renderRow={renderRow}
           loading={isSitePolygonsLoading}
           loadingText={loadingLabel}
+          selectionHeader={selectionHeader}
         />
       </Box>
     </PolygonTableInteractionActionsProvider>

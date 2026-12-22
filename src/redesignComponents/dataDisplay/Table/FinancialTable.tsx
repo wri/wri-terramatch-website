@@ -24,13 +24,15 @@ const YEAR_COLUMN_KEY = "year";
 
 export const YEAR_COLUMN_WIDTH = "12.5rem";
 
+export const SINGLE_VALUE_COLUMN_WIDTH = "minmax(25rem, max-content)";
+
 const FinancialTable: FC<FinancialTableProps> = ({ title, columns, rows, currencyCode }) => {
   const t = useT();
 
   const tableColumns = useMemo<SectionTableColumn[]>(
     () => [
-      { key: YEAR_COLUMN_KEY, label: t("Year"), width: columns.length > 1 ? YEAR_COLUMN_WIDTH : undefined },
-      ...columns
+      { key: YEAR_COLUMN_KEY, label: t("Year"), width: YEAR_COLUMN_WIDTH },
+      ...(columns.length === 1 ? [{ ...columns[0], width: SINGLE_VALUE_COLUMN_WIDTH }] : columns)
     ],
     [columns, t]
   );

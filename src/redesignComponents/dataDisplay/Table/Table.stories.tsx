@@ -9,10 +9,12 @@ import Avatar from "@/redesignComponents/navigation/Avatar/Avatar";
 
 import ActionCell from "./components/ActionCell";
 import CustomTableCell from "./components/TableCell";
+import TableSelectionHeader from "./components/TableSelectionHeader";
 import TitleCell from "./components/TitleCell";
 import Table, { type TableRenderRowContext, CHECKBOX_COLUMN_KEY } from "./Table";
 import { FULL_WIDTH_TABLE_HEADER_STYLES, NO_HEADER_TABLE_WRAPPER_STYLES } from "./tableStyles";
 import { type BaseRow, type RowData, hasCustomCellContent } from "./tableUtils";
+import { useTableSelectAll } from "./useTableSelectAll";
 import { useTableSelection } from "./useTableSelection";
 
 // Local story row type — extends only BaseRow so story objects don't need
@@ -154,6 +156,69 @@ const SelectableDemo = () => {
 export const Selectable: Story = {
   name: "Selectable (sortable)",
   render: () => <SelectableDemo />
+};
+
+// Sticky first column, like the Polygon Review table: the selection header must sit above sticky header cells.
+const selectionHeaderColumns = [
+  { key: "name", label: "Label", width: "16rem", sticky: true },
+  { key: "email", label: "Label", width: "16rem" },
+  { key: "department", label: "Label", width: "16rem" },
+  { key: "location", label: "Label", width: "16rem" },
+  { key: "age", label: "Label", width: "16rem" }
+];
+
+const SELECTION_HEADER_PAGE_SIZE = 10;
+
+/**
+ * Uses the shared select-all pieces (`useTableSelectAll` + `TableSelectionHeader`), like the Polygon Review table:
+ * the header checkbox selects the page, "Select all" selects every row across pages, and unticking a row in that
+ * state adds it to the exclusions.
+ */
+const SelectionHeaderDemo = () => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const { selectedRows, selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } = useTableSelection(
+    true,
+    defaultData
+  );
+  const pageRows = useMemo(
+    () => defaultData.slice((currentPage - 1) * SELECTION_HEADER_PAGE_SIZE, currentPage * SELECTION_HEADER_PAGE_SIZE),
+    [currentPage]
+  );
+  const {
+    selectedCount,
+    selectionHeaderProps,
+    handleRowSelected: handleSelectAllAwareRowSelected,
+    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
+  } = useTableSelectAll<StoryRowData>({
+    pageRows,
+    totalCount: defaultData.length,
+    selectedRowIds,
+    setSelectedRowIds,
+    onRowSelected: handleRowSelected,
+    onAllItemsSelected
+  });
+
+  return (
+    <Table<StoryRowData>
+      data={defaultData}
+      columns={selectionHeaderColumns}
+      selectable
+      selectedRows={selectedRows}
+      onRowSelected={handleSelectAllAwareRowSelected}
+      onAllItemsSelected={handleSelectAllAwareAllItemsSelected}
+      renderDataCell={defaultRenderDataCell}
+      pageSize={SELECTION_HEADER_PAGE_SIZE}
+      currentPage={currentPage}
+      onPageChange={setCurrentPage}
+      showPagination
+      selectionHeader={selectedCount > 0 ? <TableSelectionHeader {...selectionHeaderProps} /> : undefined}
+    />
+  );
+};
+
+export const WithSelectionHeader: Story = {
+  name: "Selectable with selection header",
+  render: () => <SelectionHeaderDemo />
 };
 
 const SelectableCustomRenderRowDemo = () => {

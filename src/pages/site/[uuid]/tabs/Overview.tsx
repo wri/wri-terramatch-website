@@ -1,6 +1,5 @@
 import { Box, Flex, useBreakpointValue } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import router from "next/router";
 import { FC, useEffect, useState } from "react";
 
 import OverviewMapArea from "@/components/elements/Map-mapbox/components/OverviewMapArea";
@@ -10,15 +9,15 @@ import MapPlaceholder from "@/components/extensive/PageElements/MapPlaceholder/M
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import PageItem from "@/components/extensive/PageElements/PageItem/PageItem";
 import { pruneSitePolygonsCache, useSitePolygonMapIndex } from "@/connections/SitePolygons";
-import { PENDING_APPROVAL } from "@/constants/statuses";
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import { SitePolygonDataProvider } from "@/context/sitePolygon.provider";
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { getOverviewStatus } from "@/helpers/entity";
 import { useGetEditEntityHandler } from "@/hooks/entity/useGetEditEntityHandler";
 import EntitySetUpSection from "@/pages/project/[uuid]/tabs/EntitySetUpSection";
 import LatestImagesSectionTab from "@/pages/project/[uuid]/tabs/LatestImagesSection";
-import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import { ChevronRightIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
+import { router } from "@/router/useRouter";
 
 import { SITE_POLYGON_MAP_INITIAL_HEIGHT } from "../constants/sitePolygonMapSizing";
 import KeyIndicatorsInsightsTab from "./KeyIndicatorsInsights";
@@ -106,13 +105,7 @@ const SiteOverviewTab: FC<SiteOverviewTabProps> = ({ site }) => {
             className="!w-full !max-w-full flex-[1] sm:!w-[30%] sm:!max-w-[30%]"
             title={t("Sites Set Up")}
             classNameRightSectionHeader="mobile:!w-fit"
-            tag={
-              site.updateRequestStatus === PENDING_APPROVAL ? (
-                <TagSubmission state="pending-approval" />
-              ) : (
-                <StatusTag status={site?.status} />
-              )
-            }
+            tag={<StatusTag status={getOverviewStatus(site.status, site.updateRequestStatus)} />}
             buttonProps={{
               variant: "primary",
               size: "small",

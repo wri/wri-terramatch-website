@@ -1,3 +1,4 @@
+import type { NeedsActionChange } from "@/utils/analytics/needsActionTracking";
 import {
   ACCORDION_CONTEXT_REPORT_DETAILS,
   ACCORDION_CONTEXT_REPORTING_PERIOD_GROUP,
@@ -6,15 +7,12 @@ import {
   PageContext,
   REPORT_OPENED_ENTRY_POINT_INDEX_ROW_ACTION
 } from "@/utils/analytics/pageContext";
-import {
-  getAnalyticsUserRole,
-  ReportEntityType,
-  ReportUserRole,
-  trackReportAnalyticsEvent
-} from "@/utils/analytics/reportAnalytics";
-import { Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
+import { ReportEntityType, trackReportAnalyticsEvent } from "@/utils/analytics/reportAnalytics";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
+import { FormAnalyticsEntity, Ga4EventParams, ReportsIndexEventName, trackReportsIndexEvent } from "@/utils/ga4";
 
 type IndexSortField =
+  | "change_request_status"
   | "date_of_disturbance"
   | "due_date"
   | "financial_year_start"
@@ -22,8 +20,7 @@ type IndexSortField =
   | "latest_update"
   | "report_type"
   | "sites_affected"
-  | "status"
-  | "updates";
+  | "status";
 
 /** Maps the sortable report table column keys to their GA4 `sort_field` value. */
 const INDEX_SORT_FIELD_BY_COLUMN: Partial<Record<string, IndexSortField>> = {
@@ -34,7 +31,7 @@ const INDEX_SORT_FIELD_BY_COLUMN: Partial<Record<string, IndexSortField>> = {
   sitesAffected: "sites_affected",
   status: "status",
   type: "report_type",
-  updateRequestStatus: "updates",
+  updateRequestStatus: "change_request_status",
   updatedAt: "latest_update"
 };
 
@@ -50,7 +47,7 @@ export {
   REPORT_OPENED_ENTRY_POINT_INDEX_ROW_ACTION
 };
 
-const INDEX_FILTER_FIELDS = ["report_type", "status", "change_request_status", "due_date"] as const;
+const INDEX_FILTER_FIELDS = ["status", "change_request_status", "report_type", "due_date"] as const;
 
 export type IndexFilterField = (typeof INDEX_FILTER_FIELDS)[number];
 /** The value of each filter field, or "" when that filter is not active. */
@@ -93,29 +90,28 @@ export const trackIndexFilterApplied = ({
 const countActiveFilters = (values: IndexFilterValues): number =>
   INDEX_FILTER_FIELDS.filter(filterField => values[filterField] !== "").length;
 
-/**
- * Emits one `index_filter_applied` per filter field whose value changed, or a single `cleared_all` event when the
- * user cleared every filter at once.
- */
+/** A preset or Clear all replaces all individual field events for that interaction. */
 export const trackIndexFiltersChanged = ({
   previous,
   next,
   dateDimension,
-  clearedAll
+  clearedAll,
+  needsAction
 }: {
   previous: IndexFilterValues;
   next: IndexFilterValues;
   dateDimension: IndexDateDimension;
   clearedAll: boolean;
+  needsAction?: NeedsActionChange;
 }): void => {
   const activeFilterCount = countActiveFilters(next);
 
-  if (clearedAll) {
-    if (countActiveFilters(previous) === 0) return;
+  if (clearedAll || needsAction != null) {
+    if (clearedAll && countActiveFilters(previous) === 0) return;
 
     trackReportsIndexAnalyticsEvent("index_filter_applied", {
-      filter_field: "all",
-      filter_action: "cleared_all",
+      filter_field: clearedAll ? "all" : "needs_action",
+      filter_action: clearedAll ? "cleared_all" : needsAction,
       is_default_filter: false,
       active_filter_count: activeFilterCount
     });
@@ -135,21 +131,36 @@ export const trackIndexFiltersChanged = ({
       filterAction: isActive ? "applied" : "removed",
       activeFilterCount
     });
+    if (filterField === "status" || filterField === "change_request_status") return;
   }
 };
 
-export const trackIndexSortApplied = ({ columnKey }: { columnKey: string }): void => {
+export const trackIndexSortApplied = ({
+  columnKey,
+  direction
+}: {
+  columnKey: string;
+  direction: "asc" | "desc";
+}): void => {
   const sortField = INDEX_SORT_FIELD_BY_COLUMN[columnKey];
   if (sortField == null) return;
 
   trackReportsIndexAnalyticsEvent("index_sort_applied", {
-    sort_field: sortField
+    sort_field: sortField,
+    sort_direction: direction
   });
 };
 
-export const trackIndexSearchUsed = ({ searchScope }: { searchScope: IndexSearchScope }): void => {
+export const trackIndexSearchUsed = ({
+  searchScope,
+  resultCount
+}: {
+  searchScope: IndexSearchScope;
+  resultCount: number;
+}): void => {
   trackReportsIndexAnalyticsEvent("index_search_used", {
-    search_scope: searchScope
+    search_scope: searchScope,
+    result_count: resultCount
   });
 };
 
@@ -205,13 +216,16 @@ export const trackIndexBulkActionSubmitted = ({
 export const trackReportsIndexReportOpened = ({
   entityType,
   entityId,
+  entity,
   userRole = getAnalyticsUserRole()
 }: {
   entityType: ReportEntityType;
   entityId: string;
-  userRole?: ReportUserRole;
+  entity?: FormAnalyticsEntity;
+  userRole?: string;
 }): void => {
   trackReportAnalyticsEvent("report_opened", {
+    entity,
     entityType,
     entityId,
     userRole,
@@ -260,13 +274,16 @@ export const trackReportOverviewAccordionExpanded = ({
 export const trackReportOverviewReportOpened = ({
   entityType,
   entityId,
+  entity,
   userRole = getAnalyticsUserRole()
 }: {
   entityType: ReportEntityType;
   entityId: string;
-  userRole?: ReportUserRole;
+  entity?: FormAnalyticsEntity;
+  userRole?: string;
 }): void => {
   trackReportAnalyticsEvent("report_opened", {
+    entity,
     entityType,
     entityId,
     userRole,

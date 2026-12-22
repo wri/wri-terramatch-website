@@ -183,107 +183,6 @@ export const formatDescriptionData = (documents: FinancialIndicatorDto[]) => {
     .sort((a, b) => Number(b.label) - Number(a.label));
 };
 
-export const formatExchangeData = (documents: FinancialIndicatorDto[]) => {
-  if (documents == null || !Array.isArray(documents)) {
-    return [];
-  }
-  return documents
-    .filter(financial => financial?.collection == "description-documents")
-    .map(financial => ({ label: String(financial?.year), exchangeRate: financial?.exchangeRate ?? 0 }))
-    .sort((a, b) => Number(b.label) - Number(a.label));
-};
-
-type FinancialRatioStats = {
-  latestRatio: number;
-  latestYear: number;
-  averageRatio: number;
-  yearRange: string;
-  yearCount: number;
-};
-
-export const calculateFinancialRatioStats = (financialData: FinancialIndicatorDto[]): FinancialRatioStats => {
-  if (financialData == null || !Array.isArray(financialData)) {
-    return {
-      latestRatio: 0,
-      latestYear: new Date().getFullYear(),
-      averageRatio: 0,
-      yearRange: "",
-      yearCount: 0
-    };
-  }
-
-  const currentRatioData = financialData
-    .filter(item => item.collection === "current-ratio")
-    .sort((a, b) => a.year - b.year);
-
-  if (currentRatioData.length === 0) {
-    return {
-      latestRatio: 0,
-      latestYear: new Date().getFullYear(),
-      averageRatio: 0,
-      yearRange: "",
-      yearCount: 0
-    };
-  }
-
-  const latestEntry = currentRatioData[currentRatioData.length - 1];
-  const latestRatio = latestEntry.amount ?? 0;
-  const latestYear = latestEntry.year;
-
-  const validRatios = currentRatioData.filter(item => item.amount != null);
-  const averageRatio =
-    validRatios.length > 0 ? validRatios.reduce((sum, item) => sum + (item.amount ?? 0), 0) / validRatios.length : 0;
-
-  const minYear = currentRatioData[0].year;
-  const maxYear = currentRatioData[currentRatioData.length - 1].year;
-  const yearCount = maxYear - minYear + 1;
-  const yearRange = minYear === maxYear ? `${minYear}` : `${minYear} - ${maxYear}`;
-
-  return {
-    latestRatio: Math.round(latestRatio * 100) / 100,
-    latestYear,
-    averageRatio: Math.round(averageRatio * 100) / 100,
-    yearRange,
-    yearCount
-  };
-};
-
-export const formatLargeNumber = (value: number, currencySymbol: string = "", isoCurrency?: string): string => {
-  const absValue = Math.abs(value);
-  const locale = getLocaleForIsoCurrency(isoCurrency);
-
-  if (absValue >= 1000000) {
-    const millions = value / 1000000;
-    const formatted = millions.toFixed(1).replace(/\.0$/, "");
-    return `${currencySymbol}${formatted}M`;
-  } else if (absValue >= 1000) {
-    const thousands = value / 1000;
-    const formatted = thousands.toFixed(1).replace(/\.0$/, "");
-    return `${currencySymbol}${formatted}K`;
-  } else {
-    return `${currencySymbol}${value.toLocaleString(locale)}`;
-  }
-};
-
-export const formatYAxisNumber = (value: number, currencySymbol: string = "", isoCurrency?: string): string => {
-  if (value === 0) return `${currencySymbol}0`;
-
-  const absValue = Math.abs(value);
-  const locale = getLocaleForIsoCurrency(isoCurrency);
-
-  if (absValue >= 1000000) {
-    const millions = value / 1000000;
-    const formatted = millions.toFixed(1).replace(/\.0$/, "");
-    return `${currencySymbol}${formatted}M`;
-  } else if (absValue >= 1000) {
-    const thousands = value / 1000;
-    const formatted = thousands.toFixed(1).replace(/\.0$/, "");
-    return `${currencySymbol}${formatted}K`;
-  } else {
-    return `${currencySymbol}${value.toLocaleString(locale)}`;
-  }
-};
-
 export const formatProfitValue = (value: number, currencySymbol: string, isoCurrency?: string) => {
   if (value === 0) return `${currencySymbol}0`;
 
@@ -347,11 +246,16 @@ const USD = "USD";
 const getUsdDivisor = (collection: FinancialIndicatorDto[], currency: string | null) => {
   if (currency == null || currency === USD) return () => 1;
 
-  const rates = new Map(
-    collection
-      .filter(({ collection: name, exchangeRate }) => name === "description-documents" && exchangeRate != null)
-      .map(({ year, exchangeRate }) => [year, exchangeRate as number])
-  );
+  const rates = new Map<number, number | null>();
+  // Forms that still use the combined financial question save the rate on the documentation rows.
+  // TODO: remove when exchangeRate is removed from financial indicators in TM-4370
+  for (const { year, collection: name, exchangeRate } of collection) {
+    if (name === "description-documents" && exchangeRate != null) rates.set(year, exchangeRate);
+  }
+  for (const { year, collection: name, amount } of collection) {
+    if (name === "exchange-rate") rates.set(year, amount);
+  }
+
   return (year: number) => {
     const rate = rates.get(year);
     return rate == null || rate === 0 ? null : rate;

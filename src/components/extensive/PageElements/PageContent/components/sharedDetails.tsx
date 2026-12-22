@@ -1,12 +1,12 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { Dictionary } from "lodash";
-import { useRouter } from "next/router";
+import { Dictionary, isEmpty } from "lodash";
 import { FC, Fragment, useMemo } from "react";
 
 import { PLANTING_STATUS_MAP } from "@/components/elements/Status/constants/statusMap";
 import { countFeedbackInStep, countUnresolvedFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUtils";
 import { useGetFormEntries } from "@/components/extensive/WizardForm/FormSummaryRow/getFormEntries";
+import { EMPTY_ANSWER_TEXT } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import { isStepStarted } from "@/components/extensive/WizardForm/stepProgressUtils";
 import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
 import { FormStepWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
@@ -29,6 +29,7 @@ import { ProgressTag } from "@/redesignComponents/actions/Tags/ProgressTag/Progr
 import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
 import AccordionHeader from "@/redesignComponents/containers/Accordion/AccordionHeader";
 import { ArrowForwardIcon, EditIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 import { EntityName } from "@/types/common";
 import { resolveReportEntityTypeFromEntityName } from "@/utils/analytics/reportAnalytics";
 import { trackReportOverviewAccordionExpanded } from "@/utils/analytics/reportsIndexAnalytics";
@@ -110,7 +111,7 @@ const SharedDetails: FC<SharedDetailsProps> = ({
   const entries = useGetFormEntries({
     stepId: step.id,
     values: formValues,
-    nullText: t("Answer Not Provided"),
+    nullText: EMPTY_ANSWER_TEXT,
     entity: { entityName, entityUUID },
     type: entityName
   });
@@ -209,14 +210,13 @@ const SharedDetails: FC<SharedDetailsProps> = ({
               </Flex>
             );
 
-            if (SPECIAL_ENTRY_TITLES.has(entry.title ?? "") || entry.inputType === "file") {
-              return (
-                <Fragment key={`${step.id}-${entry.title}-${index}`}>
-                  <SpecialEntryRenderer entry={entry} entityName={entityName} entityUUID={entityUUID} />
-                  {projectStageSection}
-                </Fragment>
+            const valueEmpty = isEmpty(entry.value) || entry.value === EMPTY_ANSWER_TEXT;
+            const content =
+              (SPECIAL_ENTRY_TITLES.has(entry.title ?? "") || entry.inputType === "file") && !valueEmpty ? (
+                <SpecialEntryRenderer entry={entry} entityName={entityName} entityUUID={entityUUID} />
+              ) : (
+                <EntryDefaultValueRenderer entry={entry} />
               );
-            }
 
             return (
               <Fragment key={`${step.id}-${entry.title}-${index}`}>
@@ -224,7 +224,7 @@ const SharedDetails: FC<SharedDetailsProps> = ({
                   <Text className="flex items-center gap-1 leading-normal" textStyle="300-bold" color="primary.900">
                     {t(entry.title)}:
                   </Text>
-                  <EntryDefaultValueRenderer entry={entry} />
+                  {content}
                 </Flex>
                 {projectStageSection}
               </Fragment>

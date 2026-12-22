@@ -1,14 +1,13 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
-import { FC, useCallback, useEffect, useMemo, useState } from "react";
+import { FC, useCallback, useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
 import EntityIndexAnalyticsProvider from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { toFramework } from "@/context/framework.provider";
 import type { ProjectFullDto, ProjectSitesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
-import { INDEX_SEARCH_DEBOUNCE_MS } from "@/hooks/useIndexViewState";
+import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
 import { getSiteCreateUrl } from "@/pages/site/components/siteIndex.utils";
 import SiteIndexBulkBar from "@/pages/site/components/SiteIndexBulkBar";
 import { type SiteIndexFilterStatus, type SiteIndexFilterUpdate } from "@/pages/site/components/SiteIndexFilterDrawer";
@@ -18,9 +17,11 @@ import SiteIndexSelectionProvider, {
 } from "@/pages/site/components/SiteIndexSelection.provider";
 import { SiteProjectBody } from "@/pages/site/components/SiteProjectSection";
 import { useSiteIndexData } from "@/pages/site/components/useSiteIndexData";
+import { useSiteIndexUrlFilters } from "@/pages/site/components/useSiteIndexUrlFilters";
 import { useSiteProjectRows } from "@/pages/site/components/useSiteProjectRows";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import { LoadingIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 import { PAGE_CONTEXT_PROJECT_SITES_TAB } from "@/utils/analytics/pageContext";
 
 type ProjectSitesTabProps = {
@@ -32,13 +33,9 @@ const ProjectSitesBody: FC<{
   search: string;
   statusFilters: SiteIndexFilterStatus[];
   updateFilters: SiteIndexFilterUpdate[];
-  needsAction: boolean;
   isFiltered: boolean;
-}> = ({ meta, search, statusFilters, updateFilters, needsAction, isFiltered }) => {
-  const filters = useMemo(
-    () => ({ search, statusFilters, updateFilters, needsAction }),
-    [needsAction, search, statusFilters, updateFilters]
-  );
+}> = ({ meta, search, statusFilters, updateFilters, isFiltered }) => {
+  const filters = useMemo(() => ({ search, statusFilters, updateFilters }), [search, statusFilters, updateFilters]);
   const sites = useSiteProjectRows(meta, filters, true);
   return (
     <SiteProjectBody
@@ -56,29 +53,24 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
   const router = useRouter();
   const [reloadNonce, setReloadNonce] = useState(0);
   const { clearSelection } = useSiteIndexSelectionActions();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [statusFilters, setStatusFilters] = useState<SiteIndexFilterStatus[]>([]);
-  const [updateFilters, setUpdateFilters] = useState<SiteIndexFilterUpdate[]>([]);
-  const [needsAction, setNeedsAction] = useState(false);
-
-  useEffect(() => {
-    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), INDEX_SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timeoutId);
-  }, [searchQuery]);
+  const {
+    query: searchQuery,
+    setQuery: setSearchQuery,
+    debouncedQuery: debouncedSearch,
+    inputKey: searchInputKey
+  } = useIndexUrlSearch();
+  const { statusFilters, updateFilters, setFilters } = useSiteIndexUrlFilters();
 
   const hasActiveSearch = searchQuery.trim().length > 0;
   const hasAppliedFilters = statusFilters.length > 0 || updateFilters.length > 0;
   const hasActiveFilters = hasActiveSearch || hasAppliedFilters;
   const filtering = searchQuery.trim() !== debouncedSearch;
 
-  const { loading, error, metas, siteTotal, needsActionTotal } = useSiteIndexData({
+  const { loading, error, metas, siteTotal, needsAction } = useSiteIndexData({
     search: debouncedSearch,
     statusFilters,
     updateFilters,
-    needsAction,
     projectUuid: project.uuid,
-    enabled: true,
     reloadNonce
   });
   const meta = metas[0];
@@ -86,17 +78,11 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
   const handleSitesChanged = useCallback(() => setReloadNonce(current => current + 1), []);
 
   const handleApplyFilters = useCallback(
-    (
-      nextStatusFilters: SiteIndexFilterStatus[],
-      nextUpdateFilters: SiteIndexFilterUpdate[],
-      nextNeedsAction: boolean
-    ) => {
+    (nextStatusFilters: SiteIndexFilterStatus[], nextUpdateFilters: SiteIndexFilterUpdate[]) => {
       clearSelection();
-      setStatusFilters(nextStatusFilters);
-      setUpdateFilters(nextUpdateFilters);
-      setNeedsAction(nextNeedsAction);
+      setFilters(nextStatusFilters, nextUpdateFilters);
     },
-    [clearSelection]
+    [clearSelection, setFilters]
   );
 
   const handleAddSite = useCallback(() => {
@@ -112,19 +98,21 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
   return (
     <div className="flex w-full min-w-0 flex-1 flex-col">
       <SiteIndexHeader
+        key={searchInputKey}
         embeddedInProject
         addSiteDisabled={project.frameworkKey == null}
         siteCount={siteTotal}
+        loading={loading}
         selectedProject={project.uuid}
         viewProjects={[]}
         statusFilters={statusFilters}
         updateFilters={updateFilters}
         needsAction={needsAction}
-        needsActionCount={needsActionTotal}
         filtering={filtering}
         onApplyFilters={handleApplyFilters}
         onViewChange={() => undefined}
         onAddSite={handleAddSite}
+        initialQuery={debouncedSearch}
         onQueryChange={setSearchQuery}
       />
       <PageContent className={twMerge("h-auto flex-1 bg-theme-neutral-100 px-2 pt-0 pb-8")}>
@@ -152,7 +140,6 @@ const ProjectSitesTabContent: FC<ProjectSitesTabProps> = ({ project }) => {
             search={debouncedSearch}
             statusFilters={statusFilters}
             updateFilters={updateFilters}
-            needsAction={needsAction}
             isFiltered={hasActiveFilters}
           />
         )}

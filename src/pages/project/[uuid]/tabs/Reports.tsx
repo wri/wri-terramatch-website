@@ -5,8 +5,9 @@ import { FC, useMemo } from "react";
 import { twMerge } from "tailwind-merge";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
-import { ReportsProvider, useReportsContext, useReportsFilters } from "@/context/reports.provider";
+import { ReportsProvider, useReportsUrlFilters } from "@/context/reports.provider";
 import { ProjectFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
 import AdditionalReportsContent from "@/pages/reports/components/AdditionalReportsContent";
 import ProjectReportsSection from "@/pages/reports/components/ProjectReportsSection";
 import {
@@ -16,7 +17,11 @@ import {
 import ReportsIndexBulkBar from "@/pages/reports/components/ReportsIndexBulkBar";
 import ReportsIndexHeader from "@/pages/reports/components/ReportsIndexHeader";
 import { AdditionalReportsEntitySection, ReportsIndexProjectSection } from "@/pages/reports/reportIndex.types";
-import { getReportsAccordionResetKey } from "@/pages/reports/reportIndex.utils";
+import {
+  combineNeedsActionSummaries,
+  getReportsAccordionResetKey,
+  getTreeSpeciesUploadPeriods
+} from "@/pages/reports/reportIndex.utils";
 import { getReportPeriodOptions, getSectionReportingPeriods } from "@/pages/reports/reportPeriodFilter";
 import ReportProfileOriginProvider from "@/pages/reports/ReportProfileOrigin.provider";
 import ReportsSelectionProvider from "@/pages/reports/ReportsSelection.provider";
@@ -49,8 +54,8 @@ interface ReportsTabProps {
 
 const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
   const t = useT();
-  const { searchTerm, setSearchTerm } = useReportsContext();
-  const filters = useReportsFilters();
+  const { query: searchTerm, setQuery: setSearchTerm, inputKey: searchInputKey } = useIndexUrlSearch();
+  const { filters } = useReportsUrlFilters();
   const {
     sections: progressSections,
     loading: progressLoading,
@@ -60,14 +65,14 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     sections: additionalSections,
     loading: additionalLoading,
     error: additionalError
-  } = useAdditionalReportsData(project, true, project.organisationUuid, "project");
+  } = useAdditionalReportsData(project, true, "project");
   const {
     filteredProgressSections,
     filteredAdditionalSections,
     progressReportCount,
     additionalReportCount,
-    progressNeedsActionCount,
-    additionalNeedsActionCount
+    progressNeedsAction,
+    additionalNeedsAction
   } = useReportsIndexFilters({
     progressSections,
     additionalSections,
@@ -75,6 +80,10 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     filters,
     reportTypesSpanSections: true
   });
+  const projectNeedsAction = useMemo(
+    () => combineNeedsActionSummaries(progressNeedsAction, additionalNeedsAction),
+    [progressNeedsAction, additionalNeedsAction]
+  );
 
   const loading = progressLoading || additionalLoading;
   const error = progressError || additionalError;
@@ -101,6 +110,10 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
     () => getAvailableReportTypes(progressSections, additionalSections),
     [additionalSections, progressSections]
   );
+  const treeSpeciesUploadPeriods = useMemo(
+    () => (progressLoading ? undefined : getTreeSpeciesUploadPeriods(progressSections, project.uuid)),
+    [progressLoading, progressSections, project.uuid]
+  );
   const accordionOpenResetKey = getReportsAccordionResetKey(searchTerm, filters);
   const unfilteredPeriodsByProjectId = useMemo(
     () => new Map(progressSections.map(section => [section.id, section.periods])),
@@ -110,22 +123,25 @@ const ReportsTabContent: FC<ReportsTabProps> = ({ project }) => {
   return (
     <div className="flex h-full w-full flex-col">
       <ReportsIndexHeader
+        key={searchInputKey}
         activeTab="progress-reports"
         source="project"
-        sourceUuid={project.uuid}
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount + additionalReportCount}
-        needsActionCount={progressNeedsActionCount + additionalNeedsActionCount}
+        loading={loading}
+        needsAction={projectNeedsAction}
         viewValue="project"
         viewItems={[]}
         periodOptions={periodOptions}
         onTabChange={() => {}}
         onViewChange={() => {}}
+        initialQuery={searchTerm}
         onQueryChange={setSearchTerm}
         indexHref=""
         entityProfile
         availableReportTypes={availableReportTypes}
+        treeSpeciesUploadPeriods={treeSpeciesUploadPeriods}
       />
       <PageContent className={twMerge("h-auto flex-1 bg-theme-neutral-100 px-2 pt-0 pb-8")}>
         {loading ? (

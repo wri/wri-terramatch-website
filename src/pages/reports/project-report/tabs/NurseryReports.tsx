@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { FC } from "react";
 
 import Button from "@/components/elements/Button/Button";
@@ -17,6 +16,7 @@ import { useTask } from "@/connections/Task";
 import { getEntityDetailPageLink } from "@/helpers/entity";
 import { useDate } from "@/hooks/useDate";
 import { toDueDate } from "@/pages/reports/reportPeriodFilter";
+import Link from "@/router/Link";
 
 interface NurseryReportsTabProps {
   taskUuid: string;

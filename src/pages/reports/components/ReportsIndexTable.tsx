@@ -60,7 +60,8 @@ const ReportsIndexTable: FC<{
     () => [
       {
         key: "name",
-        label: t("Report Name")
+        label: t("Report Name"),
+        fluid: true
       },
       {
         key: "type",

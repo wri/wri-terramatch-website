@@ -1,6 +1,5 @@
 import { Box } from "@chakra-ui/react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { BrowserRouter } from "react-router-dom";
 
 import { PlaceholderIcon } from "@/redesignComponents/foundations/Icons";
 
@@ -33,11 +32,9 @@ const meta = {
     layout: "padded"
   },
   render: args => (
-    <BrowserRouter>
-      <Box width="20rem" backgroundColor="primary.800" padding="1.25rem" borderRadius="0.5rem">
-        <SideNavigationItem {...args} />
-      </Box>
-    </BrowserRouter>
+    <Box width="20rem" backgroundColor="primary.800" padding="1.25rem" borderRadius="0.5rem">
+      <SideNavigationItem {...args} />
+    </Box>
   )
 } satisfies Meta<typeof SideNavigationItem>;
 

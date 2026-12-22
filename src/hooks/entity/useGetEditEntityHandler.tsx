@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import type { ParsedUrlQuery } from "querystring";
 import { useRef, useState } from "react";
 
@@ -16,7 +15,8 @@ import { useGetReadableEntityName } from "@/hooks/entity/useGetReadableEntityNam
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { WarningIcon } from "@/redesignComponents/foundations/Icons/Function/WarningIcon";
+import ModalWarningContent from "@/redesignComponents/containers/Modal/ModalWarningContent";
+import { useRouter } from "@/router/useRouter";
 import { EntityName, SingularEntityName } from "@/types/common";
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { isReportOwnedByOtherOrg, ReportOwner } from "@/utils/reportOwnership";
@@ -174,8 +174,7 @@ export const useGetEditEntityHandler = ({
         title={t("Review in Progress")}
         contentLayout="custom"
         content={
-          <Flex gap={2} alignItems="flex-start" pt={2}>
-            <WarningIcon boxSize={4} color="warning.500" mt={0.5} flexShrink={0} />
+          <ModalWarningContent>
             <Text textStyle="400" color="neutral.900">
               {t(
                 "While we review your {entityName}, it is closed for editing. A Reviewer will either approve this {entityName} or request more information. If you have any questions or have critical changes to make in the meantime, please contact {email} with the details.",
@@ -189,7 +188,7 @@ export const useGetEditEntityHandler = ({
                 }
               )}
             </Text>
-          </Flex>
+          </ModalWarningContent>
         }
         buttonsCancel={[
           {

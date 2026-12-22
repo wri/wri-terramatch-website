@@ -1,5 +1,10 @@
 import { useEffect, useMemo } from "react";
 
+import {
+  EntityNeedsActionSummary,
+  getNeedsActionStatuses,
+  isEntityNeedsActionSelection
+} from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectSitesMetaIndexConnection, useSiteCounts } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
@@ -14,10 +19,8 @@ export type SiteIndexQuery = {
   search: string;
   statusFilters: SiteIndexStatus[];
   updateFilters: SiteIndexUpdate[];
-  needsAction: boolean;
   /** Only this project, for the project's sites tab. */
   projectUuid?: string;
-  enabled: boolean;
   /** Bumped after a bulk action, so the lists and counts are fetched again. */
   reloadNonce: number;
 };
@@ -30,23 +33,22 @@ export const useSiteIndexData = ({
   search,
   statusFilters,
   updateFilters,
-  needsAction,
   projectUuid,
-  enabled,
   reloadNonce
 }: SiteIndexQuery) => {
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statusFilters, updateRequestStatuses);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statusFilters, updateRequestStatuses) : statusFilters;
+    return {
       search: search === "" ? undefined : search,
-      // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
-      status: needsAction || statusFilters.length === 0 ? undefined : statusFilters,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
+      // While "Needs Action" is on, its update status only applies to the approved sites.
       needsAction: needsAction ? true : undefined,
       projectUuid
-    }),
-    [needsAction, projectUuid, search, statusFilters, updateRequestStatuses]
-  );
+    };
+  }, [projectUuid, search, statusFilters, updateRequestStatuses]);
 
   useEffect(() => {
     if (reloadNonce === 0) return;
@@ -55,20 +57,27 @@ export const useSiteIndexData = ({
     ApiSlice.pruneCache("entityCounts");
   }, [reloadNonce]);
 
-  const metaList = useInfinitePages(projectSitesMetaIndexConnection, { enabled, filter }, PROJECT_PAGE_SIZE);
+  const metaList = useInfinitePages(projectSitesMetaIndexConnection, { filter }, PROJECT_PAGE_SIZE);
   // On the all-projects page the total comes from a count request. On a single project the meta already has the
   // matching count, so that request is skipped.
-  const [countLoaded, { data: counts }] = useSiteCounts(filter, enabled && projectUuid == null);
-  // What the "Needs Action" quick filter would show with the current search and filters. On a single project the
-  // meta already counts it; while the filter is on, it's the total above.
-  const needsActionFilter = useMemo(() => ({ ...filter, needsAction: true }), [filter]);
-  const [, { data: needsActionCounts }] = useSiteCounts(
-    needsActionFilter,
-    enabled && projectUuid == null && !needsAction
+  const [countLoaded, { data: counts }] = useSiteCounts(filter, projectUuid == null);
+  // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
+  const needsActionFilter = useMemo(
+    () => ({ ...filter, status: undefined, updateRequestStatus: undefined, needsAction: true }),
+    [filter]
+  );
+  const [, { data: needsActionCounts }] = useSiteCounts(needsActionFilter);
+  const needsAction = useMemo<EntityNeedsActionSummary>(
+    () => ({
+      count: needsActionCounts?.total ?? 0,
+      statuses: needsActionCounts?.needsActionStatuses ?? [],
+      updateStatuses: needsActionCounts?.needsActionUpdateRequestStatuses ?? []
+    }),
+    [needsActionCounts]
   );
   // The project list for the view dropdown and the add-site link. It is always loaded, because a user with a
   // single project is sent straight to that project's view and needs to know the count up front.
-  const [, projectRows] = useAllPages(indexProjectConnection, { enabled });
+  const [, projectRows] = useAllPages(indexProjectConnection, {});
 
   const metas = metaList.data;
   const projects = useMemo(
@@ -82,17 +91,12 @@ export const useSiteIndexData = ({
   );
 
   return {
-    loading: !enabled || !metaList.loaded || (projectUuid == null && !countLoaded),
+    loading: !metaList.loaded || (projectUuid == null && !countLoaded),
     error: metaList.loadFailure != null,
     metas,
     projects,
     siteTotal: projectUuid == null ? counts?.total ?? 0 : metaList.data[0]?.sitesMatching ?? 0,
-    needsActionTotal:
-      projectUuid != null
-        ? metaList.data[0]?.sitesRequiringAttention ?? 0
-        : needsAction
-        ? counts?.total ?? 0
-        : needsActionCounts?.total ?? 0,
+    needsAction,
     hasMore: metaList.hasMore,
     loadingMore: metaList.loadingMore,
     loadMore: metaList.loadMore

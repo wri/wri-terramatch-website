@@ -37,15 +37,16 @@ const TitleCell: React.FC<TitleCellProps> = ({
       })}
     >
       {showChevron && <ChevronDownAltIcon />}
-      <Box width="100%">
+      <Box width="100%" minW={0}>
         <Flex gap={2} items-center width="100%">
           {image != null && <img src={image} alt={label} className="h-6 w-6 rounded border border-theme-neutral-300" />}
           {icon != null && icon}
           {avatar != null && <Avatar {...avatar} size="small" />}
-          <Box width="100%">
+          <Box width="100%" minW={0}>
             <Text
               as={link ? "a" : "p"}
               {...(link == null ? {} : { href: link, target: linkTarget, onClick })}
+              title={label}
               textStyle="400-bold"
               className="inline-block max-w-full truncate align-top text-theme-neutral-800 underline decoration-theme-primary-700 decoration-dotted underline-offset-4"
             >

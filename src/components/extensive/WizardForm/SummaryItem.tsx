@@ -5,6 +5,7 @@ import { UseFormReturn } from "react-hook-form";
 
 import FormStepHeader from "@/components/extensive/WizardForm/FormStepHeader";
 import FormSummary, { ReportSummaryAnalyticsProps } from "@/components/extensive/WizardForm/FormSummary";
+import { EMPTY_ANSWER_TEXT } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import { useActions } from "@/connections/Action";
 import { FormModel, FormModelsDefinition, useFieldsProvider } from "@/context/wizardForm.provider";
 import { useDownloadFormAnswers } from "@/hooks/useDownloadFormAnswers";
@@ -19,6 +20,8 @@ type SummaryItemProps = {
   subtitle?: string;
   formHook: UseFormReturn;
   downloadButtonText?: string;
+  /** Replaces the default answers CSV download. */
+  onDownload?: () => void;
   setSelectedStepIndex: (value: SetStateAction<number>) => void;
   onSubmitStep: (data: any) => void;
   onSaveAndExit: () => void;
@@ -40,6 +43,7 @@ const SummaryItem: FC<SummaryItemProps> = ({
   subtitle,
   formHook,
   downloadButtonText,
+  onDownload,
   setSelectedStepIndex,
   onSubmitStep,
   onSaveAndExit,
@@ -75,10 +79,11 @@ const SummaryItem: FC<SummaryItemProps> = ({
     }
   };
 
-  const handleDownloadAnswers = useDownloadFormAnswers({
+  const downloadFormAnswers = useDownloadFormAnswers({
     fieldsProvider,
     formHook
   });
+  const handleDownloadAnswers = onDownload ?? downloadFormAnswers;
 
   return (
     <div
@@ -94,6 +99,7 @@ const SummaryItem: FC<SummaryItemProps> = ({
           feedbackFieldsOptions={feedbackFields}
           initialValues={initialValues}
           reportSummaryAnalytics={reportSummaryAnalytics}
+          nullText={EMPTY_ANSWER_TEXT}
         />
       </FormStepHeader>
       <FormFooter

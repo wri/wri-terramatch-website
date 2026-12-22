@@ -50,3 +50,8 @@
 [role="menuitem"]:has(.polygon-download-section-title) {
   opacity: 1 !important;
 }
+
+/* Let the Download All menu grow to fit its section titles ("Whole project · 1,234 polygons") on one line. */
+[role="menu"]:has(.polygon-download-section-title) {
+  max-width: none !important;
+}

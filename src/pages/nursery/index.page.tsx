@@ -7,6 +7,7 @@ import IndexLoadingRow from "@/components/extensive/EntityIndex/IndexLoadingRow"
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useIndexViewState } from "@/hooks/useIndexViewState";
 import { InfiniteScrollSentinel } from "@/hooks/useInfiniteScrollSentinel";
+import { useUrlFilters } from "@/hooks/useUrlFilters";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { PAGE_CONTEXT_NURSERIES_INDEX } from "@/utils/analytics/pageContext";
@@ -15,7 +16,7 @@ import NurseriesIndexBulkBar from "./components/NurseriesIndexBulkBar";
 import NurseriesIndexHeader from "./components/NurseriesIndexHeader";
 import NurseryProjectSection from "./components/NurseryProjectSection";
 import NurseriesSelectionProvider, { useNurseriesSelectionActions } from "./NurseriesSelection.provider";
-import { useNurseriesIndexData } from "./useNurseriesIndexData";
+import { NURSERY_INDEX_FILTER_URL_KEYS, useNurseriesIndexData } from "./useNurseriesIndexData";
 
 const ALL_PROJECTS_VIEW_VALUE = "all-projects";
 
@@ -23,32 +24,27 @@ const NurseriesIndexContent: FC = () => {
   const t = useT();
   const { clearSelection } = useNurseriesSelectionActions();
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [statuses, setStatuses] = useState<string[]>([]);
-  const [updates, setUpdates] = useState<string[]>([]);
-  const [needsAction, setNeedsAction] = useState(false);
+  const {
+    filters: { status: statuses, update: updates },
+    setFilters
+  } = useUrlFilters(NURSERY_INDEX_FILTER_URL_KEYS);
   const {
     view: viewValue,
     query,
     setQuery,
     debouncedQuery,
-    hasHydratedQuery,
+    inputKey: searchInputKey,
     handleViewChange
-  } = useIndexViewState({
-    basePath: "/nursery",
-    allProjectsValue: ALL_PROJECTS_VIEW_VALUE,
-    onViewChange: clearSelection
-  });
+  } = useIndexViewState({ allProjectsValue: ALL_PROJECTS_VIEW_VALUE, onViewChange: clearSelection });
   const handleNurseriesChanged = useCallback(() => setReloadNonce(current => current + 1), []);
   const selectedProjectUuid = viewValue === ALL_PROJECTS_VIEW_VALUE ? undefined : viewValue;
 
-  const { metas, projects, loading, error, nurseryTotal, needsActionTotal, hasMore, loadingMore, loadMore } =
+  const { metas, projects, loading, error, nurseryTotal, needsAction, hasMore, loadingMore, loadMore } =
     useNurseriesIndexData({
       search: debouncedQuery,
       statuses,
       updates,
-      needsAction,
       projectUuid: selectedProjectUuid,
-      enabled: hasHydratedQuery,
       reloadNonce
     });
   const singleProjectUuid = projects.length === 1 ? projects[0].uuid : undefined;
@@ -63,12 +59,10 @@ const NurseriesIndexContent: FC = () => {
 
   const selectedProject = useMemo(() => projects.find(project => project.uuid === viewValue), [projects, viewValue]);
   const hasFilters = query.trim() !== "" || statuses.length > 0 || updates.length > 0;
-  const accordionOpenResetKey = `${viewValue}:${debouncedQuery}:${needsAction}:${statuses.join(",")}:${updates.join(
-    ","
-  )}`;
+  const accordionOpenResetKey = `${viewValue}:${debouncedQuery}:${statuses.join(",")}:${updates.join(",")}`;
   const sectionFilters = useMemo(
-    () => ({ search: debouncedQuery, statuses, updates, needsAction }),
-    [debouncedQuery, needsAction, statuses, updates]
+    () => ({ search: debouncedQuery, statuses, updates }),
+    [debouncedQuery, statuses, updates]
   );
   const nurseryCount = nurseryTotal;
   const addNurseryHref =
@@ -81,29 +75,30 @@ const NurseriesIndexContent: FC = () => {
   }, [handleViewChange, singleProjectUuid, viewValue]);
 
   const handleApplyFilters = useCallback(
-    (nextStatuses: string[], nextUpdates: string[], nextNeedsAction: boolean) => {
+    (nextStatuses: string[], nextUpdates: string[]) => {
       clearSelection();
-      setStatuses(nextStatuses);
-      setUpdates(nextUpdates);
-      setNeedsAction(nextNeedsAction);
+      setFilters({ status: nextStatuses, update: nextUpdates });
     },
-    [clearSelection]
+    [clearSelection, setFilters]
   );
 
   return (
     <>
       <NurseriesIndexHeader
+        key={searchInputKey}
         nurseryCount={nurseryCount}
+        loading={loading}
+        filtering={query.trim() !== debouncedQuery}
         viewValue={viewValue}
         viewItems={viewItems}
         statuses={statuses}
         updates={updates}
         needsAction={needsAction}
-        needsActionCount={needsActionTotal}
         addNurseryHref={addNurseryHref}
         onApplyFilters={handleApplyFilters}
         onViewChange={handleViewChange}
         showViewSelector={singleProjectUuid == null}
+        initialQuery={debouncedQuery}
         onQueryChange={setQuery}
       />
       <PageContent className="h-auto flex-1 px-2 py-0">

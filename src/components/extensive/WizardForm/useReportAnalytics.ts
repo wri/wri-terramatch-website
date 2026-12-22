@@ -4,18 +4,20 @@ import { hasFeedbackInStep } from "@/components/extensive/WizardForm/feedbackUti
 import { FormStepWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
 import { FormFieldsProvider, FormModelsDefinition } from "@/context/wizardForm.provider";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
 import {
   ACCORDION_CONTEXT_REPORT_DETAILS,
-  getAnalyticsUserRole,
-  PAGE_CONTEXT_REPORT_OVERVIEW,
   ReportEntityType,
   resolveReportEntityType,
   resolveReportSectionName,
   REVIEW_SECTION_NAME,
   trackReportAnalyticsEvent
 } from "@/utils/analytics/reportAnalytics";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
+import { FormAnalyticsEntity } from "@/utils/ga4";
 
 type UseReportAnalyticsProps = {
+  entity?: FormAnalyticsEntity;
   models: FormModelsDefinition;
   steps: FormStepWithValidation[];
   selectedStepIndex: number;
@@ -29,6 +31,7 @@ type UseReportAnalyticsProps = {
 const getFormModel = (models: FormModelsDefinition) => (Array.isArray(models) ? models[0] : models);
 
 export const useReportAnalytics = ({
+  entity,
   models,
   steps,
   selectedStepIndex,
@@ -63,12 +66,13 @@ export const useReportAnalytics = ({
     () =>
       isTrackingEnabled
         ? {
+            entity,
             entityType: reportEntityType as ReportEntityType,
             entityId: entityId as string,
             userRole: getAnalyticsUserRole()
           }
         : null,
-    [entityId, isTrackingEnabled, reportEntityType]
+    [entity, entityId, isTrackingEnabled, reportEntityType]
   );
 
   const trackFormNavClicked = useCallback(
@@ -134,7 +138,7 @@ export const useReportAnalytics = ({
       trackReportAnalyticsEvent("accordion_expanded", {
         entityType: context.entityType,
         entityId: context.entityId,
-        page_context: PAGE_CONTEXT_REPORT_OVERVIEW,
+        page_context: PAGE_CONTEXT_REPORT_EDIT,
         accordion_context: ACCORDION_CONTEXT_REPORT_DETAILS,
         accordion_label: accordionLabel
       });

@@ -82,8 +82,10 @@ export const PlantTableEntryRenderer: FC<PlantTableEntryRendererProps> = ({ tabl
         columns={noGoalTableColumns}
         variant="full-width"
         css={FULL_WIDTH_TABLE_HEADER_STYLES}
-        totalItems={plants.length}
+        // Each page holds up to NO_GOAL_PLANTS_PER_PAGE plants plus their Total row, so pages count rows, not plants.
+        totalItems={noGoalTableData.length}
         pageSize={NO_GOAL_PLANTS_PER_PAGE + 1}
+        showPagination={noGoalTableData.length > NO_GOAL_PLANTS_PER_PAGE + 1}
         showItemCount={false}
         className={classNames(
           "mt-[0.125rem] !w-full max-w-[45.3125rem]",

@@ -1,14 +1,13 @@
 import { Box, Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC, useCallback, useMemo, useRef, useState } from "react";
 
 import {
   useEntityIndexAnalytics,
   useEntityIndexSearchTracking
 } from "@/components/extensive/EntityIndex/EntityIndexAnalytics.provider";
-import { ENTITY_NEEDS_ACTION_STATUSES, keepsNeedsAction } from "@/components/extensive/EntityIndex/needsAction";
+import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { useEntityFuzzySearch } from "@/connections/EntityFuzzySearch";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -19,6 +18,8 @@ import { PlusIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
 import type { ListItemProps, SelectedFilter } from "@/redesignComponents/navigation/Toolbar/ToolBar.type";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
 import ToolbarTable from "@/redesignComponents/navigation/Toolbar/ToolbarTable/ToolbarTable";
+import { useRouter } from "@/router/useRouter";
+import { FilterChangeSource, getNeedsActionChange } from "@/utils/analytics/needsActionTracking";
 
 import type { SiteIndexProject } from "./siteIndex.types";
 import { ALL_PROJECTS_VIEW, toSiteIndexUpdateRequestStatuses } from "./siteIndex.utils";
@@ -31,21 +32,20 @@ import SiteIndexFilterDrawer, {
 
 type SiteIndexHeaderProps = {
   siteCount: number;
+  /** True while the sites for the current search and filters are loading, so `siteCount` isn't final yet. */
+  loading: boolean;
   selectedProject: string;
   viewProjects: Pick<SiteIndexProject, "id" | "name">[];
   statusFilters: SiteIndexFilterStatus[];
   updateFilters: SiteIndexFilterUpdate[];
-  needsAction: boolean;
-  /** How many sites in view need action, with the current search and filters. */
-  needsActionCount: number;
+  /** The sites in view that need action, with the current search and filters other than the statuses. */
+  needsAction: EntityNeedsActionSummary;
   filtering: boolean;
-  onApplyFilters: (
-    statusFilters: SiteIndexFilterStatus[],
-    updateFilters: SiteIndexFilterUpdate[],
-    needsAction: boolean
-  ) => void;
+  onApplyFilters: (statusFilters: SiteIndexFilterStatus[], updateFilters: SiteIndexFilterUpdate[]) => void;
   onViewChange: (value: string) => void;
   onAddSite: () => void;
+  /** The search term in effect when the page loads, shown in the search input. */
+  initialQuery: string;
   onQueryChange: (query: string) => void;
   embeddedInProject?: boolean;
   addSiteDisabled?: boolean;
@@ -54,16 +54,17 @@ type SiteIndexHeaderProps = {
 
 const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   siteCount,
+  loading,
   selectedProject,
   viewProjects,
   statusFilters,
   updateFilters,
   needsAction,
-  needsActionCount,
   filtering,
   onApplyFilters,
   onViewChange,
   onAddSite,
+  initialQuery,
   onQueryChange,
   embeddedInProject = false,
   addSiteDisabled = false,
@@ -74,14 +75,19 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
   const isMobile = useIsMobile();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const analytics = useEntityIndexAnalytics();
-  const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking();
-  const suggestionsEnabled = !embeddedInProject && selectedProject === ALL_PROJECTS_VIEW;
+  // While filtering, the search hasn't reached the sites request yet.
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useEntityIndexSearchTracking({
+    resultCount: siteCount,
+    loading: loading || filtering
+  });
+  // Suggestions cover the project shown on the page: every project, or the one selected or embedded.
+  const suggestionProjectUuid = selectedProject === ALL_PROJECTS_VIEW ? undefined : selectedProject;
   const [suggestionQuery, setSuggestionQuery] = useState("");
   const debouncedSetSuggestionQuery = useDebounce(setSuggestionQuery);
   const [, { data: suggestionResults }] = useEntityFuzzySearch({
     entity: "sites",
     search: suggestionQuery,
-    enabled: suggestionsEnabled
+    projectUuid: suggestionProjectUuid
   });
 
   const suggestionOptions = useMemo<ListItemProps[]>(
@@ -98,13 +104,13 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
         return;
       }
       ignoreClearAfterPickRef.current = false;
-      if (!suggestionsEnabled || query.trim() === "") {
+      if (query.trim() === "") {
         onQueryChange(query);
         trackSearchQueryChanged(query);
       }
-      if (suggestionsEnabled) debouncedSetSuggestionQuery(query);
+      debouncedSetSuggestionQuery(query);
     },
-    [onQueryChange, debouncedSetSuggestionQuery, suggestionsEnabled, trackSearchQueryChanged]
+    [onQueryChange, debouncedSetSuggestionQuery, trackSearchQueryChanged]
   );
 
   const handleSuggestionSelect = useCallback(
@@ -116,31 +122,35 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
     [onQueryChange, trackSearchSubmitted]
   );
 
+  const needsActionActive = isEntityNeedsActionSelection(statusFilters, updateFilters);
+
   const applyFilters = useCallback(
     (
       nextStatusFilters: SiteIndexFilterStatus[],
       nextUpdateFilters: SiteIndexFilterUpdate[],
-      nextNeedsAction = keepsNeedsAction(needsAction, statusFilters, nextStatusFilters),
-      clearedAll = false
+      changeSource: FilterChangeSource = "filters"
     ) => {
       // The "Complete" option is the backend's approved change request status.
       analytics?.trackFiltersChanged({
         previous: { status: statusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(updateFilters) },
         next: { status: nextStatusFilters, change_request_status: toSiteIndexUpdateRequestStatuses(nextUpdateFilters) },
-        clearedAll
+        clearedAll: changeSource === "clearAll",
+        needsAction: getNeedsActionChange(changeSource, needsActionActive)
       });
-      onApplyFilters(nextStatusFilters, nextUpdateFilters, nextNeedsAction);
+      onApplyFilters(nextStatusFilters, nextUpdateFilters);
     },
-    [analytics, needsAction, onApplyFilters, statusFilters, updateFilters]
+    [analytics, needsActionActive, onApplyFilters, statusFilters, updateFilters]
   );
 
   const toggleNeedsAction = useCallback(
     () =>
-      needsAction
-        ? applyFilters([], updateFilters, false)
-        : applyFilters([...ENTITY_NEEDS_ACTION_STATUSES], updateFilters, true),
-    [applyFilters, needsAction, updateFilters]
+      needsActionActive
+        ? applyFilters([], [], "quickFilter")
+        : applyFilters(needsAction.statuses, needsAction.updateStatuses, "quickFilter"),
+    [applyFilters, needsAction, needsActionActive]
   );
+  // While it is on, the count is what's in view; otherwise it's what turning it on would show.
+  const needsActionCount = needsActionActive ? siteCount : needsAction.count;
 
   const selectedFilters = useMemo<SelectedFilter[]>(
     () => [
@@ -215,25 +225,26 @@ const SiteIndexHeader: FC<SiteIndexHeaderProps> = ({
       search={{
         label: siteCount === 1 ? t("Site") : t("Sites"),
         placeholder: t("Search"),
-        options: suggestionsEnabled ? suggestionOptions : [],
-        displayResults: suggestionsEnabled ? "text" : "none",
+        defaultValue: initialQuery,
+        options: suggestionOptions,
+        displayResults: "text",
         onSelect: handleSuggestionSelect,
         onQueryChange: handleSearchQueryChange,
-        isLoading: suggestionsEnabled ? false : filtering,
+        isLoading: filtering,
         count: siteCount
       }}
       quickFilter={
         needsActionCount > 0
           ? {
               label: t("Needs Action ({count})", { count: needsActionCount }),
-              active: needsAction,
+              active: needsActionActive,
               onClick: toggleNeedsAction
             }
           : undefined
       }
       selectedFilters={selectedFilters}
       onClickFilterButton={() => setIsFilterDrawerOpen(true)}
-      onClearFilters={() => applyFilters([], [], false, true)}
+      onClearFilters={() => applyFilters([], [], "clearAll")}
       showClearFilters={selectedFilters.length > 0}
       button={embeddedInProject ? addSiteButton : undefined}
     />

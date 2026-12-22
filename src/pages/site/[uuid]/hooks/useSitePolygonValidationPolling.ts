@@ -3,16 +3,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { pruneBoundingBoxesCache } from "@/connections/BoundingBox";
 import { fetchPolygonValidation } from "@/connections/Validation";
 import { listDelayedJobs } from "@/generated/v3/jobService/jobServiceComponents";
-import type { ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { isValidationPollingResolved } from "@/helpers/polygonValidation";
+import { useLatestRef } from "@/hooks/useLatestRef";
 import Log from "@/utils/log";
 import { trackBulkActionCompleted, trackPolygonValidationResults } from "@/utils/polygonAnalytics";
 
 import type { PolygonValidationJobsStartedCallback } from "../components/polygonEdit.types";
 import { prunePolygonValidationCache } from "../components/polygonEditSave";
 import { showPolygonErrorToast } from "../utils/polygonOperationToasts";
+import { usePolygonsAnalyticsEntity } from "./usePolygonsAnalyticsEntity";
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string;
+
+const NO_POLYGONS: SitePolygonLightDto[] = [];
 
 export const useSitePolygonValidationState = () => {
   const [pendingValidationPolygonUuids, setPendingValidationPolygonUuids] = useState<string[]>([]);
@@ -21,6 +25,7 @@ export const useSitePolygonValidationState = () => {
   const [supplementalValidations, setSupplementalValidations] = useState<ValidationDto[]>([]);
 
   const priorValidationStatusRef = useRef<Map<string, string | null | undefined>>(new Map());
+  const validationShapeEditedRef = useRef<boolean | undefined>(undefined);
   const pendingValidationTrackBulkRef = useRef(true);
   const validationRunStartedAtRef = useRef(0);
   const validationAfterCriteriaClearRef = useRef(false);
@@ -56,9 +61,17 @@ export const useSitePolygonValidationState = () => {
 
   const handleValidationJobsStarted = useCallback<PolygonValidationJobsStartedCallback>((polygons, options) => {
     const polygonUuids = polygons.map(polygon => polygon.polygonUuid);
+    // A polygon whose earlier run is still pending has no known state before this run.
+    const stillPendingUuids = new Set(pendingValidationKeyRef.current.split(","));
     priorValidationStatusRef.current = new Map(
-      polygons.map(polygon => [polygon.polygonUuid, polygon.validationStatus])
+      polygons.map(polygon => [
+        polygon.polygonUuid,
+        stillPendingUuids.has(polygon.polygonUuid)
+          ? undefined
+          : options?.previousValidationStatus ?? polygon.validationStatus
+      ])
     );
+    validationShapeEditedRef.current = options?.shapeEdited;
     pendingValidationTrackBulkRef.current = options?.trackBulkCompletion ?? true;
     validationAfterCriteriaClearRef.current = options?.validationAfterCriteriaClear === true;
     validationRunStartedAtRef.current = options?.startedAtMs ?? Date.now();
@@ -87,6 +100,7 @@ export const useSitePolygonValidationState = () => {
     setPendingValidationPolygonUuids,
     setValidationZoomPolygonUuids,
     priorValidationStatusRef,
+    validationShapeEditedRef,
     pendingValidationTrackBulkRef,
     validationRunStartedAtRef,
     validationAfterCriteriaClearRef,
@@ -102,11 +116,14 @@ export const useSitePolygonValidationState = () => {
 type UseSitePolygonValidationPollParams = {
   entityName: "sites" | "projects";
   entityUuid: string;
+  /** Only needed on a project page, to send each polygon's site to analytics. */
+  polygonsData?: SitePolygonLightDto[];
   pendingValidationPolygonUuids: string[];
   setPendingValidationPolygonUuids: (value: string[]) => void;
   setSupplementalValidations: React.Dispatch<React.SetStateAction<ValidationDto[]>>;
   setValidationZoomPolygonUuids: (value: string[]) => void;
   priorValidationStatusRef: React.MutableRefObject<Map<string, string | null | undefined>>;
+  validationShapeEditedRef: React.MutableRefObject<boolean | undefined>;
   pendingValidationTrackBulkRef: React.MutableRefObject<boolean>;
   validationRunStartedAtRef: React.MutableRefObject<number>;
   validationAfterCriteriaClearRef: React.MutableRefObject<boolean>;
@@ -125,11 +142,13 @@ type UseSitePolygonValidationPollParams = {
 export const useSitePolygonValidationPoll = ({
   entityName,
   entityUuid,
+  polygonsData = NO_POLYGONS,
   pendingValidationPolygonUuids,
   setPendingValidationPolygonUuids,
   setSupplementalValidations,
   setValidationZoomPolygonUuids,
   priorValidationStatusRef,
+  validationShapeEditedRef,
   pendingValidationTrackBulkRef,
   validationRunStartedAtRef,
   validationAfterCriteriaClearRef,
@@ -145,6 +164,10 @@ export const useSitePolygonValidationPoll = ({
   t
 }: UseSitePolygonValidationPollParams) => {
   const pendingValidationResultsModalWhileDrawerOpenRef = useRef(false);
+  // The polling effect can restart while a resolved run is still refetching, so each run is tracked only once.
+  const trackedValidationRunKeyRef = useRef("");
+  // A ref, so reloading the polygons doesn't restart the polling effect.
+  const getAnalyticsEntityRef = useLatestRef(usePolygonsAnalyticsEntity(entityName, entityUuid, polygonsData));
 
   const openValidationResultsModalIfPending = useCallback(() => {
     if (isEditPolygonOpen) {
@@ -206,28 +229,32 @@ export const useSitePolygonValidationPoll = ({
               return Array.from(byPolygonUuid.values());
             });
 
-            fetchedValidations.forEach(validation => {
-              const polygonUuid = validation.polygonUuid;
-              if (polygonUuid == null || polygonUuid === "") {
-                return;
+            const runKey = `${validationRunStartedAtRef.current}:${polygonUuids.join(",")}`;
+            if (trackedValidationRunKeyRef.current !== runKey) {
+              trackedValidationRunKeyRef.current = runKey;
+
+              fetchedValidations.forEach(validation => {
+                const polygonUuid = validation.polygonUuid;
+                if (polygonUuid == null || polygonUuid === "") {
+                  return;
+                }
+
+                trackPolygonValidationResults({
+                  ...getAnalyticsEntityRef.current([polygonUuid]),
+                  polygonId: polygonUuid,
+                  validation,
+                  priorValidationStatus: priorValidationStatusRef.current.get(polygonUuid),
+                  shapeEdited: validationShapeEditedRef.current
+                });
+              });
+
+              if (pendingValidationTrackBulkRef.current) {
+                trackBulkActionCompleted({
+                  ...getAnalyticsEntityRef.current(polygonUuids),
+                  actionType: "run_validation",
+                  polygonCount: polygonUuids.length
+                });
               }
-
-              trackPolygonValidationResults({
-                entityUuid,
-                entityType: entityName,
-                polygonId: polygonUuid,
-                validation,
-                priorValidationStatus: priorValidationStatusRef.current.get(polygonUuid)
-              });
-            });
-
-            if (pendingValidationTrackBulkRef.current) {
-              trackBulkActionCompleted({
-                entityUuid,
-                entityType: entityName,
-                actionType: "run_validation",
-                polygonCount: polygonUuids.length
-              });
             }
 
             await refetchPolygons();
@@ -274,13 +301,13 @@ export const useSitePolygonValidationPoll = ({
     pendingValidationKeyRef,
     pendingValidationTrackBulkRef,
     priorValidationStatusRef,
+    validationShapeEditedRef,
     refetchPolygons,
     openValidationResultsModalIfPending,
     setPendingValidationPolygonUuids,
     setSupplementalValidations,
     setValidationZoomPolygonUuids,
-    entityName,
-    entityUuid,
+    getAnalyticsEntityRef,
     t,
     validationAfterCriteriaClearRef,
     validationPollingGenerationRef,

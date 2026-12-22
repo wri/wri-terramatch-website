@@ -1,13 +1,13 @@
 import { Popover } from "@headlessui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { PropsWithChildren, useMemo, useRef, useState } from "react";
 
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import List from "@/components/extensive/List/List";
 import { useMyUser } from "@/connections/User";
 import { logout } from "@/generated/v3/utils";
+import { useRouter } from "@/router/useRouter";
 
 import Text from "../../Text/Text";
 import { MyAccountDropdownVariant, VARIANT_MY_ACCOUNT_DROPDOWN } from "./MyAccountDropdownVariant";

@@ -127,7 +127,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setPolygonSearch,
     setPolygonFilters,
     handleClearPolygonFilters
-  } = useSitePolygonFilters({ t });
+  } = useSitePolygonFilters({ t, inUrl: true });
 
   const {
     pageNumber: tablePageNumber,
@@ -151,6 +151,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     disturbancePolygonUuids,
     totalTreesPlanted,
     totalRestorationAreaHa,
+    filteredTotals,
     wholeEntityTotal,
     calcAreaBounds
   } = useSitePolygonWorkspaceData({
@@ -192,6 +193,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setPendingValidationPolygonUuids,
     setValidationZoomPolygonUuids,
     priorValidationStatusRef,
+    validationShapeEditedRef,
     pendingValidationTrackBulkRef,
     validationRunStartedAtRef,
     validationAfterCriteriaClearRef,
@@ -468,6 +470,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setSupplementalValidations,
     setValidationZoomPolygonUuids,
     priorValidationStatusRef,
+    validationShapeEditedRef,
     pendingValidationTrackBulkRef,
     validationRunStartedAtRef,
     validationAfterCriteriaClearRef,
@@ -695,6 +698,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
             siteUuid={site.uuid}
             resultCount={tableTotalItems}
             polygonSearch={polygonSearch}
+            appliedSearch={sitePolygonFilter.search ?? ""}
             polygonFilters={polygonFilters}
             activeFilterLabels={activeFilterLabels}
             isAdminReview={isAdminReview}
@@ -813,6 +817,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
                 totalTreesPlanted={totalTreesPlanted}
                 totalRestorationAreaHa={totalRestorationAreaHa}
                 restorationAreaGoal={site.hectaresToRestoreGoal}
+                filteredTotals={filteredTotals}
                 hasPolygonSelection={hasPolygonSelection}
                 selectedTreesPlanted={selectedTreesPlanted}
                 selectedRestorationAreaRounded={selectedRestorationAreaRounded}

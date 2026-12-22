@@ -27,6 +27,7 @@ import {
   PolygonStatus,
   pruneSitePolygonsCache
 } from "@/connections/SitePolygons";
+import { useMyUser } from "@/connections/User";
 import { POLYGON_APPROVED, POLYGON_PENDING_APPROVAL } from "@/constants/polygonStatuses";
 import { useAnrMapOverlayOptional } from "@/context/anrMapOverlay.provider";
 import { Framework, useFrameworkContext } from "@/context/framework.provider";
@@ -234,6 +235,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 }) => {
   const t = useT();
   const isAdmin = useIsAdmin();
+  const [, { hasAdminRole }] = useMyUser();
   const isActionLocked = usePolygonActionLocked();
   const { framework } = useFrameworkContext();
   const [, { data: customAttributeDefinitionsData }] = usePolygonAttributeDefinitions({
@@ -615,6 +617,12 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
           previousPolygonUuid,
           closeOnSave: options?.closeOnSave
         });
+        if (geometryChanged && polygon.siteId != null && polygon.siteId !== "") {
+          trackPolygonEvent("polygon_shape_edited", {
+            ...getPolygonAnalyticsContext({ entityType: "site", entityId: polygon.siteId }),
+            polygon_id: savedPolygon.polygonUuid ?? previousPolygonUuid
+          });
+        }
         if (attributesChanged && polygon.siteId != null && polygon.siteId !== "") {
           trackPolygonEvent("polygon_attributes_edited", {
             ...getPolygonAnalyticsContext({ entityType: "site", entityId: polygon.siteId }),
@@ -971,6 +979,8 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
 
   const handleSaveAndRunValidation = useCallback(async (): Promise<boolean> => {
     const previousGeometryPolygonUuid = geometryChanged && geometryPolygonUuid !== "" ? geometryPolygonUuid : undefined;
+    // Saving can reset the validation even when the shape is unchanged, so read it first. A new shape starts unvalidated.
+    const previousValidationStatus = geometryChanged ? undefined : polygon?.validationStatus;
     const savedPolygon = await savePolygonData({ closeOnSave: false });
     if (savedPolygon == null) {
       return false;
@@ -992,7 +1002,9 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
       try {
         await onRunValidationWithResultsModal([{ ...savedPolygon, polygonUuid: geometryPolygonUuidForValidation }], {
           validationAfterCriteriaClear: true,
-          previousGeometryPolygonUuid
+          previousGeometryPolygonUuid,
+          shapeEdited: previousGeometryPolygonUuid != null ? true : undefined,
+          previousValidationStatus
         });
       } catch (error) {
         Log.error("Failed to run validation after saving polygon:", error);
@@ -1008,6 +1020,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
     geometryPolygonUuid,
     onClose,
     onRunValidationWithResultsModal,
+    polygon?.validationStatus,
     resolvedSiteUuid,
     savePolygonData,
     t
@@ -1208,51 +1221,41 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
             onOpenChange={handleAccordionOpenChange("monitoring-plots")}
             actions={
               <Flex gap={2}>
-                {hasAnrPlotGeometry ? (
-                  <>
-                    <MultiActionButton
-                      mainActionLabel={t("Download")}
-                      mainActionOnClick={noop}
-                      otherActions={[
-                        {
-                          label: t("Download as GeoJSON"),
-                          value: "geojson",
-                          onClick: () => void downloadMonitoringPlots("geojson")
-                        },
-                        {
-                          label: t("Download as KML"),
-                          value: "kml",
-                          onClick: () => void downloadMonitoringPlots("kml")
-                        },
-                        {
-                          label: t("Download as KMZ"),
-                          value: "kmz",
-                          onClick: () => void downloadMonitoringPlots("kmz")
-                        }
-                      ]}
-                      size="small"
-                      variant="secondary"
-                      disabled={isAnrPlotsOperating}
-                    />
-                    <Button
-                      leftIcon={<RefreshIcon />}
-                      onClick={() => onRequestAnrUploadModal?.("replace")}
-                      size="small"
-                      variant="secondary"
-                      disabled={isAnrPlotsOperating}
-                    >
-                      {t("Update")}
-                    </Button>
-                  </>
-                ) : (
+                {hasAnrPlotGeometry && (
+                  <MultiActionButton
+                    mainActionLabel={t("Download")}
+                    mainActionOnClick={noop}
+                    otherActions={[
+                      {
+                        label: t("Download as GeoJSON"),
+                        value: "geojson",
+                        onClick: () => void downloadMonitoringPlots("geojson")
+                      },
+                      {
+                        label: t("Download as KML"),
+                        value: "kml",
+                        onClick: () => void downloadMonitoringPlots("kml")
+                      },
+                      {
+                        label: t("Download as KMZ"),
+                        value: "kmz",
+                        onClick: () => void downloadMonitoringPlots("kmz")
+                      }
+                    ]}
+                    size="small"
+                    variant="secondary"
+                    disabled={isAnrPlotsOperating}
+                  />
+                )}
+                {hasAdminRole && (
                   <Button
-                    leftIcon={<UploadIcon />}
-                    onClick={() => onRequestAnrUploadModal?.("upload")}
+                    leftIcon={hasAnrPlotGeometry ? <RefreshIcon /> : <UploadIcon />}
+                    onClick={() => onRequestAnrUploadModal?.(hasAnrPlotGeometry ? "replace" : "upload")}
                     size="small"
                     variant="secondary"
                     disabled={isAnrPlotsOperating}
                   >
-                    {t("Upload")}
+                    {hasAnrPlotGeometry ? t("Update") : t("Upload")}
                   </Button>
                 )}
               </Flex>
@@ -1266,9 +1269,7 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                   <Switch
                     name="showPlotsOnMap"
                     checked={plotsVisible}
-                    onCheckedChange={({ checked }: { checked?: boolean | "indeterminate" }) =>
-                      setPlotsVisible(checked === true)
-                    }
+                    onChange={(_name, checked) => setPlotsVisible(checked)}
                   >
                     {t("Show Plots on Map")}
                   </Switch>
@@ -1277,9 +1278,15 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                       "These monitoring plots mark the specific areas where tree counts are conducted to track natural regeneration over time."
                     )}
                   </Text>
-                  <Button variant="negative" disabled={isAnrPlotsOperating} onClick={() => onRequestAnrDeleteModal?.()}>
-                    {t("Delete Plots")}
-                  </Button>
+                  {hasAdminRole && (
+                    <Button
+                      variant="negative"
+                      disabled={isAnrPlotsOperating}
+                      onClick={() => onRequestAnrDeleteModal?.()}
+                    >
+                      {t("Delete Plots")}
+                    </Button>
+                  )}
                 </>
               ) : (
                 <Text textStyle="400-bold" color="neutral.900">
@@ -1357,25 +1364,27 @@ const PolygonEditContent: FC<PolygonEditContentProps> = ({
                 },
                 { label: t("Download"), onClick: () => void handleDownloadPolygon(), disabled: isActionLocked },
                 isAdmin
-                  ? {
-                      label: t("Review"),
-                      onClick: () => {},
-                      disabled: isActionLocked,
-                      infoTooltip: !isPolygonApprovable ? approveTooltip : undefined,
-                      otherActions: [
-                        {
-                          label: t("Approve"),
-                          value: "approve",
-                          disabled: !isPolygonApprovable,
-                          onClick: onRequestApproveModal ?? (() => {})
-                        },
-                        {
-                          label: t("Request information"),
-                          value: "request-information",
-                          onClick: onRequestInformationModal ?? (() => {})
-                        }
-                      ]
-                    }
+                  ? isPolygonApprovable && onRequestApproveModal != null
+                    ? {
+                        // Approve is the main action; Request information is the alternative in the menu.
+                        label: t("Approve"),
+                        onClick: onRequestApproveModal,
+                        disabled: isActionLocked,
+                        otherActions: [
+                          {
+                            label: t("Request information"),
+                            value: "request-information",
+                            onClick: () => onRequestInformationModal?.()
+                          }
+                        ]
+                      }
+                    : {
+                        // Approve isn't possible, so Request information is the only action; the tooltip says why.
+                        label: t("Request information"),
+                        onClick: () => onRequestInformationModal?.(),
+                        disabled: isActionLocked || onRequestInformationModal == null,
+                        infoTooltip: approveTooltip
+                      }
                   : {
                       label: t("Submit"),
                       disabled: isActionLocked || !isPolygonSubmittable,

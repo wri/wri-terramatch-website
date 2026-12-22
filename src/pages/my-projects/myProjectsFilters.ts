@@ -2,8 +2,8 @@ import { useT } from "@transifex/react";
 import { sortBy } from "lodash";
 
 import { EntityProjectsMetaIndexQueryParams } from "@/generated/v3/entityService/entityServiceComponents";
-import { ProjectMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { UserFramework } from "@/generated/v3/userService/userServiceSchemas";
+import { UrlFilters } from "@/hooks/useUrlFilters";
 import { Filter } from "@/types/connection";
 
 export type MyProjectsFilterOption = { value: string; title: string };
@@ -22,6 +22,35 @@ export const EMPTY_MY_PROJECTS_FILTERS: MyProjectsFilters = {
   programmes: [],
   countries: []
 };
+
+/** The URL query params that hold the filters of the page. */
+export const MY_PROJECTS_FILTER_URL_KEYS = ["status", "plantingStatus", "programme", "country"] as const;
+
+type MyProjectsUrlFilters = UrlFilters<(typeof MY_PROJECTS_FILTER_URL_KEYS)[number]>;
+
+export const fromMyProjectsUrlFilters = ({
+  status,
+  plantingStatus,
+  programme,
+  country
+}: MyProjectsUrlFilters): MyProjectsFilters => ({
+  statuses: status,
+  plantingStatuses: plantingStatus,
+  programmes: programme,
+  countries: country
+});
+
+export const toMyProjectsUrlFilters = ({
+  statuses,
+  plantingStatuses,
+  programmes,
+  countries
+}: MyProjectsFilters): MyProjectsUrlFilters => ({
+  status: statuses,
+  plantingStatus: plantingStatuses,
+  programme: programmes,
+  country: countries
+});
 
 type PlantingStatusFilter = NonNullable<EntityProjectsMetaIndexQueryParams["plantingStatus"]>[number];
 
@@ -89,39 +118,3 @@ export const toProjectMetaFilter = (
   frameworkKey: valuesOrUndefined(programmes),
   country: valuesOrUndefined(countries)
 });
-
-type ProjectFacets = Pick<ProjectMetaDto, "frameworkKey" | "level0Project">;
-
-const getProjectProgrammes = ({ frameworkKey }: ProjectFacets) => (frameworkKey == null ? [] : [frameworkKey]);
-
-const getProjectCountries = ({ level0Project }: ProjectFacets) => level0Project ?? [];
-
-const matchesSelection = (selected: string[], values: string[]) =>
-  selected.length === 0 || values.some(value => selected.includes(value));
-
-const keepAvailable = (options: MyProjectsFilterOption[], available: string[], selected: string[]) =>
-  options.filter(({ value }) => available.includes(value) || selected.includes(value));
-
-/**
- * Narrows the Programme options to those used by projects in the selected countries, and the Country
- * options to those used by projects in the selected programmes, so the filter panel never offers a
- * combination that can only return an empty state. Selected values are always kept.
- */
-export const narrowFilterOptions = (
-  options: MyProjectsFilterOptions,
-  projects: ProjectFacets[],
-  { programmes, countries }: MyProjectsFilters
-): MyProjectsFilterOptions => {
-  const availableProgrammes = projects
-    .filter(project => matchesSelection(countries, getProjectCountries(project)))
-    .flatMap(getProjectProgrammes);
-  const availableCountries = projects
-    .filter(project => matchesSelection(programmes, getProjectProgrammes(project)))
-    .flatMap(getProjectCountries);
-
-  return {
-    ...options,
-    programmes: keepAvailable(options.programmes, availableProgrammes, programmes),
-    countries: keepAvailable(options.countries, availableCountries, countries)
-  };
-};

@@ -295,6 +295,16 @@ export type SitePolygonSummaryDto = {
    * Optional indicator aggregates keyed by requested indicatorSlug.
    */
   indicators?: Record<string, any>;
+  /**
+   * Per-option polygon counts keyed by requested facet[], then by option value. Every known option is present (0 when no polygons match). Each facet ignores its own filter but applies all others.
+   *
+   * @example {"practice":{"tree-planting":12,"direct-seeding":3,"assisted-natural-regeneration":0}}
+   */
+  facetCounts?: {
+    [key: string]: {
+      [key: string]: number;
+    };
+  };
 };
 
 export type SitePolygonLightDto = {
@@ -610,27 +620,25 @@ export type GeoJsonExportSort = {
 
 export type GeoJsonExportAttributes = {
   /**
-   * Sort the rows the way the table is sorted.
-   */
-  sort?: GeoJsonExportSort;
-  /**
-   * File format of the export. Defaults to GeoJSON.
-   *
-   * @default geojson
-   */
-  format?: "geojson" | "csv";
-  /**
-   * Export all active polygons in these projects.
+   * All active polygons in these projects.
    */
   projectUuids?: string[];
   /**
-   * Export all active polygons in these sites.
+   * All active polygons in these sites.
    */
   siteUuids?: string[];
   /**
-   * Export these active polygons (polygon geometry UUIDs, as used by geojson?uuid=).
+   * Inclusive lower bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
    */
-  polygonUuids?: string[];
+  calcAreaMin?: number;
+  /**
+   * Inclusive upper bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMax?: number;
   /**
    * Filter results by polygon status
    */
@@ -695,17 +703,35 @@ export type GeoJsonExportAttributes = {
    * @default false
    */
   hasDisturbance?: boolean;
+  search?: string;
+  /**
+   * Select the fields used by search.
+   */
+  searchFields?: ("siteName" | "polyName" | "polygonUuid")[];
+  /**
+   * Site polygon UUIDs to leave out of the selection.
+   */
+  excludeUuids?: string[];
+  /**
+   * Sort the rows the way the table is sorted.
+   */
+  sort?: GeoJsonExportSort;
+  /**
+   * File format of the export. Defaults to GeoJSON.
+   *
+   * @default geojson
+   */
+  format?: "geojson" | "csv";
+  /**
+   * Export these active polygons (polygon geometry UUIDs, as used by geojson?uuid=).
+   */
+  polygonUuids?: string[];
   /**
    * Soft-deleted polygons for the scope. Only applies to site or project scopes.
    *
    * @default false
    */
   deletedOnly?: boolean;
-  search?: string;
-  /**
-   * Select the fields used by search.
-   */
-  searchFields?: ("siteName" | "polyName" | "polygonUuid")[];
 };
 
 export type GeoJsonExportData = {
@@ -858,6 +884,102 @@ export type SitePolygonBulkAttributeUpdateData = {
   id: string;
 };
 
+export type SitePolygonSelectionAttributes = {
+  /**
+   * All active polygons in these projects.
+   */
+  projectUuids?: string[];
+  /**
+   * All active polygons in these sites.
+   */
+  siteUuids?: string[];
+  /**
+   * Inclusive lower bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMin?: number;
+  /**
+   * Inclusive upper bound for calculated area in hectares (calcArea). Polygons without calcArea are excluded.
+   *
+   * @minimum 0
+   */
+  calcAreaMax?: number;
+  /**
+   * Filter results by polygon status
+   */
+  polygonStatus?: ("draft" | "pending-approval" | "information-required" | "approved")[];
+  /**
+   * Filter results by validation status
+   */
+  validationStatus?: string[];
+  /**
+   * Inclusive lower bound for plant start date (plantStart)
+   *
+   * @format date
+   */
+  plantStartFrom?: string;
+  /**
+   * Inclusive upper bound for plant start date (plantStart)
+   *
+   * @format date
+   */
+  plantStartTo?: string;
+  /**
+   * Filter by restoration practice (any selected value matches)
+   */
+  practice?: ("tree-planting" | "direct-seeding" | "assisted-natural-regeneration")[];
+  /**
+   * Filter by target land use / target system (any selected value matches)
+   */
+  targetSys?: (
+    | "agroforest"
+    | "agricultural-land"
+    | "grassland"
+    | "open-natural-ecosystem"
+    | "natural-forest"
+    | "mangrove"
+    | "peatland"
+    | "riparian-area-or-wetland"
+    | "silvopasture"
+    | "woodlot-or-plantation"
+    | "urban-forest"
+  )[];
+  /**
+   * Filter by submission cycle (any selected value matches)
+   */
+  submissionCycle?: ("1" | "2" | "3" | "4" | "5")[];
+  /**
+   * Filter by tree distribution (any selected value matches)
+   */
+  distr?: ("single-line" | "partial" | "full")[];
+  /**
+   * Filter by polygon source (any selected value matches)
+   */
+  source?: ("terramatch" | "greenhouse" | "research")[];
+  /**
+   * Filter to polygons with a failed overlap validation.
+   *
+   * @default false
+   */
+  hasOverlap?: boolean;
+  /**
+   * Filter to polygons linked to a disturbance (disturbance_id IS NOT NULL).
+   *
+   * @default false
+   */
+  hasDisturbance?: boolean;
+  search?: string;
+  /**
+   * Select the fields used by search.
+   */
+  searchFields?: ("siteName" | "polyName" | "polygonUuid")[];
+  /**
+   * Site polygon UUIDs to leave out of the selection.
+   */
+  excludeUuids?: string[];
+};
+
 export type SitePolygonBulkAttributeChangesDto = {
   /**
    * Planting start date (ISO 8601). Empty string clears the field.
@@ -899,14 +1021,18 @@ export type SitePolygonBulkAttributeChangesDto = {
 
 export type SitePolygonBulkAttributeUpdateBodyDto = {
   /**
-   * Array of site polygon resource identifiers to update
+   * Site polygon resource identifiers to update. Provide exactly one of data or selection.
    *
    * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
    * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
    */
-  data: SitePolygonBulkAttributeUpdateData[];
+  data?: SitePolygonBulkAttributeUpdateData[];
   /**
-   * Attribute values applied to every site polygon in data. At least one field must be provided. Omitted fields are inherited from each polygon's active version.
+   * Every polygon matching these filters, minus excludeUuids. Provide exactly one of data or selection.
+   */
+  selection?: SitePolygonSelectionAttributes;
+  /**
+   * Attribute values applied to every site polygon in data or selection. At least one field must be provided. Omitted fields are inherited from each polygon's active version.
    */
   attributeChanges: SitePolygonBulkAttributeChangesDto;
 };
@@ -921,12 +1047,16 @@ export type SitePolygonStatusUpdate = {
 
 export type SitePolygonStatusBulkUpdateBodyDto = {
   /**
-   * Array of site polygons to update
+   * Site polygons to update. With a selection, polygons not eligible for the status are skipped. Provide exactly one of data or selection.
    *
-   * @example {"id":"123e4567-e89b-12d3-a456-426614174000"}
-   * @example {"id":"123e4567-e89b-12d3-a456-426614174001"}
+   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
+   * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
    */
-  data: SitePolygonStatusUpdate[];
+  data?: SitePolygonStatusUpdate[];
+  /**
+   * Every polygon matching these filters, minus excludeUuids. Provide exactly one of data or selection.
+   */
+  selection?: SitePolygonSelectionAttributes;
   /**
    * Comment for the status update
    */
@@ -973,12 +1103,16 @@ export type SitePolygonDeleteData = {
 
 export type SitePolygonBulkDeleteBodyDto = {
   /**
-   * Array of site polygon resource identifiers to delete
+   * Site polygon resource identifiers to delete. Provide exactly one of data or selection.
    *
    * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174000"}
    * @example {"type":"sitePolygons","id":"123e4567-e89b-12d3-a456-426614174001"}
    */
-  data: SitePolygonDeleteData[];
+  data?: SitePolygonDeleteData[];
+  /**
+   * Every polygon matching these filters, minus excludeUuids. Provide exactly one of data or selection.
+   */
+  selection?: SitePolygonSelectionAttributes;
 };
 
 export type VersionUpdateAttributes = {
@@ -1061,12 +1195,16 @@ export type ValidationSummaryDto = {
 
 export type ValidationRequestAttributes = {
   /**
-   * Array of polygon UUIDs to validate
+   * Array of polygon UUIDs to validate. Provide exactly one of polygonUuids or selection.
    *
    * @example 7631be34-bbe0-4e1e-b4fe-592677dc4b50
    * @example d6502d4c-dfd6-461e-af62-21a0ec2f3e65
    */
-  polygonUuids: string[];
+  polygonUuids?: string[];
+  /**
+   * Validate every polygon matching these filters, minus excludeUuids. Provide exactly one of polygonUuids or selection.
+   */
+  selection?: SitePolygonSelectionAttributes;
   /**
    * Array of validation types to run. If not provided or empty, all validation types will be run.
    */
@@ -1564,11 +1702,12 @@ export type ResearchTreeCountDto = {
    * The UUID of the project this tree count belongs to
    */
   projectUuid: string;
-  verificationMethod: "field" | "remote";
+  verificationMethod: "field" | "not-verified" | "remote";
   reportedCount: number | null;
   treeCountAdj: number | null;
   upperBounds: number | null;
   lowerBounds: number | null;
+  projectPhase: "baseline" | "early-insights" | "endline" | null;
   /**
    * @format date-time
    */
@@ -1586,11 +1725,12 @@ export type CreateResearchTreeCountAttributes = {
    * @format uuid
    */
   projectUuid: string;
-  verificationMethod: "field" | "remote";
+  verificationMethod: "field" | "not-verified" | "remote";
   reportedCount?: number;
   treeCountAdj?: number;
   upperBounds?: number;
   lowerBounds?: number;
+  projectPhase?: "baseline" | "early-insights" | "endline";
 };
 
 export type CreateResearchTreeCountData = {
@@ -1603,7 +1743,7 @@ export type CreateResearchTreeCountBody = {
 };
 
 export type UpdateResearchTreeCountAttributes = {
-  verificationMethod?: "field" | "remote";
+  verificationMethod?: "field" | "not-verified" | "remote";
   /**
    * Send null to clear the value
    */
@@ -1620,6 +1760,10 @@ export type UpdateResearchTreeCountAttributes = {
    * Send null to clear the value
    */
   lowerBounds?: number | null;
+  /**
+   * Send null to clear the value
+   */
+  projectPhase?: "baseline" | "early-insights" | "endline" | null;
 };
 
 export type UpdateResearchTreeCountData = {

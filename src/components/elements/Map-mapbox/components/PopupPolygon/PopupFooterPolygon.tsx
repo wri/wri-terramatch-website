@@ -1,6 +1,5 @@
 import { Flex, Grid } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { noop } from "lodash";
 import type { FC } from "react";
 import { useCallback, useMemo } from "react";
 
@@ -65,6 +64,9 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
   const toastLabels = useMemo(() => getPolygonOperationToastLabels(t), [t]);
   const canDownload = polygonUuid != null && polygonUuid !== "" && !isActionLocked;
   const canRunValidation = polygonUuid != null && polygonUuid !== "" && onRunValidation != null && !isActionLocked;
+  // Admin review shows Approve as the main action only when the polygon can be approved;
+  // otherwise Request information is the only action, with the approve-blocking reason in the info tooltip.
+  const canApprove = !approveDisabled && onApprove != null;
 
   const handleDownload = useCallback(async () => {
     if (!canDownload) {
@@ -132,29 +134,35 @@ const PopupFooterPolygon: FC<PopupFooterPolygonProps> = ({
           {t("Edit")}
         </Button>
         <Flex alignItems="center" gap={1.5} flex="1 1 auto">
-          <MultiActionButton
-            mainActionLabel={t("Review")}
-            mainActionOnClick={noop}
-            disabled={isActionLocked}
-            otherActions={[
-              {
-                label: t("Approve"),
-                value: "approve",
-                disabled: approveDisabled || onApprove == null,
-                onClick: onApprove ?? noop
-              },
-              {
-                label: t("Request information"),
-                value: "request-information",
-                disabled: onRequestInformation == null,
-                onClick: onRequestInformation ?? noop
-              }
-            ]}
-            variant="primary"
-            size="small"
-            isFullWidth
-          />
-          {approveDisabled && approveDisabledTooltip != null && (
+          {canApprove ? (
+            <MultiActionButton
+              mainActionLabel={t("Approve")}
+              mainActionOnClick={() => onApprove?.()}
+              disabled={isActionLocked}
+              otherActions={[
+                {
+                  label: t("Request information"),
+                  value: "request-information",
+                  disabled: onRequestInformation == null,
+                  onClick: () => onRequestInformation?.()
+                }
+              ]}
+              variant="primary"
+              size="small"
+              isFullWidth
+            />
+          ) : (
+            <Button
+              variant="primary"
+              size="small"
+              onClick={onRequestInformation}
+              disabled={isActionLocked || onRequestInformation == null}
+              className="flex-auto"
+            >
+              {t("Request information")}
+            </Button>
+          )}
+          {!canApprove && approveDisabledTooltip != null && (
             <Tooltip content={wrapToolbarInfoTooltipContent(approveDisabledTooltip)} position="top">
               <InfoIcon height="1rem" width="1rem" color="neutral.800" />
             </Tooltip>

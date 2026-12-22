@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { UseFormReturn } from "react-hook-form";
 
 import Checkbox from "@/components/elements/Inputs/Checkbox/Checkbox";
@@ -9,6 +8,7 @@ import Form from "@/components/extensive/Form/Form";
 import PasswordStrength from "@/components/extensive/PasswordStrength/PasswordStrength";
 import { privacyPolicyLink, termsAndConditionsLink } from "@/constants/links";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import Link from "@/router/Link";
 
 import LoginLayout from "../../layout";
 import { SignUpFormData } from "../index.page";

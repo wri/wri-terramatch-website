@@ -1,8 +1,8 @@
 import classnames from "classnames";
-import Link from "next/link";
 
 import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import Text from "@/components/elements/Text/Text";
+import Link from "@/router/Link";
 
 import Icon, { IconNames } from "../Icon/Icon";
 

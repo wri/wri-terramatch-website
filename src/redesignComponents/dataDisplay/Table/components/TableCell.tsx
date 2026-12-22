@@ -35,7 +35,7 @@ const TableCell: React.FC<TableCellProps> = ({
 
   return (
     <Box className={classNames("flex items-center gap-2")}>
-      <Box>
+      <Box minW={0}>
         <Flex alignItems="center" gap={2}>
           <Flex>
             {visibleAvatars.map(avatar => (
@@ -48,7 +48,7 @@ const TableCell: React.FC<TableCellProps> = ({
           </Flex>
 
           {isSingleAvatar && visibleAvatars[0]?.name != null && (
-            <Text textStyle="400-bold" className="ml-2 text-theme-neutral-800">
+            <Text title={visibleAvatars[0].name} textStyle="400-bold" className="ml-2 truncate text-theme-neutral-800">
               {visibleAvatars[0].name}
             </Text>
           )}

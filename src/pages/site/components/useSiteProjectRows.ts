@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { getNeedsActionStatuses, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexSiteConnection, useFullProject } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import type { ProjectSitesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -14,7 +15,6 @@ export type SiteProjectFilters = {
   search: string;
   statusFilters: SiteIndexStatus[];
   updateFilters: SiteIndexUpdate[];
-  needsAction: boolean;
 };
 
 /**
@@ -22,19 +22,20 @@ export type SiteProjectFilters = {
  * project's header metrics. Only enabled once the project section is opened.
  */
 export const useSiteProjectRows = (meta: ProjectSitesMetaDto, filters: SiteProjectFilters, enabled: boolean) => {
-  const { search, statusFilters, updateFilters, needsAction } = filters;
+  const { search, statusFilters, updateFilters } = filters;
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statusFilters, updateRequestStatuses);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statusFilters, updateRequestStatuses) : statusFilters;
+    return {
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
-      // While "Needs Action" is on, the ticked statuses only show what it matches, so they aren't sent.
-      status: needsAction || statusFilters.length === 0 ? undefined : statusFilters,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
+      // While "Needs Action" is on, its update status only applies to the approved sites.
       needsAction: needsAction ? true : undefined
-    }),
-    [meta.uuid, needsAction, search, statusFilters, updateRequestStatuses]
-  );
+    };
+  }, [meta.uuid, search, statusFilters, updateRequestStatuses]);
 
   const sites = useInfinitePages(indexSiteConnection, { enabled, filter }, SITE_PAGE_SIZE);
   const [metricsLoaded, { data: fullProjectData }] = useFullProject({ id: meta.uuid, enabled });

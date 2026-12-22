@@ -124,11 +124,13 @@ export const useProjectPolygonBulkActions = ({
   useSitePolygonValidationPoll({
     entityName: "projects",
     entityUuid,
+    polygonsData: polygons,
     pendingValidationPolygonUuids: validationState.pendingValidationPolygonUuids,
     setPendingValidationPolygonUuids: validationState.setPendingValidationPolygonUuids,
     setSupplementalValidations: validationState.setSupplementalValidations,
     setValidationZoomPolygonUuids: validationState.setValidationZoomPolygonUuids,
     priorValidationStatusRef: validationState.priorValidationStatusRef,
+    validationShapeEditedRef: validationState.validationShapeEditedRef,
     pendingValidationTrackBulkRef: validationState.pendingValidationTrackBulkRef,
     validationRunStartedAtRef: validationState.validationRunStartedAtRef,
     validationAfterCriteriaClearRef: validationState.validationAfterCriteriaClearRef,

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { PropsWithChildren } from "react";
-import { UrlObject } from "url";
+
+import Link from "@/router/Link";
 
 export interface LinkWrapperProps extends PropsWithChildren {
-  href?: string | UrlObject;
+  href?: string;
 }
 
 const LinkWrapper = ({ href, children }: LinkWrapperProps) => {

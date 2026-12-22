@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC, useEffect, useState } from "react";
 
 import Table from "@/components/elements/Table/Table";
@@ -22,6 +21,7 @@ import {
 } from "@/constants/dashboardConsts";
 import { useOnMount } from "@/hooks/useOnMount";
 import { TranslatedText } from "@/i18n/types";
+import { useRouter } from "@/router/useRouter";
 import { TextVariants } from "@/types/common";
 import { getRestorationGoalDataForChart, getRestorationGoalResumeData, isEmptyChartData } from "@/utils/dashboardUtils";
 

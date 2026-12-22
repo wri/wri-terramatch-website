@@ -28,9 +28,9 @@ const MyProjectsEmptyState: FC<MyProjectsEmptyStateProps> = ({ isOrgPending, isF
     return (
       <NoResults
         className="!px-0"
-        title={t("Start monitoring your project")}
+        title={t("No projects yet")}
         description={t(
-          "Your organization currently has no projects. To begin monitoring your restoration activities, you need to create a project in TerraMatch."
+          "Projects appear here once your organization has been selected for funding. If you’ve received an access code, select “Add New Project” to set up your project."
         )}
       />
     );

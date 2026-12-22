@@ -1,7 +1,7 @@
-import { useRouter } from "next/router";
 import { useEffect, useRef } from "react";
 
 import { acceptProjectInviteByToken } from "@/connections/UserAssociation";
+import { useRouter } from "@/router/useRouter";
 
 export const INVITE_TOKEN_KEY = "invite-token";
 

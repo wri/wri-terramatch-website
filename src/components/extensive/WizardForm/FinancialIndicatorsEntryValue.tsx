@@ -6,6 +6,7 @@ import { FinancialIndicator } from "@/components/elements/Inputs/FinancialTableI
 import AttachFileItem from "@/pages/project/[uuid]/components/AttachFileItem";
 import FinancialTable, {
   FinancialTableColumn,
+  SINGLE_VALUE_COLUMN_WIDTH,
   YEAR_COLUMN_WIDTH
 } from "@/redesignComponents/dataDisplay/Table/FinancialTable";
 import SectionTable, {
@@ -19,7 +20,8 @@ export const FINANCIAL_TABLE_GROUPS = {
   profit: ["revenue", "expenses", "profit"],
   budget: ["budget"],
   revenue: ["revenue"],
-  "current-ratio": ["current-assets", "current-liabilities", "current-ratio"]
+  "current-ratio": ["current-assets", "current-liabilities", "current-ratio"],
+  "exchange-rate": ["exchange-rate"]
 } as const;
 
 export type FinancialTableGroup = keyof typeof FINANCIAL_TABLE_GROUPS;
@@ -38,6 +40,9 @@ type FinancialIndicatorsEntryValueProps = {
   indicators: FinancialIndicator[];
   years: number[];
   groups: FinancialTableGroup[];
+  documentation: FinancialIndicator[];
+  // The legacy question holds several tables, so each one needs its own title.
+  showTitles: boolean;
   currencyCode?: string;
 };
 
@@ -45,6 +50,8 @@ const FinancialIndicatorsEntryValue: FC<FinancialIndicatorsEntryValueProps> = ({
   indicators,
   years,
   groups,
+  documentation,
+  showTitles,
   currencyCode
 }) => {
   const t = useT();
@@ -74,6 +81,10 @@ const FinancialIndicatorsEntryValue: FC<FinancialIndicatorsEntryValueProps> = ({
           { key: "current-liabilities", label: t("Current Liabilities"), format: "currency" },
           { key: "current-ratio", label: t("Current Ratio"), format: "ratio" }
         ]
+      },
+      "exchange-rate": {
+        title: t("Exchange Rate"),
+        columns: [{ key: "exchange-rate", label: t("USD Exchange Rate"), format: "ratio" }]
       }
     };
     return groups.map(group => ({
@@ -83,29 +94,34 @@ const FinancialIndicatorsEntryValue: FC<FinancialIndicatorsEntryValueProps> = ({
     }));
   }, [groups, indicators, t, years]);
 
-  const documentation = useMemo(() => getDocumentationEntries(indicators), [indicators]);
-
   return (
     <Flex direction="column" gap={6} width="full" marginY={2}>
       {sections.map(({ group, title, columns, rows }) => (
-        <FinancialTable key={group} title={title} columns={columns} rows={rows} currencyCode={currencyCode} />
+        <FinancialTable
+          key={group}
+          title={showTitles ? title : undefined}
+          columns={columns}
+          rows={rows}
+          currencyCode={currencyCode}
+        />
       ))}
-      {documentation.length > 0 && <DocumentationTable entries={documentation} />}
+      {documentation.length > 0 && <DocumentationTable entries={documentation} showTitle={showTitles} />}
     </Flex>
   );
 };
 
 type DocumentationTableProps = {
   entries: FinancialIndicator[];
+  showTitle: boolean;
 };
 
-const DocumentationTable: FC<DocumentationTableProps> = ({ entries }) => {
+const DocumentationTable: FC<DocumentationTableProps> = ({ entries, showTitle }) => {
   const t = useT();
 
   const columns = useMemo<SectionTableColumn[]>(
     () => [
       { key: "year", label: t("Year"), width: YEAR_COLUMN_WIDTH },
-      { key: "documentation", label: t("Document"), width: "minmax(25rem, max-content)" }
+      { key: "documentation", label: t("Document"), width: SINGLE_VALUE_COLUMN_WIDTH }
     ],
     [t]
   );
@@ -135,9 +151,11 @@ const DocumentationTable: FC<DocumentationTableProps> = ({ entries }) => {
 
   return (
     <Flex direction="column" gap={2} width="full">
-      <Text textStyle="300-bold" color="primary.900">
-        {t("Documentation")}
-      </Text>
+      {showTitle && (
+        <Text textStyle="300-bold" color="primary.900">
+          {t("Documentation")}
+        </Text>
+      )}
       <SectionTable columns={columns} rows={rows} />
     </Flex>
   );

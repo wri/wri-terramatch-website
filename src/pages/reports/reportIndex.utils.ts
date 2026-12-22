@@ -1,24 +1,38 @@
+import { sumBy, uniq } from "lodash";
 import type { ParsedUrlQuery } from "querystring";
 
 import type { EntityUpdateStatusValue } from "@/components/extensive/EntityIndex/EntityUpdateStatus";
+import {
+  isNeedsActionSelection,
+  NEEDS_ACTION_UPDATE_STATUSES,
+  NeedsActionSummary
+} from "@/components/extensive/EntityIndex/needsAction";
 import type { ReportsFilterValues } from "@/context/reports.provider";
 import type { FeedbackTagProps } from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackTag";
 import type { TagSubmissionState } from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { mapStatusToTagStateEntity } from "@/utils/mapStatusToTagStateEntity";
 
+import {
+  type ReportFilterState,
+  type ReportTypeOption,
+  EMPTY_REPORT_FILTERS,
+  toReportFilterUrl
+} from "./components/reportFilter.constants";
 import type {
   AdditionalReport,
   AdditionalReportsEntitySection,
   ReportIndexItem,
-  ReportsIndexProjectSection
+  ReportsIndexProjectSection,
+  TreeSpeciesUploadPeriod
 } from "./reportIndex.types";
+import type { ReportPeriod } from "./reportPeriodFilter";
 
 export const REPORTS_INDEX_SOURCES = ["project", "site", "nursery", "organisation"] as const;
 
 export type ReportsIndexSource = (typeof REPORTS_INDEX_SOURCES)[number];
 
-export const REPORTS_INDEX_TABS = ["progress-reports", "additional-reports"] as const;
+export const REPORTS_INDEX_TABS = ["progress-reports", "additional-reports", "financial-reports"] as const;
 
 export type ReportsIndexTab = (typeof REPORTS_INDEX_TABS)[number];
 
@@ -55,11 +69,10 @@ const NOTHING_TO_REPORT_STATUSES: ReadonlySet<TagSubmissionState> = new Set(["dr
 
 export const getReportsAccordionResetKey = (
   query: string,
-  { dueDateFrom, dueDateTo, dueMonth, dueYear, reportTypes, statuses, updateStatuses, needsAction }: ReportsFilterValues
+  { dueDateFrom, dueDateTo, dueMonth, dueYear, reportTypes, statuses, updateStatuses }: ReportsFilterValues
 ) =>
   [
     query.trim(),
-    needsAction,
     dueDateFrom,
     dueDateTo,
     dueMonth,
@@ -85,6 +98,9 @@ export type ReportsIndexUrlOptions = {
   tab?: ReportsIndexTab;
   view?: string;
   reportType?: string;
+  /** All the filters of the tab; supersedes `reportType`. */
+  filters?: ReportFilterState;
+  search?: string;
 };
 
 export const getReportsIndexUrl = (source: ReportsIndexSource, uuid: string, options?: ReportsIndexUrlOptions) => {
@@ -98,8 +114,25 @@ export const getReportsIndexUrl = (source: ReportsIndexSource, uuid: string, opt
   if (options?.reportType != null && options.reportType !== "") {
     params.set("reportType", options.reportType);
   }
+  if (options?.filters != null) {
+    params.delete("reportType");
+    for (const [key, values] of Object.entries(toReportFilterUrl(options.filters))) {
+      for (const value of values) params.append(key, value);
+    }
+  }
+  if (options?.search != null && options.search !== "") {
+    params.set("search", options.search);
+  }
   return `${REPORTS_INDEX_PATH}?${params.toString()}`;
 };
+
+export const getProjectReportsTabUrl = (projectUuid: string, reportType: ReportTypeOption, period?: ReportPeriod) =>
+  appendQueryParams(`/project/${projectUuid}`, {
+    tab: "reports",
+    reportType,
+    dueMonth: period?.month,
+    dueYear: period?.year
+  });
 
 type ReportEntityForIndex = {
   projectUuid?: string | null;
@@ -208,6 +241,61 @@ const getEffectiveStatus = ({ status, updateRequestStatus }: ReportWithUpdateSta
 
 export const isReportRequiringAttention = (report: ReportWithUpdateStatus) =>
   REPORTS_INDEX_ATTENTION_STATUSES.has(getEffectiveStatus(report));
+
+export const isReportsNeedsActionSelection = (statuses: string[], updateStatuses: string[]) =>
+  isNeedsActionSelection(REPORTS_NEEDS_ACTION_STATUSES, statuses, updateStatuses);
+
+/**
+ * Whether the report matches the ticked "Needs Action" filters. Approved only matches the approved reports with an
+ * "Information Required" update, and the update status doesn't filter the other statuses.
+ */
+export const matchesNeedsActionSelection = (report: ReportWithUpdateStatus, statuses: string[]) =>
+  statuses.includes(report.status) &&
+  (report.status !== "approved" || report.updateRequestStatus === NEEDS_ACTION_UPDATE_STATUSES[0]);
+
+const NEEDS_ACTION_FILTER_STATUSES: TagSubmissionState[] = [...REPORTS_NEEDS_ACTION_STATUSES, "approved"];
+
+/** Every filter "Needs Action" can tick, for links made before knowing which statuses the reports are in. */
+const NEEDS_ACTION_FILTERS: ReportFilterState = {
+  ...EMPTY_REPORT_FILTERS,
+  statuses: NEEDS_ACTION_FILTER_STATUSES,
+  updateStatuses: [...NEEDS_ACTION_UPDATE_STATUSES]
+};
+
+/** The Reports tab of a project, with "Needs Action" on and filtered to the reporting period. */
+export const getProjectNeedsActionReportsUrl = (projectUuid: string, period?: ReportPeriod) =>
+  appendQueryParams(`/project/${projectUuid}`, {
+    tab: "reports",
+    ...toReportFilterUrl({
+      ...NEEDS_ACTION_FILTERS,
+      dueMonth: period?.month ?? "",
+      dueYear: period?.year ?? ""
+    })
+  });
+
+export const ALL_REPORTS_URL = appendQueryParams(REPORTS_INDEX_PATH, { view: ALL_PROJECTS_VIEW_VALUE });
+
+/** The reports index for all the projects, with "Needs Action" on. */
+export const ALL_NEEDS_ACTION_REPORTS_URL = appendQueryParams(ALL_REPORTS_URL, toReportFilterUrl(NEEDS_ACTION_FILTERS));
+
+export const getNeedsActionSummary = (reports: ReportWithUpdateStatus[]): NeedsActionSummary => {
+  // An approved report that needs action has an "Information Required" update.
+  const statuses = reports.filter(isReportRequiringAttention).map(({ status }) => status);
+  const hasApproved = statuses.includes("approved");
+  return {
+    count: statuses.length,
+    statuses: NEEDS_ACTION_FILTER_STATUSES.filter(status => statuses.includes(status)),
+    updateStatuses: hasApproved ? [...NEEDS_ACTION_UPDATE_STATUSES] : []
+  };
+};
+
+export const combineNeedsActionSummaries = (...summaries: NeedsActionSummary[]): NeedsActionSummary => ({
+  count: sumBy(summaries, "count"),
+  statuses: NEEDS_ACTION_FILTER_STATUSES.filter(status => summaries.some(({ statuses }) => statuses.includes(status))),
+  updateStatuses: NEEDS_ACTION_UPDATE_STATUSES.filter(status =>
+    summaries.some(({ updateStatuses }) => updateStatuses.includes(status))
+  )
+});
 
 export const getReportsRequiringAttention = (reports: ReportWithUpdateStatus[]) =>
   reports.filter(isReportRequiringAttention).length;
@@ -490,6 +578,13 @@ export const collectAdditionalReports = (section: AdditionalReportsEntitySection
   ...(section.children ?? []).flatMap(collectAdditionalReports)
 ];
 
+export const getFinancialReportSearchTerms = (sections: AdditionalReportsEntitySection[]) => ({
+  organisations: uniq(sections.flatMap(({ name }) => (name == null ? [] : [name]))).sort((a, b) => a.localeCompare(b)),
+  years: uniq(sections.flatMap(collectAdditionalReports).flatMap(({ year }) => (year == null ? [] : [year]))).sort(
+    (a, b) => Number(b) - Number(a)
+  )
+});
+
 export const findAdditionalReportLocation = (
   sections: AdditionalReportsEntitySection[],
   reportId: string
@@ -505,3 +600,20 @@ export const findAdditionalReportLocation = (
   }
   return null;
 };
+
+const TREE_SPECIES_UPLOAD_STATUSES: ReadonlySet<TagSubmissionState> = new Set(["due", "draft"]);
+
+export const getTreeSpeciesUploadPeriods = (
+  sections: ReportsIndexProjectSection[],
+  projectUuid: string
+): TreeSpeciesUploadPeriod[] =>
+  (sections.find(({ id }) => id === projectUuid)?.periods ?? []).flatMap(
+    ({ taskUuid, dueAt, frameworkKey, reports }) => {
+      const siteReportUuids = reports
+        .filter(({ type, status }) => type === "site-report" && TREE_SPECIES_UPLOAD_STATUSES.has(status))
+        .map(({ id }) => id);
+      return taskUuid == null || siteReportUuids.length === 0
+        ? []
+        : [{ taskUuid, dueAt, frameworkKey, siteReportUuids }];
+    }
+  );

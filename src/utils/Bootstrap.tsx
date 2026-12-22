@@ -1,5 +1,3 @@
-import { normalizeLocale, tx } from "@transifex/native";
-import { useRouter } from "next/router";
 import { PropsWithChildren, useEffect, useMemo } from "react";
 import { io } from "socket.io-client";
 
@@ -7,6 +5,7 @@ import { getAccessToken } from "@/admin/apiProvider/utils/token";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
 import { websocketUrl } from "@/constants/environment";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice, { JsonApiDocument } from "@/store/apiSlice";
 import Log from "@/utils/log";
 import { PathMatcher, Redirect } from "@/utils/PathMatcher";
@@ -17,7 +16,7 @@ export const isPolygonReviewPath = (path: string) => POLYGON_REVIEW_PATH_PATTERN
 
 const useRedirect = () => {
   const router = useRouter();
-  const [loaded, { user, isAdmin, isFunderOrGovernment }] = useMyUser();
+  const [loaded, { user, isAdmin, isProjectManager, isFunderOrGovernment }] = useMyUser();
   const [orgLoaded, { organisation, organisationId, userStatus }] = useMyOrg();
 
   // Users that have not joined an organisation yet are restricted to the org assign / pending screens,
@@ -68,6 +67,9 @@ const useRedirect = () => {
       // panel; the pages themselves enforce admin access.
       matcher.when(isPolygonReviewPath(router.asPath))?.allow();
 
+      // Project managers reach My Account from the RA panel's user menu.
+      matcher.when(isProjectManager)?.exact("/account")?.allow();
+
       matcher.when(isAdmin)?.ensure("/admin");
 
       matcher.if(organisationId == null, () => {
@@ -112,26 +114,6 @@ const useRedirect = () => {
     // the user can navigate to from there is determined by the navigational items available to them on the page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, orgLoaded, organisation, organisationId, user, userStatus, restrictedPath]);
-};
-
-const useLanguageTransition = () => {
-  const [, { user }] = useMyUser();
-  const router = useRouter();
-
-  useEffect(() => {
-    // make sure our route contains the appropriate locale if not english.
-    if (user?.locale != null && router.locale !== user.locale) {
-      router.push({ pathname: router.pathname, query: router.query }, router.asPath, { locale: user.locale });
-    }
-  }, [router, user?.locale]);
-
-  useEffect(() => {
-    const routerLocale = normalizeLocale(router.locale ?? "en");
-    if (tx.getCurrentLocale() !== routerLocale) {
-      Log.info("Updating in-browser locale", { normalized: routerLocale, locale: router.locale });
-      tx.setCurrentLocale(routerLocale);
-    }
-  }, [router.locale]);
 };
 
 // For now, the socket is only used to receive model updates pushed by the server, so the socket
@@ -183,7 +165,6 @@ const Bootstrap = ({ children }: PropsWithChildren) => {
   const router = useRouter();
   const [loaded] = useMyUser();
 
-  useLanguageTransition();
   const redirectingFrom = useRedirect();
   useWebsocket();
 

@@ -7,6 +7,7 @@ import { useState } from "react";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 
 import ModalConfirmation from "./ModalConfirmation";
+import ModalWarningContent from "./ModalWarningContent";
 
 const meta = {
   title: "Redesign Components/Containers/ModalConfirmation",
@@ -80,5 +81,25 @@ export const GroupedActions: Story = {
     buttonsCancel: [{ id: "cancel", variant: "secondary", children: "Cancel" }],
     buttonsSecondary: [{ id: "download", variant: "secondary", children: "Download" }],
     buttonsPrimary: [{ id: "save", children: "Save" }]
+  }
+};
+
+export const Warning: Story = {
+  args: {
+    title: "Information Required",
+    contentLayout: "custom",
+    content: (
+      <ModalWarningContent>
+        <Text textStyle="400" color="neutral.900">
+          A Reviewer requested additional details on this Project. Please review the feedback provided and update the
+          relevant fields.
+        </Text>
+        <Text textStyle="400" color="neutral.900">
+          Please add more detail to the restoration strategy.
+        </Text>
+      </ModalWarningContent>
+    ),
+    buttonsCancel: [{ id: "close", variant: "secondary", children: "Close", className: "!w-full" }],
+    buttonsPrimary: [{ id: "update", children: "Update Project", className: "!w-full" }]
   }
 };

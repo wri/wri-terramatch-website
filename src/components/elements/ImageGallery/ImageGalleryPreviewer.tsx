@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { DetailedHTMLProps, FC, HTMLAttributes } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -6,6 +5,7 @@ import IconButton from "@/components/elements/IconButton/IconButton";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { ModalId } from "@/components/extensive/Modal/ModalConst";
 import { useModalContext } from "@/context/modal.provider";
+import Link from "@/router/Link";
 
 import ImageWithPlaceholder from "../ImageWithPlaceholder/ImageWithPlaceholder";
 import { ImageGalleryItemData } from "./ImageGalleryItem";

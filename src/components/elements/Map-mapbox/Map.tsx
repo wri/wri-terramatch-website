@@ -3,7 +3,6 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import { Map as MapboxMap, Marker } from "mapbox-gl";
-import { useRouter } from "next/router";
 import React, {
   createContext,
   DetailedHTMLProps,
@@ -29,6 +28,7 @@ import { useNotificationContext } from "@/context/notification.provider";
 import { useSitePolygonData } from "@/context/sitePolygon.provider";
 import { SitePolygonLightDto, SitePolygonMapEntryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useOnMount } from "@/hooks/useOnMount";
+import { useRouter } from "@/router/useRouter";
 
 import { addOrUpdateMarkerAndZoom } from "./adapters/camera";
 import { ChampionsMapProvider, useChampionsMap } from "./championsMap.context";
@@ -38,6 +38,7 @@ import { PopupMobile } from "./components/PopupMobile";
 import { useMapReadiness } from "./core/useMapReadiness";
 import { usePolygonTilesLoading } from "./core/usePolygonTilesLoading";
 import { BBox } from "./GeoJSON";
+import { useGeotaggedPhotos } from "./hooks/useGeotaggedPhotos";
 import { useGoogleSatellite } from "./hooks/useGoogleSatellite";
 import { useMapCamera } from "./hooks/useMapCamera";
 import { useMapDownload } from "./hooks/useMapDownload";
@@ -590,10 +591,20 @@ const MapContainerInner: FC<MapContainerInnerProps> = ({
     sourcesAdded
   });
 
+  const geotaggedPhotos = useGeotaggedPhotos({
+    mediaFiles: props.mediaFiles,
+    mapIndexPolygons,
+    selectedPolygonUuids: polygonTableHighlight?.selectedPolygonUuids,
+    alwaysShowPhotosOnMap,
+    hideMediaOnMap,
+    isPolygonGeometryLoading
+  });
+
   useMapMedia({
     map,
     draw,
-    mediaFiles: props.mediaFiles,
+    mediaFiles: geotaggedPhotos.media,
+    photosVisible: geotaggedPhotos.isVisible,
     styleReady,
     styleVersion,
     entityData,
@@ -605,10 +616,8 @@ const MapContainerInner: FC<MapContainerInnerProps> = ({
     closeModal,
     setShouldRefetchMediaData,
     router,
-    alwaysShowPhotosOnMap,
     hideMediaPopupActions,
-    hideMediaOnMap,
-    isPolygonGeometryLoading
+    hideMediaOnMap
   });
 
   useMapOverlapIndicators({
@@ -733,6 +742,7 @@ const MapContainerInner: FC<MapContainerInnerProps> = ({
           gallery={{ dashboardMode, showViewGallery, imageGalleryRef }}
           download={{ showDownloadPolygons, isDownloadingPolygons, downloadGeoJsonPolygon }}
           fullscreen={{ dashboardMode, isFullscreen, toggleFullscreen }}
+          geotaggedPhotos={geotaggedPhotos}
         />
 
         {showLegend ? (

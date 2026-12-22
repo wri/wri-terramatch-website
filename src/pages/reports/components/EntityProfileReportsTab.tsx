@@ -5,7 +5,7 @@ import { twMerge } from "tailwind-merge";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useLightProject } from "@/connections/Entity";
-import { ReportsProvider, useReportsContext, useReportsFilters } from "@/context/reports.provider";
+import { ReportsProvider, useReportsContext, useReportsUrlFilters } from "@/context/reports.provider";
 import { ProjectLightDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { getReportPeriodOptions, getSectionReportingPeriods } from "@/pages/reports/reportPeriodFilter";
 import ReportProfileOriginProvider from "@/pages/reports/ReportProfileOrigin.provider";
@@ -39,9 +39,9 @@ interface EntityProfileReportsContentProps extends Omit<EntityProfileReportsTabP
 const EntityProfileReportsContent: FC<EntityProfileReportsContentProps> = ({ source, entityUuid, project }) => {
   const t = useT();
   const { searchTerm, setSearchTerm } = useReportsContext();
-  const filters = useReportsFilters();
+  const { filters } = useReportsUrlFilters();
   const { sections, loading, error } = useReportsIndexData(project, source, entityUuid);
-  const { filteredProgressSections, progressReportCount, progressNeedsActionCount } = useReportsIndexFilters({
+  const { filteredProgressSections, progressReportCount, progressNeedsAction } = useReportsIndexFilters({
     progressSections: sections,
     additionalSections: [],
     query: searchTerm,
@@ -69,11 +69,11 @@ const EntityProfileReportsContent: FC<EntityProfileReportsContentProps> = ({ sou
       <ReportsIndexHeader
         activeTab="progress-reports"
         source={source}
-        sourceUuid={entityUuid}
         projectUuid={project.uuid}
         projectFrameworkKey={project.frameworkKey}
         reportCount={progressReportCount}
-        needsActionCount={progressNeedsActionCount}
+        loading={loading}
+        needsAction={progressNeedsAction}
         viewValue={source}
         viewItems={[]}
         periodOptions={periodOptions}

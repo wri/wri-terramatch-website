@@ -3,6 +3,7 @@ import { useMemo } from "react";
 
 import { SitePolygonMapIndexFilter, useSitePolygonSummary } from "@/connections/SitePolygons";
 import type { SitePolygonSummaryDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
 import { toCalcAreaBounds } from "@/pages/site/[uuid]/components/polygonFilter.constants";
 
 type UseProjectPolygonMetricsParams = {
@@ -17,7 +18,7 @@ export type PolygonMetricTotals = {
   restorationAreaHa: number;
 };
 
-const toTotals = (summary: SitePolygonSummaryDto | null | undefined): PolygonMetricTotals | null =>
+export const toTotals = (summary: SitePolygonSummaryDto | null | undefined): PolygonMetricTotals | null =>
   summary == null
     ? null
     : {
@@ -33,18 +34,26 @@ export const useProjectPolygonMetrics = ({ projectUuid, siteUuids, polygonFilter
   const hasSiteFilter = siteUuids.length > 0;
   const hasPolygonFilter = !isEmpty(polygonFilter);
 
-  const [, { data: projectSummary }] = useSitePolygonSummary({ ...scope, enabled: isProjectSelected });
-  const [, { data: sitesSummary }] = useSitePolygonSummary({
-    ...scope,
-    siteUuids,
-    enabled: isProjectSelected && hasSiteFilter
-  });
-  const [, { data: filteredSummary }] = useSitePolygonSummary({
+  const projectSummaryProps = { ...scope, enabled: isProjectSelected };
+  const sitesSummaryProps = { ...scope, siteUuids, enabled: isProjectSelected && hasSiteFilter };
+  const filteredSummaryProps = {
     ...scope,
     siteUuids,
     filter: polygonFilter,
     enabled: isProjectSelected && hasPolygonFilter
-  });
+  };
+  const [, { data: projectSummary }] = useRetainedWhileReloading(
+    useSitePolygonSummary(projectSummaryProps),
+    projectSummaryProps
+  );
+  const [, { data: sitesSummary }] = useRetainedWhileReloading(
+    useSitePolygonSummary(sitesSummaryProps),
+    sitesSummaryProps
+  );
+  const [, { data: filteredSummary }] = useRetainedWhileReloading(
+    useSitePolygonSummary(filteredSummaryProps),
+    filteredSummaryProps
+  );
   const calcAreaBounds = useMemo(() => toCalcAreaBounds(projectSummary), [projectSummary]);
 
   return {

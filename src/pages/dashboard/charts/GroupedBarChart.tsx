@@ -10,6 +10,20 @@ import { CustomTooltip } from "./CustomTooltipJobsCreated";
 import { CustomXAxisTick } from "./CustomXAxisTickJobsCreated";
 import { CustomYAxisTick } from "./CustomYAxisTickJobsCreated";
 
+const BARS = {
+  gender: [
+    { key: "Women", fill: "#70B52B" },
+    { key: "Men", fill: "#239FDC" },
+    { key: "Other", fill: "#09354D" },
+    { key: "Non-Binary", fill: "#065327" }
+  ],
+  age: [
+    { key: "Youth", fill: "#70B52B" },
+    { key: "Non-Youth", fill: "#239FDC" },
+    { key: "Other", fill: "#09354D" }
+  ]
+} as const;
+
 const GroupedBarChart: React.FC<{ data: GroupedBarChartData }> = ({ data }) => {
   const { type, chartData, total, maxValue } = data;
   const totals = calculateTotals(data);
@@ -67,20 +81,9 @@ const GroupedBarChart: React.FC<{ data: GroupedBarChartData }> = ({ data }) => {
           cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
         />
         <Legend content={<CustomLegend totals={transformedTotals} totalJobs={total} />} />
-        {type === "gender" ? (
-          <>
-            <Bar dataKey={t("Women")} fill="#70B52B" shape={(props: any) => <CustomBar {...props} />} />
-            <Bar dataKey={t("Men")} fill="#239FDC" shape={(props: any) => <CustomBar {...props} />} />
-            <Bar dataKey={t("Unknown")} fill="#09354D" shape={(props: any) => <CustomBar {...props} />} />
-            <Bar dataKey={t("Non-Binary")} fill="#065327" shape={(props: any) => <CustomBar {...props} />} />
-          </>
-        ) : (
-          <>
-            <Bar dataKey={t("Youth")} fill="#70B52B" shape={(props: any) => <CustomBar {...props} />} />
-            <Bar dataKey={t("Non-Youth")} fill="#239FDC" shape={(props: any) => <CustomBar {...props} />} />
-            <Bar dataKey={t("Unknown")} fill="#09354D" shape={(props: any) => <CustomBar {...props} />} />
-          </>
-        )}
+        {BARS[type].map(({ key, fill }) => (
+          <Bar key={key} dataKey={mappingLabels[key]} fill={fill} shape={(props: any) => <CustomBar {...props} />} />
+        ))}
       </BarChart>
     </ResponsiveContainer>
   );

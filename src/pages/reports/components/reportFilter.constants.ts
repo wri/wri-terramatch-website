@@ -1,7 +1,6 @@
 import type { useT } from "@transifex/react";
-import { xor } from "lodash";
 
-import { REPORTS_NEEDS_ACTION_STATUSES } from "../reportIndex.utils";
+import { toUrlValue, UrlFilters } from "@/hooks/useUrlFilters";
 
 export type ReportTypeOption =
   | "project-report"
@@ -19,8 +18,6 @@ export type ReportFilterState = {
   dueDateTo: string;
   dueMonth: string;
   dueYear: string;
-  /** The "Needs Action" quick filter. While it is on, `statuses` holds the needs action statuses for display only. */
-  needsAction: boolean;
 };
 
 export const EMPTY_REPORT_FILTERS: ReportFilterState = {
@@ -30,23 +27,8 @@ export const EMPTY_REPORT_FILTERS: ReportFilterState = {
   dueDateFrom: "",
   dueDateTo: "",
   dueMonth: "",
-  dueYear: "",
-  needsAction: false
+  dueYear: ""
 };
-
-/**
- * Turns the "Needs Action" quick filter on or off. Turning it on ticks the statuses that need action in the Status
- * filter; turning it off clears them, leaving the other filters as they were.
- */
-export const setNeedsActionFilter = (filters: ReportFilterState, needsAction: boolean): ReportFilterState => ({
-  ...filters,
-  needsAction,
-  statuses: needsAction ? [...REPORTS_NEEDS_ACTION_STATUSES] : []
-});
-
-/** Any change to the ticked statuses turns the "Needs Action" quick filter off. */
-export const withEditedStatuses = (previous: ReportFilterState, next: ReportFilterState): ReportFilterState =>
-  next.needsAction && xor(previous.statuses, next.statuses).length > 0 ? { ...next, needsAction: false } : next;
 
 export const getDefaultProgressFiltersForSource = (source: "project" | "site" | "nursery"): ReportFilterState => {
   if (source === "site") {
@@ -75,15 +57,54 @@ const REPORT_TYPE_OPTIONS: ReportTypeOption[] = [
 const isReportTypeOption = (value: string | undefined): value is ReportTypeOption =>
   REPORT_TYPE_OPTIONS.some(option => option === value);
 
-export const getInitialReportFilters = (
-  source: "project" | "site" | "nursery",
-  reportType?: string
-): ReportFilterState => {
-  if (isReportTypeOption(reportType)) {
-    return { ...EMPTY_REPORT_FILTERS, reportTypes: [reportType] };
-  }
-  return getDefaultProgressFiltersForSource(source);
-};
+/** The URL query params that hold the report filters of the reports index tab in view. */
+export const REPORT_FILTER_URL_KEYS = [
+  "reportType",
+  "status",
+  "updateStatus",
+  "dueMonth",
+  "dueYear",
+  "dueDateFrom",
+  "dueDateTo"
+] as const;
+
+type ReportFilterUrlFilters = UrlFilters<(typeof REPORT_FILTER_URL_KEYS)[number]>;
+
+export const fromReportFilterUrl = ({
+  reportType,
+  status,
+  updateStatus,
+  dueMonth,
+  dueYear,
+  dueDateFrom,
+  dueDateTo
+}: ReportFilterUrlFilters): ReportFilterState => ({
+  reportTypes: reportType.filter(isReportTypeOption),
+  statuses: status,
+  updateStatuses: updateStatus,
+  dueMonth: dueMonth[0] ?? "",
+  dueYear: dueYear[0] ?? "",
+  dueDateFrom: dueDateFrom[0] ?? "",
+  dueDateTo: dueDateTo[0] ?? ""
+});
+
+export const toReportFilterUrl = ({
+  reportTypes,
+  statuses,
+  updateStatuses,
+  dueMonth,
+  dueYear,
+  dueDateFrom,
+  dueDateTo
+}: ReportFilterState): ReportFilterUrlFilters => ({
+  reportType: reportTypes,
+  status: statuses,
+  updateStatus: updateStatuses,
+  dueMonth: toUrlValue(dueMonth),
+  dueYear: toUrlValue(dueYear),
+  dueDateFrom: toUrlValue(dueDateFrom),
+  dueDateTo: toUrlValue(dueDateTo)
+});
 
 export const formatDueDateRangeLabel = (from: string, to: string) => {
   if (from !== "" && to !== "") return `${from} — ${to}`;
@@ -99,7 +120,7 @@ export type ReportPeriodControl = "month-year" | "year" | "date-range";
 
 export const getReportPeriodControl = (activeTab: string, reportTypes: ReportTypeOption[]): ReportPeriodControl => {
   if (reportTypes.includes("disturbance-report")) return "date-range";
-  return activeTab === "additional-reports" ? "year" : "month-year";
+  return activeTab === "progress-reports" ? "month-year" : "year";
 };
 
 export const clearReportPeriodFilters = (filters: ReportFilterState): ReportFilterState => ({
@@ -111,14 +132,19 @@ export const clearReportPeriodFilters = (filters: ReportFilterState): ReportFilt
 });
 
 const PROGRESS_REPORT_TYPES: ReportTypeOption[] = ["project-report", "site-report", "nursery-report"];
-const ADDITIONAL_REPORT_TYPES: ReportTypeOption[] = ["srp-report", "disturbance-report", "financial-report"];
+const ADDITIONAL_REPORT_TYPES: ReportTypeOption[] = ["srp-report", "disturbance-report"];
+
+const REPORT_TYPES_BY_TAB: Record<string, ReportTypeOption[]> = {
+  "additional-reports": ADDITIONAL_REPORT_TYPES,
+  "financial-reports": []
+};
 
 /**
  * The filters that apply on an index tab. The filters are shared across tabs, so this drops the report
  * types and period fields that the tab does not offer, so nothing filters a list on a control that is not on screen.
  */
 export const getFiltersForReportsTab = (filters: ReportFilterState, tab: string): ReportFilterState => {
-  const allowed = tab === "additional-reports" ? ADDITIONAL_REPORT_TYPES : PROGRESS_REPORT_TYPES;
+  const allowed = REPORT_TYPES_BY_TAB[tab] ?? PROGRESS_REPORT_TYPES;
   const next = { ...filters, reportTypes: filters.reportTypes.filter(type => allowed.includes(type)) };
   switch (getReportPeriodControl(tab, next.reportTypes)) {
     case "date-range":
@@ -157,8 +183,7 @@ export const getProgressReportTypeOptions = (t: typeof useT): ReportTypeSelectOp
 
 export const getAdditionalReportTypeOptions = (t: typeof useT): ReportTypeSelectOption[] => [
   { value: "srp-report", label: t("Annual SRP") },
-  { value: "disturbance-report", label: t("Disturbance Reports") },
-  { value: "financial-report", label: t("Financial Reports") }
+  { value: "disturbance-report", label: t("Disturbance Reports") }
 ];
 
 export const getEntityProfileReportTypeOptions = (t: typeof useT): ReportTypeSelectOption[] => [
@@ -173,8 +198,11 @@ export const getEntityProfileReportTypeOptions = (t: typeof useT): ReportTypeSel
  * On a site or nursery profile the reports are already scoped to that entity's report type, so the
  * report type filter is not offered.
  */
-export const hasReportTypeFilter = (source: "project" | "site" | "nursery", entityProfile: boolean) =>
-  !entityProfile || source === "project";
+export const hasReportTypeFilter = (
+  source: "project" | "site" | "nursery",
+  entityProfile: boolean,
+  activeTab: string
+) => activeTab !== "financial-reports" && (!entityProfile || source === "project");
 
 export const getReportTypeLabels = (t: typeof useT): Record<ReportTypeOption, string> => ({
   "project-report": t("Project Reports"),

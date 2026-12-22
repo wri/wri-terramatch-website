@@ -1,12 +1,12 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 
 import Button from "@/components/elements/Button/Button";
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 
 const RequestMoreInformationSuccessPage = () => {
   const t = useT();

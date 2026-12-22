@@ -1,6 +1,8 @@
 import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
-import { type PolygonStatus } from "@/constants/polygonStatuses";
+import { type PolygonStatus, POLYGON_STATUSES } from "@/constants/polygonStatuses";
+import { SitePolygonsIndexQueryParams } from "@/generated/v3/researchService/researchServiceComponents";
 import type { SitePolygonSummaryDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import { toUrlValue, UrlFilters } from "@/hooks/useUrlFilters";
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
@@ -26,7 +28,9 @@ export const formatSubmissionCycleDisplay = (values: SubmissionCycleOption[]): s
   values.length > 0 ? values.map(value => SUBMISSION_CYCLE_LABELS[value]).join(", ") : "—";
 
 export type PolygonSubmissionStatus = PolygonStatus;
-export type PolygonValidationStatus = "not_checked" | "failed" | "partial" | "passed";
+export const POLYGON_VALIDATION_STATUSES = ["not_checked", "failed", "partial", "passed"] as const;
+
+export type PolygonValidationStatus = (typeof POLYGON_VALIDATION_STATUSES)[number];
 
 export type SiteFilterOption = { label: string; value: string };
 
@@ -67,6 +71,51 @@ export const EMPTY_POLYGON_FILTERS: PolygonFilterState = {
   showDeleted: false
 };
 
+type SelectOption<T extends string> = { value: T; label: string };
+
+/** Keeps only the selected values that exist in the option list, typed as that list's values. */
+export const selectedOptionValues = <T extends string>(options: { value: T }[], selected: string[]): T[] =>
+  options.filter(({ value }) => selected.includes(value)).map(({ value }) => value);
+
+/** Appends each option's polygon count to its label; options are left as-is until counts have loaded. */
+export const withOptionCounts = <T extends string>(
+  t: Translate,
+  options: SelectOption<T>[],
+  counts: Record<string, number> | undefined
+): SelectOption<T>[] =>
+  counts == null
+    ? options
+    : options.map(option => ({
+        ...option,
+        label: t("{label} ({count})", { label: option.label, count: (counts[option.value] ?? 0).toLocaleString() })
+      }));
+
+/** Converts drawer filter state (applied or draft) plus a search term into the v3 site polygon query filter. */
+export const toSitePolygonFilter = (filters: PolygonFilterState, search: string) => {
+  const filter: Record<string, unknown> = {};
+  if (search !== "") {
+    filter.search = search;
+    filter.searchFields = ["polyName", "polygonUuid"];
+  }
+  if (filters.showDeleted) {
+    filter.deletedOnly = true;
+    return filter as Partial<SitePolygonsIndexQueryParams>;
+  }
+
+  if (filters.polygonStatus.length > 0) filter.polygonStatus = filters.polygonStatus;
+  if (filters.validationStatus.length > 0) filter.validationStatus = filters.validationStatus;
+  if (filters.plantStartFrom !== "") filter.plantStartFrom = `${filters.plantStartFrom}T00:00:00.000Z`;
+  if (filters.plantStartTo !== "") filter.plantStartTo = `${filters.plantStartTo}T00:00:00.000Z`;
+  if (filters.calcAreaMin != null) filter.calcAreaMin = filters.calcAreaMin;
+  if (filters.calcAreaMax != null) filter.calcAreaMax = filters.calcAreaMax;
+  if (filters.practice.length > 0) filter.practice = filters.practice;
+  if (filters.targetSys.length > 0) filter.targetSys = filters.targetSys;
+  if (filters.submissionCycle.length > 0) filter.submissionCycle = filters.submissionCycle;
+  if (filters.hasOverlap) filter.hasOverlap = true;
+  if (filters.hasDisturbance) filter.hasDisturbance = true;
+  return filter as Partial<SitePolygonsIndexQueryParams>;
+};
+
 export type CalcAreaRange = Pick<PolygonFilterState, "calcAreaMin" | "calcAreaMax">;
 
 export type CalcAreaBounds = { min: number; max: number };
@@ -102,3 +151,77 @@ export const TARGET_LAND_USE_VALUES: targetLandUseType[] = [
   "urban-forest",
   "woodlot-or-plantation"
 ];
+
+export const RESTORATION_PRACTICE_VALUES: restorationStrategyType[] = [
+  "tree-planting",
+  "sapling-planting",
+  "assisted-natural-regeneration",
+  "direct-seeding"
+];
+
+/**
+ * The URL query params that hold the search term and filters of a site's polygon table. The site filter isn't
+ * kept: the table is already scoped to its site.
+ */
+export const POLYGON_FILTER_URL_KEYS = [
+  "search",
+  "polygonStatus",
+  "validationStatus",
+  "plantStartFrom",
+  "plantStartTo",
+  "calcAreaMin",
+  "calcAreaMax",
+  "practice",
+  "targetSys",
+  "submissionCycle",
+  "hasOverlap",
+  "hasDisturbance",
+  "showDeleted"
+] as const;
+
+type PolygonFilterUrlFilters = UrlFilters<(typeof POLYGON_FILTER_URL_KEYS)[number]>;
+
+/** The values that are in `allowed`, so a hand edited URL can't send the API a value it doesn't accept. */
+const allowedValues = <T extends string>(allowed: readonly T[], values: string[]): T[] =>
+  values.filter((value): value is T => allowed.some(option => option === value));
+
+const toNumberOrNull = ([value]: string[]) => {
+  const number = value == null || value === "" ? NaN : Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
+const URL_FLAG = "true";
+
+export const fromPolygonFilterUrl = (url: PolygonFilterUrlFilters) => ({
+  search: url.search[0] ?? "",
+  filters: {
+    ...EMPTY_POLYGON_FILTERS,
+    polygonStatus: allowedValues(POLYGON_STATUSES, url.polygonStatus),
+    validationStatus: allowedValues(POLYGON_VALIDATION_STATUSES, url.validationStatus),
+    plantStartFrom: url.plantStartFrom[0] ?? "",
+    plantStartTo: url.plantStartTo[0] ?? "",
+    calcAreaMin: toNumberOrNull(url.calcAreaMin),
+    calcAreaMax: toNumberOrNull(url.calcAreaMax),
+    practice: allowedValues(RESTORATION_PRACTICE_VALUES, url.practice),
+    targetSys: allowedValues(TARGET_LAND_USE_VALUES, url.targetSys),
+    submissionCycle: allowedValues(SUBMISSION_CYCLE_OPTIONS, url.submissionCycle),
+    hasOverlap: url.hasOverlap[0] === URL_FLAG,
+    hasDisturbance: url.hasDisturbance[0] === URL_FLAG,
+    showDeleted: url.showDeleted[0] === URL_FLAG
+  }
+});
+
+export const toPolygonFilterUrl = (filters: PolygonFilterState): Omit<PolygonFilterUrlFilters, "search"> => ({
+  polygonStatus: filters.polygonStatus,
+  validationStatus: filters.validationStatus,
+  plantStartFrom: toUrlValue(filters.plantStartFrom),
+  plantStartTo: toUrlValue(filters.plantStartTo),
+  calcAreaMin: filters.calcAreaMin == null ? [] : [String(filters.calcAreaMin)],
+  calcAreaMax: filters.calcAreaMax == null ? [] : [String(filters.calcAreaMax)],
+  practice: filters.practice,
+  targetSys: filters.targetSys,
+  submissionCycle: filters.submissionCycle,
+  hasOverlap: filters.hasOverlap ? [URL_FLAG] : [],
+  hasDisturbance: filters.hasDisturbance ? [URL_FLAG] : [],
+  showDeleted: filters.showDeleted ? [URL_FLAG] : []
+});

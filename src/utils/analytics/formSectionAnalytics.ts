@@ -2,7 +2,9 @@ import { FieldErrors } from "react-hook-form";
 
 import { FormModelType } from "@/connections/Form";
 import {
+  FormAnalyticsEntity,
   FormSectionEventName,
+  getFormAnalyticsContext,
   getFormSectionAnalyticsContext,
   MetricsCardEntityType,
   trackFormSectionEvent
@@ -31,28 +33,40 @@ const SECTION_NUMBER_PREFIX = /^\d+\.\s+/;
 export const toAnalyticsSectionName = (title?: string | null): string =>
   (title ?? "").trim().replace(SECTION_NUMBER_PREFIX, "");
 
+const VALIDATION_CODES = new Set([
+  "required",
+  "min",
+  "max",
+  "minLength",
+  "maxLength",
+  "pattern",
+  "validate",
+  "typeError",
+  "oneOf",
+  "notOneOf",
+  "length",
+  "matches",
+  "email",
+  "url",
+  "integer",
+  "positive",
+  "negative",
+  "nullable",
+  "optionality"
+]);
+
 export const extractErrorType = (errors: FieldErrors): string | undefined => {
-  const [firstFieldName] = Object.keys(errors);
-  if (firstFieldName == null) return undefined;
-
-  const fieldError = errors[firstFieldName];
-  if (fieldError == null || typeof fieldError !== "object") return firstFieldName;
-
-  if ("type" in fieldError && fieldError.type != null) return String(fieldError.type);
-  if ("message" in fieldError && fieldError.message != null) return String(fieldError.message);
-
-  return firstFieldName;
+  const code = Object.values(errors)[0]?.type;
+  return typeof code === "string" && VALIDATION_CODES.has(code) ? code : undefined;
 };
 
 export const trackFormSectionAnalyticsEvent = (
   eventName: FormSectionEventName,
   {
-    entityType,
-    entityId,
-    sectionName,
-    formStepId,
-    errorType
+    entity,
+    ...section
   }: {
+    entity?: FormAnalyticsEntity;
     entityType: FormSectionEntityType;
     entityId?: string | null;
     sectionName: string;
@@ -60,14 +74,10 @@ export const trackFormSectionAnalyticsEvent = (
     errorType?: string | null;
   }
 ): void => {
-  trackFormSectionEvent(
-    eventName,
-    getFormSectionAnalyticsContext({
-      entityType,
-      entityId,
-      sectionName,
-      formStepId,
-      errorType
-    })
-  );
+  const { entityType } = section;
+  const isProfile = entityType === "project" || entityType === "site" || entityType === "nursery";
+  trackFormSectionEvent(eventName, {
+    ...getFormAnalyticsContext(isProfile ? "profile" : "report", section.entityId, entity),
+    ...getFormSectionAnalyticsContext(section)
+  });
 };

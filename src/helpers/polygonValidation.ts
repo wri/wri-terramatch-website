@@ -175,6 +175,15 @@ export const isValidCriteriaData = (criteriaData: ValidationDto): boolean => {
   );
 };
 
+export type PolygonValidationResult = "pass" | "partial" | "fail";
+
+/** Mirrors the backend status: partial means that only the excluded criteria fail. */
+export const getPolygonValidationResult = (criteriaData: ValidationDto): PolygonValidationResult => {
+  if (!isValidCriteriaData(criteriaData)) return "fail";
+
+  return hasCompletedDataWhitinStimatedAreaCriteriaInvalidV3(criteriaData) ? "partial" : "pass";
+};
+
 export const hasCompletedDataWhitinStimatedAreaCriteriaInvalid = (criteriaData: any) => {
   if (!criteriaData?.criteriaList?.length) {
     return false;

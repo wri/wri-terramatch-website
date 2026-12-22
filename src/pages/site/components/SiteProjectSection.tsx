@@ -1,7 +1,6 @@
 import { Box, TableCell, TableRow, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import Link from "next/link";
 import { type FC, memo, ReactNode, useCallback, useMemo, useState } from "react";
 
 import AttentionBadge from "@/components/extensive/EntityIndex/AttentionBadge";
@@ -42,6 +41,7 @@ import {
   SeedlingsIcon,
   TreeIcon
 } from "@/redesignComponents/foundations/Icons";
+import Link from "@/router/Link";
 import type { EntityIndexRowActionType } from "@/utils/analytics/entityIndexAnalytics";
 
 import type { SiteIndexProject, SiteIndexSite } from "./siteIndex.types";
@@ -243,6 +243,7 @@ const SiteProjectRow: FC<SiteProjectRowProps> = ({
       <TableCell {...context?.getCellProps("name")}>
         <Link
           href={getSiteDetailUrl(site.id, !embeddedInProject)}
+          title={site.name}
           className="inline-block max-w-full truncate align-top"
           onClick={event => {
             stopRowClick(event);
@@ -343,7 +344,7 @@ const SiteProjectTable: FC<{
 
   const columns = useMemo<TableColumn[]>(
     () => [
-      { key: "name", label: t("Site Name"), sortable: true },
+      { key: "name", label: t("Site Name"), sortable: true, fluid: true },
       { key: "status", label: t("Status"), sortable: true },
       { key: "update", label: t("Updates"), sortable: true },
       { key: "updatedAt", label: t("Latest Update"), sortable: true },
