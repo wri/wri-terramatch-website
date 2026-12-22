@@ -6,6 +6,7 @@ import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser } from "@/connections/User";
 import { websocketUrl } from "@/constants/environment";
 import { useRouter } from "@/router/useRouter";
+import { appendUtmParams } from "@/router/utmParams";
 import ApiSlice, { JsonApiDocument } from "@/store/apiSlice";
 import Log from "@/utils/log";
 import { PathMatcher, Redirect } from "@/utils/PathMatcher";
@@ -13,6 +14,29 @@ import { PathMatcher, Redirect } from "@/utils/PathMatcher";
 const POLYGON_REVIEW_PATH_PATTERN = /^(?:\/site\/[^/]+)?\/polygon-review(?:[/?#]|$)/;
 
 export const isPolygonReviewPath = (path: string) => POLYGON_REVIEW_PATH_PATTERN.test(path);
+
+const LOGIN_PATH = "/auth/login";
+const RETURN_URL_PARAM = "returnUrl";
+
+/** A path inside the app. Browsers can resolve a path with "//", a backslash or a line break to another site. */
+const INTERNAL_PATH = /^(?![^?#]*(?:\/\/|[\\\t\r\n]))\//;
+
+/**
+ * The login page, set to send the user on to `path` after signing in. The UTM params are also copied to
+ * the login page's own query, because GA4 reads them from the first page view of the visit.
+ */
+const loginPath = (path: string) => {
+  const params = new URLSearchParams({ [RETURN_URL_PARAM]: path });
+  appendUtmParams(params, new URL(path, window.location.origin).searchParams);
+  return `${LOGIN_PATH}?${params}`;
+};
+
+/** The page to send the user on to when `path` is the login page with a return URL inside the app. */
+const getLoginReturnUrl = (path: string) => {
+  const { pathname, searchParams } = new URL(path, window.location.origin);
+  const returnUrl = searchParams.get(RETURN_URL_PARAM);
+  return pathname === LOGIN_PATH && returnUrl != null && INTERNAL_PATH.test(returnUrl) ? returnUrl : undefined;
+};
 
 const useRedirect = () => {
   const router = useRouter();
@@ -35,7 +59,10 @@ const useRedirect = () => {
     if (!loaded || !orgLoaded) return;
 
     Log.info("Calculating potential redirect", { from: router.asPath });
-    const matcher = new PathMatcher(router.asPath);
+    // Once signed in, the page the user asked for goes through the same checks as if they had opened it.
+    const returnUrl = user == null ? undefined : getLoginReturnUrl(router.asPath);
+    const path = returnUrl ?? router.asPath;
+    const matcher = new PathMatcher(path);
 
     try {
       // Allow everybody to access the dashboard
@@ -53,9 +80,11 @@ const useRedirect = () => {
 
       matcher.if(user == null, () => {
         matcher.startsWith("/auth")?.allow();
-        matcher.startsWith("/admin")?.redirect("/auth/login");
-        matcher.exact("/")?.allow();
-        matcher.redirect("/");
+        // The landing page keeps its query string, so GA4 still reads the UTM params.
+        matcher.when(router.pathname === "/")?.allow();
+        // Admin reset password links carry a token or an email address, which must not end up in the login link.
+        matcher.startsWith("/admin/auth")?.redirect(LOGIN_PATH);
+        matcher.redirect(loginPath(router.asPath));
       });
 
       matcher.when(user!.emailAddressVerifiedAt == null)?.ensure(`/auth/signup/confirm?email=${user!.emailAddress}`);
@@ -65,7 +94,7 @@ const useRedirect = () => {
 
       // Let admins reach the standalone polygon review pages without being forced back to the RA
       // panel; the pages themselves enforce admin access.
-      matcher.when(isPolygonReviewPath(router.asPath))?.allow();
+      matcher.when(isPolygonReviewPath(path))?.allow();
 
       // Project managers reach My Account from the RA panel's user menu.
       matcher.when(isProjectManager)?.exact("/account")?.allow();
@@ -97,11 +126,14 @@ const useRedirect = () => {
 
       matcher.exact("/")?.redirect("/home");
       matcher.startsWith("/auth")?.redirect("/home");
+      if (returnUrl != null) matcher.redirect(returnUrl);
     } catch (error) {
       if (error instanceof Redirect) {
-        if (error.path != null) {
-          Log.info("Forcing redirect", error.path);
-          router.push(error.path);
+        // An allowed return URL still needs the navigation away from the login page.
+        const redirectPath = error.path ?? returnUrl;
+        if (redirectPath != null) {
+          Log.info("Forcing redirect", redirectPath);
+          router.push(redirectPath);
           // For restricted users (recalculated on every route change), the path being redirected away from,
           // so its page isn't shown while the redirect completes.
           return restrictedPath;
