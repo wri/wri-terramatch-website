@@ -2,8 +2,7 @@ import { Flex, Link, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { guideNavigation, guideNavigationFr } from "@/constants/links";
-import { useLocale } from "@/context/locale.provider";
+import { guideAddTreeSpecies } from "@/constants/links";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import Modal from "@/redesignComponents/containers/Modal/Modal";
 import { NewTabIcon } from "@/redesignComponents/foundations/Icons";
@@ -36,75 +35,45 @@ type WhatsNewUpdate = {
   link?: { label: string; analyticsLabel: string; href: string };
 };
 
-const GUIDE_NAVIGATION_BY_LOCALE: Record<string, string> = {
-  "fr-FR": guideNavigationFr
-};
-
 const useWhatsNewUpdates = (): WhatsNewUpdate[] => {
   const t = useT();
-  const { locale } = useLocale();
-  const guideNavigationHref = GUIDE_NAVIGATION_BY_LOCALE[locale] ?? guideNavigation;
   return useMemo(
     () => [
       {
-        id: "side_navigation",
-        media: "/images/whats-new/side-navigation.mp4",
-        title: t("A clear side navigation"),
+        id: "reports",
+        media: "/images/whats-new/reports.mp4",
+        title: t("All your reports in one place"),
         description: t(
-          "Open the panel with the arrow at the top of the left-hand menu to see every section by name: Dashboard, Organizations, Projects, Sites, Nurseries and Reports."
+          "Navigate to your Progress, additional and financial reports in dedicated tabs on the Reports Index page. Reports are grouped by reporting period, with due dates and status badges so you can see what needs attention."
         )
       },
       {
-        id: "progress_reports",
-        media: "/images/whats-new/progress-reports.mp4",
-        title: t("Progress reports are now easier to find"),
+        id: "account_organisation",
+        media: "/images/whats-new/organization-page.mp4",
+        title: t("Your account and organisation at a glance"),
         description: t(
-          "Progress Report is now the first tab on the Reports page. Reports are grouped by reporting period, with status badges showing what is overdue or needs your attention, so you can find and finish them faster."
+          "You can now update your account details and review your organization and project affiliations on a single page. The “My Organization” page also gives you a one-click overview of your organization's details, Key Indicators & Insights for your projects, and your Organization Financials."
         )
       },
       {
-        id: "additional_reports",
-        media: "/images/whats-new/additional-reports.mp4",
-        title: t("A dedicated tab for additional reports"),
-        description: t(
-          "Financial reports and disturbance reports for TerraFund projects, and SRP reports for PPC projects, now live in a dedicated Additional Reports tab on the Reports page. Open the tab to see them grouped by report type, with due dates and status badges so you can spot what needs your attention."
-        )
-      },
-      {
-        id: "project_tabs",
-        media: "/images/whats-new/project-page.mp4",
+        id: "in_project_experience",
+        media: "/images/whats-new/in-project.mp4",
         title: t("A new in-project experience"),
         description: t(
-          "Your project profile now includes Sites and Nurseries tabs (PPC projects do not have a Nurseries tab), so you can open any site or nursery profile without leaving the project. Each profile has its own Reports tab, where you'll find that site's or nursery's reports."
+          "You can now see all your projects in one place, each with its status, planting status and progress. Within a project, use the Reports, Sites and Nurseries tabs to open any report, site or nursery profile without leaving the project."
         )
       },
       {
-        id: "report_filters",
-        media: "/images/whats-new/filters.mp4",
-        title: t("Apply filters to find what you need easily"),
+        id: "report_tools",
+        media: "/images/whats-new/report-tools.mp4",
+        title: t("Easy ways to work through your reports"),
         description: t(
-          "You can use the filters to narrow reports by type, status or reporting period, so you can quickly find what you need."
+          "Use filters and the “Needs Action” button to quickly find what needs your attention. Then use the new “Add Tree Species” button on your Reports page to download a CSV, fill it in, and bulk upload tree species data to multiple reports."
         ),
-        link: { label: t("Learn more"), analyticsLabel: "learn_more", href: guideNavigationHref }
-      },
-      {
-        id: "organisation_overview",
-        media: "/images/whats-new/organization-page.mp4",
-        title: t("Get a full Organisation overview in one click"),
-        description: t(
-          "With one click, you can now see a full overview of your organization information, including organization details and team members. You can also view Key Indicators & Insights across all your projects, as well as your Organization Financials."
-        )
-      },
-      {
-        id: "my_projects",
-        media: "/images/whats-new/my-projects.mp4",
-        title: t("Get a simplified Project page"),
-        description: t(
-          "You can now easily see all your projects in one place. Each one shows its status, planting status, and key information and progress, with quick links to the key tabs inside each project."
-        )
+        link: { label: t("Learn more"), analyticsLabel: "learn_more", href: guideAddTreeSpecies }
       }
     ],
-    [t, guideNavigationHref]
+    [t]
   );
 };
 
