@@ -33,7 +33,7 @@ const ApplicationsCard = (props: ApplicationsCardProps) => {
 
           return {
             status: currentSubmission.status,
-            ctaLink: `applications/${application.uuid}`,
+            ctaLink: `/applications/${application.uuid}`,
             ctaText: t("View Application"),
             title: application.fundingProgrammeName ?? t("N/A"),
             subtitle: t(`<strong>Stage</strong>: {name}`, {
