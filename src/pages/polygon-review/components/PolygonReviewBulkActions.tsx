@@ -58,9 +58,9 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   const handleDownload = useCallback(
     (format: PolygonDownloadFormat) => {
       trackSubmitted("download", selectedCount);
-      bulkActions.handleBulkDownloadClick(format);
+      actions.handleBulkDownloadClick(format);
     },
-    [bulkActions, selectedCount, trackSubmitted]
+    [actions, selectedCount, trackSubmitted]
   );
   const handleRunValidation = useCallback(() => {
     trackSubmitted("run_validation", selectedCount);
@@ -106,7 +106,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         isAdminReview
         submitLabel={t("Approve")}
         polygons={selectedRows}
-        isDownloading={bulkActions.isDownloadingSelectedPolygons}
+        isDownloading={actions.isDownloading}
         isValidating={bulkActions.isValidatingPolygons}
         onCancel={actions.clearBulkTableSelection}
         onClearSelection={actions.clearBulkTableSelection}

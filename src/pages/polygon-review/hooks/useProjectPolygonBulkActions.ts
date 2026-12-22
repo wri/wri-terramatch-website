@@ -8,7 +8,11 @@ import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import { usePolygonEditDrawer } from "@/context/polygonEditDrawer.provider";
 import { openPolygonEditDrawerForPolygonId } from "@/context/polygonEditDrawer.utils";
 import { setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
-import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import type {
+  SitePolygonLightDto,
+  SitePolygonSelectionAttributes,
+  ValidationDto
+} from "@/generated/v3/researchService/researchServiceSchemas";
 import Log from "@/utils/log";
 
 import { buildPolygonValidationsMap } from "../../site/[uuid]/components/Modals/validationCriteria";
@@ -17,13 +21,17 @@ import type { OverlapFixSelectionSummary } from "../../site/[uuid]/hooks/overlap
 import { useMapPopupReviewActions } from "../../site/[uuid]/hooks/useMapPopupReviewActions";
 import { usePolygonValidationJob } from "../../site/[uuid]/hooks/usePolygonValidationJob";
 import { useSelectedSitePolygons } from "../../site/[uuid]/hooks/useSelectedSitePolygons";
-import { useSitePolygonBulkActions } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
+import {
+  type PolygonDownloadFormat,
+  useSitePolygonBulkActions
+} from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import { useSitePolygonReviewActions } from "../../site/[uuid]/hooks/useSitePolygonReviewActions";
 import {
   useSitePolygonValidationPoll,
   useSitePolygonValidationState
 } from "../../site/[uuid]/hooks/useSitePolygonValidationPolling";
 import { showPolygonErrorToast } from "../../site/[uuid]/utils/polygonOperationToasts";
+import { usePolygonExport } from "./usePolygonExport";
 
 const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
   overlapCandidates: [],
@@ -42,6 +50,8 @@ type UseProjectPolygonBulkActionsParams = {
   selectedRows: PolygonTableRow[];
   selectedRowIds: Set<string | number>;
   setSelectedRowIds: (ids: Set<string | number>) => void;
+  polygonSelection: SitePolygonSelectionAttributes | undefined;
+  selectedCount: number;
 };
 
 export const useProjectPolygonBulkActions = ({
@@ -49,7 +59,9 @@ export const useProjectPolygonBulkActions = ({
   polygons,
   selectedRows,
   selectedRowIds,
-  setSelectedRowIds
+  setSelectedRowIds,
+  polygonSelection,
+  selectedCount
 }: UseProjectPolygonBulkActionsParams) => {
   const t = useT();
   const entityUuid = projectUuid ?? "";
@@ -183,6 +195,20 @@ export const useProjectPolygonBulkActions = ({
     openPolygonEditDrawerByPolygonId: openEditDrawer
   });
 
+  const { startExport, isExporting } = usePolygonExport(projectUuid ?? undefined);
+  const { handleBulkDownloadClick: downloadSelectedRows } = bulkActions;
+  const handleBulkDownloadClick = useCallback(
+    (format: PolygonDownloadFormat) => {
+      if (polygonSelection == null) {
+        downloadSelectedRows(format);
+        return;
+      }
+      clearBulkTableSelection();
+      void startExport(format, polygonSelection, selectedCount);
+    },
+    [clearBulkTableSelection, downloadSelectedRows, polygonSelection, selectedCount, startExport]
+  );
+
   const { pendingValidationPolygonUuids } = validationState;
   const { isValidatingPolygons } = bulkActions;
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
@@ -198,6 +224,8 @@ export const useProjectPolygonBulkActions = ({
     selectedRestorationAreaRounded: selection.selectedRestorationAreaRounded,
     bulkActions,
     reviewActions,
+    handleBulkDownloadClick,
+    isDownloading: bulkActions.isDownloadingSelectedPolygons || isExporting,
     polygonValidations,
     pendingValidationPolygonUuids,
     validationZoomPolygonUuids: validationState.validationZoomPolygonUuids,

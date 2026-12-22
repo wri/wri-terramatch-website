@@ -58,6 +58,7 @@ import PolygonReviewToolbar from "./components/PolygonReviewToolbar";
 import ProjectContextPicker from "./components/ProjectContextPicker";
 import { useInitialPolygonReviewState } from "./hooks/useInitialPolygonReviewState";
 import { usePolygonReviewAnalytics } from "./hooks/usePolygonReviewAnalytics";
+import { usePolygonSelection } from "./hooks/usePolygonSelection";
 import { useProjectContextFilters } from "./hooks/useProjectContextFilters";
 import { useProjectPolygonBulkActions } from "./hooks/useProjectPolygonBulkActions";
 import { useProjectPolygonIssues } from "./hooks/useProjectPolygonIssues";
@@ -159,6 +160,8 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   );
   const clearPolygonFilters = useCallback(() => resetPolygonFilters("cleared_all"), [resetPolygonFilters]);
   const {
+    isAllSelected,
+    excludedRowIds,
     selectedCount,
     selectionHeaderProps,
     replaceSelection,
@@ -361,12 +364,22 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   }, [pagePolygons, setPolygonData]);
   useEffect(() => resetSiteMapInteractionState, [resetSiteMapInteractionState]);
 
+  const polygonSelection = usePolygonSelection({
+    projectUuid: selectedProjectUuid,
+    siteUuids,
+    filter: sitePolygonFilter,
+    pagePolygons,
+    isAllSelected,
+    excludedRowIds
+  });
   const polygonBulkActions = useProjectPolygonBulkActions({
     projectUuid: selectedProjectUuid,
     polygons: selectionPolygons,
     selectedRows,
     selectedRowIds,
-    setSelectedRowIds: replaceSelection
+    setSelectedRowIds: replaceSelection,
+    polygonSelection,
+    selectedCount
   });
   const {
     validationZoomPolygonUuids,
