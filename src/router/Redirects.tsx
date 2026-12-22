@@ -1,16 +1,13 @@
 import { FC, ReactElement } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 
-type ReportsSource = "project" | "site" | "nursery";
+import { appendUtmParams } from "@/router/utmParams";
 
-/** Campaign params from email links, kept so GA4 still attributes the visit after the redirect. */
-const UTM_PARAM_PREFIX = "utm_";
+type ReportsSource = "project" | "site" | "nursery";
 
 const reportsIndexPath = (source: ReportsSource, uuid: string | undefined, searchParams: URLSearchParams) => {
   const params = new URLSearchParams({ source, uuid: uuid ?? "" });
-  searchParams.forEach((value, key) => {
-    if (key.startsWith(UTM_PARAM_PREFIX)) params.append(key, value);
-  });
+  appendUtmParams(params, searchParams);
   return `/reports?${params}`;
 };
 
