@@ -13,7 +13,12 @@ import type { TagSubmissionState } from "@/redesignComponents/actions/Tags/TagSu
 import { appendQueryParams } from "@/utils/appendQueryParams";
 import { mapStatusToTagStateEntity } from "@/utils/mapStatusToTagStateEntity";
 
-import { type ReportFilterState, type ReportTypeOption, toReportFilterUrl } from "./components/reportFilter.constants";
+import {
+  type ReportFilterState,
+  type ReportTypeOption,
+  EMPTY_REPORT_FILTERS,
+  toReportFilterUrl
+} from "./components/reportFilter.constants";
 import type {
   AdditionalReport,
   AdditionalReportsEntitySection,
@@ -249,6 +254,29 @@ export const matchesNeedsActionSelection = (report: ReportWithUpdateStatus, stat
   (report.status !== "approved" || report.updateRequestStatus === NEEDS_ACTION_UPDATE_STATUSES[0]);
 
 const NEEDS_ACTION_FILTER_STATUSES: TagSubmissionState[] = [...REPORTS_NEEDS_ACTION_STATUSES, "approved"];
+
+/** Every filter "Needs Action" can tick, for links made before knowing which statuses the reports are in. */
+const NEEDS_ACTION_FILTERS: ReportFilterState = {
+  ...EMPTY_REPORT_FILTERS,
+  statuses: NEEDS_ACTION_FILTER_STATUSES,
+  updateStatuses: [...NEEDS_ACTION_UPDATE_STATUSES]
+};
+
+/** The Reports tab of a project, with "Needs Action" on and filtered to the reporting period. */
+export const getProjectNeedsActionReportsUrl = (projectUuid: string, period?: ReportPeriod) =>
+  appendQueryParams(`/project/${projectUuid}`, {
+    tab: "reports",
+    ...toReportFilterUrl({
+      ...NEEDS_ACTION_FILTERS,
+      dueMonth: period?.month ?? "",
+      dueYear: period?.year ?? ""
+    })
+  });
+
+export const ALL_REPORTS_URL = appendQueryParams(REPORTS_INDEX_PATH, { view: ALL_PROJECTS_VIEW_VALUE });
+
+/** The reports index for all the projects, with "Needs Action" on. */
+export const ALL_NEEDS_ACTION_REPORTS_URL = appendQueryParams(ALL_REPORTS_URL, toReportFilterUrl(NEEDS_ACTION_FILTERS));
 
 export const getNeedsActionSummary = (reports: ReportWithUpdateStatus[]): NeedsActionSummary => {
   // An approved report that needs action has an "Information Required" update.

@@ -4,6 +4,12 @@ import { useMemo } from "react";
 import { ActionDto } from "@/generated/v3/userService/userServiceSchemas";
 import { getEntityCombinedStatus, getEntityDetailPageLink } from "@/helpers/entity";
 import { useDate } from "@/hooks/useDate";
+import {
+  ALL_NEEDS_ACTION_REPORTS_URL,
+  ALL_REPORTS_URL,
+  getProjectNeedsActionReportsUrl
+} from "@/pages/reports/reportIndex.utils";
+import { getReportingPeriod } from "@/pages/reports/reportPeriodFilter";
 import Link from "@/router/Link";
 import { sortByDate } from "@/utils/sort";
 
@@ -45,8 +51,8 @@ const ReportsCard = ({ actions }: ReportsCardProps) => {
       const dueText = target?.dueAt != null ? t("<strong>Due:</strong> {date}", { date: format(target.dueAt) }) : "";
 
       const ctaLink =
-        status?.includes("due") && projectUuid
-          ? `/project/${projectUuid}?tab=reports`
+        projectUuid != null
+          ? getProjectNeedsActionReportsUrl(projectUuid, getReportingPeriod(target.dueAt))
           : getEntityDetailPageLink("project-reports", target?.uuid ?? "");
 
       cardsWithSort.push({
@@ -105,7 +111,7 @@ const ReportsCard = ({ actions }: ReportsCardProps) => {
 
         const dueText = earliestDue != null ? t("<strong>Due:</strong> {date}", { date: format(earliestDue) }) : "";
 
-        const ctaLink = `/project/${projectUuid}?tab=reports`;
+        const ctaLink = getProjectNeedsActionReportsUrl(projectUuid, getReportingPeriod(earliestDue));
 
         cardsWithSort.push({
           sortAt: maxUpdatedAt,
@@ -139,10 +145,11 @@ const ReportsCard = ({ actions }: ReportsCardProps) => {
         ),
         buttonProps: {
           as: Link,
-          href: "/my-projects",
+          href: ALL_REPORTS_URL,
           children: t("View my reports")
         }
       }}
+      cta={{ as: Link, href: ALL_NEEDS_ACTION_REPORTS_URL, children: t("View all reports") }}
     />
   );
 };
