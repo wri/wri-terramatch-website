@@ -127,6 +127,10 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     useSitePolygons(sitePolygonsProps),
     sitePolygonsProps
   );
+  const lastPageNumber = Math.max(Math.ceil((indexTotal ?? 0) / pageSize), 1);
+  useEffect(() => {
+    if (polygonsLoaded && indexTotal != null && pageNumber > lastPageNumber) setPageNumber(lastPageNumber);
+  }, [indexTotal, lastPageNumber, pageNumber, polygonsLoaded, setPageNumber]);
   const hasNoMatchingPolygons = polygonsLoaded && hasLevel2Filters && indexTotal === 0;
   const pagePolygons = polygons ?? NO_POLYGONS;
   const polygonRows = useMemo(
@@ -136,10 +140,27 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const { selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } =
     useTableSelection<PolygonTableRow>(true, polygonRows);
+  const {
+    isAllSelected,
+    excludedRowIds,
+    selectedCount,
+    selectionHeaderProps,
+    replaceSelection,
+    handleRowSelected: handleSelectAllAwareRowSelected,
+    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
+  } = useTableSelectAll<PolygonTableRow>({
+    pageRows: polygonRows,
+    totalCount: indexTotal ?? 0,
+    selectedRowIds,
+    setSelectedRowIds,
+    onRowSelected: handleRowSelected,
+    onAllItemsSelected
+  });
   const { selectionPolygons, selectedRows, isSelectionLoading } = useSelectedProjectPolygons({
     projectUuid: selectedProjectUuid,
     pagePolygons,
-    selectedRowIds
+    selectedRowIds,
+    isAllSelected
   });
   useSyncPolygonTableSelectionStore(selectedRowIds);
   const selectedPolygonUuids = useMemo(() => Array.from(selectedRowIds, String), [selectedRowIds]);
@@ -160,22 +181,6 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     [handleClearPolygonFilters, markNextFilterChange, polygonFilters]
   );
   const clearPolygonFilters = useCallback(() => resetPolygonFilters("cleared_all"), [resetPolygonFilters]);
-  const {
-    isAllSelected,
-    excludedRowIds,
-    selectedCount,
-    selectionHeaderProps,
-    replaceSelection,
-    handleRowSelected: handleSelectAllAwareRowSelected,
-    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
-  } = useTableSelectAll<PolygonTableRow>({
-    pageRows: polygonRows,
-    totalCount: indexTotal ?? 0,
-    selectedRowIds,
-    setSelectedRowIds,
-    onRowSelected: handleRowSelected,
-    onAllItemsSelected
-  });
   const selectionHeaderLabels = useMemo<Partial<TableSelectionHeaderLabels>>(
     () => ({
       allSelected: total => t("All {total} polygons that match the filters are selected", { total }),

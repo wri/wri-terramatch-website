@@ -113,9 +113,7 @@ const SelectAllStatusConfirmation: FC<SelectAllStatusConfirmationProps> = ({
               {isApprove ? (
                 <ApprovableSummary approvableTotals={approvableTotals} selectedCount={count} />
               ) : (
-                t("You're about to request additional information for all {count} polygons that match the filters.", {
-                  count
-                })
+                t("You're about to request additional information for the {count} selected polygons.", { count })
               )}
             </Text>
             {isApprove && (

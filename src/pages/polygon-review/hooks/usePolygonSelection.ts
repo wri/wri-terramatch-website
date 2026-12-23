@@ -31,9 +31,9 @@ export const usePolygonSelection = ({
 
   useEffect(() => {
     setPolygonsByRowId(current => {
-      const unseen = pagePolygons.filter(polygon => !current.has(getPolygonRowId(polygon)));
-      if (unseen.length === 0) return current;
-      return new Map([...current, ...unseen.map(polygon => [getPolygonRowId(polygon), polygon] as const)]);
+      const changed = pagePolygons.filter(polygon => current.get(getPolygonRowId(polygon)) !== polygon);
+      if (changed.length === 0) return current;
+      return new Map([...current, ...changed.map(polygon => [getPolygonRowId(polygon), polygon] as const)]);
     });
   }, [pagePolygons]);
 

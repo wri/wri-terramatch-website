@@ -33,6 +33,7 @@ import {
 import { showPolygonErrorToast } from "../../site/[uuid]/utils/polygonOperationToasts";
 import type { ApprovableTotals } from "./useApprovableSelectionTotals";
 import { usePolygonExport } from "./usePolygonExport";
+import { useSelectAllDeleteEditActions } from "./useSelectAllDeleteEditActions";
 import { useSelectAllPolygonActions } from "./useSelectAllPolygonActions";
 
 const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
@@ -242,6 +243,16 @@ export const useProjectPolygonBulkActions = ({
     openStatusConfirmation("requestInformation", polygonSelection, selectedCount);
   }, [openRequestInformationForRows, openStatusConfirmation, polygonSelection, selectedCount]);
 
+  const selectAllDeleteEdit = useSelectAllDeleteEditActions({
+    polygonSelection,
+    selectedCount,
+    clearBulkTableSelection
+  });
+  const { openDelete, openEdit } = selectAllDeleteEdit;
+  const { handleOpenDeletePolygonModal: openDeleteForRows, handleBulkEditDetails: openEditForRows } = bulkActions;
+  const handleOpenDeletePolygonModal = polygonSelection == null ? openDeleteForRows : openDelete;
+  const handleBulkEditDetails = polygonSelection == null ? openEditForRows : openEdit;
+
   const { pendingValidationPolygonUuids } = validationState;
   const { isValidatingPolygons } = bulkActions;
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
@@ -259,6 +270,9 @@ export const useProjectPolygonBulkActions = ({
     reviewActions,
     handleBulkDownloadClick,
     handleBulkRunValidation,
+    handleOpenDeletePolygonModal,
+    handleBulkEditDetails,
+    selectAllDeleteEdit,
     handleOpenApprovePolygonModal,
     handleOpenRequestInformationModal,
     pendingStatusChange,

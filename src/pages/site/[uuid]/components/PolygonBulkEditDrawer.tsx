@@ -25,6 +25,7 @@ import SelectedPolygonsSummary from "./SelectedPolygonsSummary";
 
 interface PolygonBulkEditDrawerProps {
   selectedPolygons: PolygonTableRow[];
+  totalCount?: number;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   isSaving?: boolean;
@@ -91,6 +92,7 @@ const dateValueToIsoString = (value: DateValue | undefined): string | undefined 
 
 const PolygonBulkEditDrawer: FC<PolygonBulkEditDrawerProps> = ({
   selectedPolygons,
+  totalCount = selectedPolygons.length,
   open,
   onOpenChange,
   isSaving = false,
@@ -291,7 +293,7 @@ const PolygonBulkEditDrawer: FC<PolygonBulkEditDrawerProps> = ({
             className="h-full w-full"
             content={
               <Flex className="mr-1 min-h-0 flex-1 flex-col gap-4 overflow-auto py-5 pr-5 pl-4">
-                <SelectedPolygonsSummary selectedPolygons={selectedPolygons} open={open} />
+                <SelectedPolygonsSummary selectedPolygons={selectedPolygons} totalCount={totalCount} open={open} />
                 <Text textStyle="300" color="neutral.700">
                   {t("Use the edit icon to select only the attributes you want to apply to all selected polygons.")}
                 </Text>
@@ -417,6 +419,7 @@ const PolygonBulkEditDrawer: FC<PolygonBulkEditDrawerProps> = ({
             open={showConfirmModal}
             onOpenChange={setShowConfirmModal}
             polygonNames={selectedPolygons.map(polygon => polygon.polygonName)}
+            totalCount={totalCount}
             canConfirm={fieldsIncludedInSave.size > 0}
             isSaving={isSaving}
             onConfirm={handleConfirmSave}

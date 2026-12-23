@@ -22,6 +22,7 @@ import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableR
 import { isPolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackgroundJob";
 import type { PolygonDownloadFormat } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import type { ProjectPolygonBulkActions } from "../hooks/useProjectPolygonBulkActions";
+import SelectAllDeleteEdit from "./SelectAllDeleteEdit";
 import SelectAllStatusConfirmation from "./SelectAllStatusConfirmation";
 
 type PolygonReviewBulkActionsProps = {
@@ -38,7 +39,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   projectUuid,
   polygons,
   selectedRows,
-  selectedCount: toolbarSelectedCount,
+  selectedCount,
   visible
 }) => {
   const t = useT();
@@ -46,7 +47,6 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   const { handleSystemValidationCompleteModalChange } = bulkActions;
   const { openPolygonEditDrawerByPolygonId } = actions;
 
-  const selectedCount = selectedRows.length;
   const approvableRowCount = useMemo(
     () => selectedRows.filter(row => isSitePolygonApprovable(toReviewAvailabilityPolygon(row))).length,
     [selectedRows]
@@ -70,8 +70,8 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   }, [actions, selectedCount, trackSubmitted]);
   const handleOpenDelete = useCallback(() => {
     trackSubmitted("delete", selectedCount);
-    bulkActions.handleOpenDeletePolygonModal();
-  }, [bulkActions, selectedCount, trackSubmitted]);
+    actions.handleOpenDeletePolygonModal();
+  }, [actions, selectedCount, trackSubmitted]);
   const handleOpenApprove = useCallback(() => {
     trackSubmitted("approve", approvableCount);
     actions.handleOpenApprovePolygonModal();
@@ -103,8 +103,8 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
       />
       <PolygonBulkActionToolbar
         visible={visible}
-        itemCount={toolbarSelectedCount}
-        isBulkEditDrawerOpen={bulkActions.showBulkEditDrawer}
+        itemCount={selectedCount}
+        isBulkEditDrawerOpen={bulkActions.showBulkEditDrawer || actions.selectAllDeleteEdit.isEditOpen}
         isAdminReview
         submitLabel={t("Approve")}
         polygons={selectedRows}
@@ -115,7 +115,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         onClearSelection={actions.clearBulkTableSelection}
         onDelete={handleOpenDelete}
         onDownload={handleDownload}
-        onEdit={bulkActions.handleBulkEditDetails}
+        onEdit={actions.handleBulkEditDetails}
         onRunValidation={handleRunValidation}
         onSubmit={noop}
         onOpenApproveModal={handleOpenApprove}
@@ -158,6 +158,11 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         onOpenChange={reviewActions.handleRequestInformationModalChange}
         polygons={reviewActions.requestInformationPayload?.polygons ?? []}
         onRequestInformation={reviewActions.handleConfirmRequestInformation}
+      />
+      <SelectAllDeleteEdit
+        actions={actions.selectAllDeleteEdit}
+        selectedRows={selectedRows}
+        selectedCount={selectedCount}
       />
       <SelectAllStatusConfirmation
         pendingStatusChange={actions.pendingStatusChange}

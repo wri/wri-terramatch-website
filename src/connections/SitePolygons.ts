@@ -200,6 +200,15 @@ export const bulkUpdateSitePolygonAttributes = async (
   pruneBoundingBoxesCache();
 };
 
+export const updateSitePolygonAttributesForSelection = async (
+  selection: SitePolygonSelectionAttributes,
+  attributeChanges: BulkSitePolygonAttributeChanges
+): Promise<void> => {
+  await bulkUpdateSitePolygonAttributesEndpoint.fetchAwait({ body: { selection, attributeChanges } });
+  pruneSitePolygonsCache();
+  pruneBoundingBoxesCache();
+};
+
 export const bulkUpdateSitePolygonStatus = async (
   uuids: string[],
   status: PolygonStatus,
@@ -239,6 +248,12 @@ export const bulkDeleteSitePolygons = async (uuids: string[]): Promise<void> => 
   }));
 
   await bulkDeleteSitePolygonsEndpoint.fetchAwait({ body: createBulkDeleteBody(deleteResources) });
+  pruneSitePolygonsCache();
+  pruneBoundingBoxesCache();
+};
+
+export const deleteSitePolygonsForSelection = async (selection: SitePolygonSelectionAttributes): Promise<void> => {
+  await bulkDeleteSitePolygonsEndpoint.fetchAwait({ body: { selection } });
   pruneSitePolygonsCache();
   pruneBoundingBoxesCache();
 };

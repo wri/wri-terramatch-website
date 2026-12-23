@@ -9,21 +9,20 @@ export const useApprovedProjectAreaStats = (
   open: boolean,
   areaBeingApproved: number | undefined
 ) => {
-  const [isProjectLoaded, { data: project }] = useFullProject({ id: projectUuid ?? "" });
+  const hasProject = projectUuid != null && projectUuid !== "";
+  const [isProjectLoaded, { data: project }] = useFullProject({ id: projectUuid ?? "", enabled: open && hasProject });
 
   useEffect(() => {
-    if (projectUuid != null && projectUuid !== "") {
-      pruneEntityCache("projects", projectUuid);
-    }
-  }, [projectUuid, open]);
+    if (open && hasProject) pruneEntityCache("projects", projectUuid);
+  }, [hasProject, open, projectUuid]);
 
   return useMemo(() => {
-    if (projectUuid == null || projectUuid === "" || !isProjectLoaded || project == null) return null;
+    if (!hasProject || !isProjectLoaded || project == null) return null;
     if (areaBeingApproved == null) return null;
     return calculateApprovedProjectAreaStats(
       project.totalHectaresRestoredGoal,
       project.totalHectaresRestoredSum,
       areaBeingApproved
     );
-  }, [areaBeingApproved, isProjectLoaded, project, projectUuid]);
+  }, [areaBeingApproved, hasProject, isProjectLoaded, project]);
 };

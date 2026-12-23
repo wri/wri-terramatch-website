@@ -1,8 +1,11 @@
 import { pick } from "lodash";
 
-import type { GeoJsonExportAttributes } from "@/generated/v3/researchService/researchServiceSchemas";
+import type {
+  GeoJsonExportAttributes,
+  SitePolygonSelectionAttributes
+} from "@/generated/v3/researchService/researchServiceSchemas";
 
-const EXPORT_FILTER_KEYS = [
+export const POLYGON_FILTER_KEYS = [
   "polygonStatus",
   "validationStatus",
   "practice",
@@ -14,9 +17,13 @@ const EXPORT_FILTER_KEYS = [
   "calcAreaMax",
   "hasOverlap",
   "hasDisturbance",
-  "deletedOnly",
   "search",
   "searchFields"
+] as const satisfies readonly (keyof GeoJsonExportAttributes & keyof SitePolygonSelectionAttributes)[];
+
+const EXPORT_FILTER_KEYS = [
+  ...POLYGON_FILTER_KEYS,
+  "deletedOnly"
 ] as const satisfies readonly (keyof GeoJsonExportAttributes)[];
 
 export type PolygonExportFilter = Pick<GeoJsonExportAttributes, (typeof EXPORT_FILTER_KEYS)[number]>;
