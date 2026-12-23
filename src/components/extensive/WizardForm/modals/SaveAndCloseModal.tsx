@@ -42,7 +42,10 @@ const SaveAndCloseModal = (props: SaveAndCloseModalProps) => {
             {t(
               'Be sure to return to complete this form and press "Submit" on the last page of the form to send your {entityName} to an Admin for review.',
               {
-                entityName: getReadableEntityName(modelName as EntityName | SingularEntityName, true)
+                entityName:
+                  modelName === "srpReports"
+                    ? t("SRP Report")
+                    : getReadableEntityName(modelName as EntityName | SingularEntityName, true)
               }
             )}
           </Text>
