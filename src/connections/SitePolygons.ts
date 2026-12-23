@@ -28,6 +28,7 @@ import type {
   SitePolygonBulkDeleteBodyDto,
   SitePolygonLightDto,
   SitePolygonMapIndexDto,
+  SitePolygonSelectionAttributes,
   SitePolygonStatusBulkUpdateBodyDto,
   SitePolygonSummaryDto
 } from "@/generated/v3/researchService/researchServiceSchemas";
@@ -219,6 +220,16 @@ export const bulkUpdateSitePolygonStatus = async (
 
   const variables = { body, pathParams: { status } };
   return (await updateSitePolygonStatus.fetchAwait(variables)) as SitePolygonStatusUpdateResponse;
+};
+
+export const updateSitePolygonStatusForSelection = async (
+  selection: SitePolygonSelectionAttributes,
+  status: PolygonStatus,
+  comment: string
+): Promise<void> => {
+  await updateSitePolygonStatus.fetchAwait({ body: { selection, comment }, pathParams: { status } });
+  pruneSitePolygonsCache();
+  pruneBoundingBoxesCache();
 };
 
 export const bulkDeleteSitePolygons = async (uuids: string[]): Promise<void> => {

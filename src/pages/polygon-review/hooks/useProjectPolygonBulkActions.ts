@@ -31,7 +31,9 @@ import {
   useSitePolygonValidationState
 } from "../../site/[uuid]/hooks/useSitePolygonValidationPolling";
 import { showPolygonErrorToast } from "../../site/[uuid]/utils/polygonOperationToasts";
+import type { ApprovableTotals } from "./useApprovableSelectionTotals";
 import { usePolygonExport } from "./usePolygonExport";
+import { useSelectAllPolygonActions } from "./useSelectAllPolygonActions";
 
 const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
   overlapCandidates: [],
@@ -51,6 +53,7 @@ type UseProjectPolygonBulkActionsParams = {
   selectedRowIds: Set<string | number>;
   setSelectedRowIds: (ids: Set<string | number>) => void;
   polygonSelection: SitePolygonSelectionAttributes | undefined;
+  approvableTotals: ApprovableTotals | undefined;
   selectedCount: number;
 };
 
@@ -61,6 +64,7 @@ export const useProjectPolygonBulkActions = ({
   selectedRowIds,
   setSelectedRowIds,
   polygonSelection,
+  approvableTotals,
   selectedCount
 }: UseProjectPolygonBulkActionsParams) => {
   const t = useT();
@@ -209,6 +213,35 @@ export const useProjectPolygonBulkActions = ({
     [clearBulkTableSelection, downloadSelectedRows, polygonSelection, selectedCount, startExport]
   );
 
+  const { runValidation, pendingStatusChange, openStatusConfirmation, closeStatusConfirmation, confirmStatusChange } =
+    useSelectAllPolygonActions(clearBulkTableSelection, approvableTotals);
+  const { handleBulkRunValidation: runValidationOnRows } = bulkActions;
+  const handleBulkRunValidation = useCallback(() => {
+    if (polygonSelection == null) {
+      runValidationOnRows();
+      return;
+    }
+    runValidation(polygonSelection, selectedCount);
+  }, [polygonSelection, runValidation, runValidationOnRows, selectedCount]);
+  const {
+    handleOpenApprovePolygonModal: openApproveForRows,
+    handleOpenRequestInformationModal: openRequestInformationForRows
+  } = reviewActions;
+  const handleOpenApprovePolygonModal = useCallback(() => {
+    if (polygonSelection == null) {
+      openApproveForRows();
+      return;
+    }
+    openStatusConfirmation("approve", polygonSelection, selectedCount);
+  }, [openApproveForRows, openStatusConfirmation, polygonSelection, selectedCount]);
+  const handleOpenRequestInformationModal = useCallback(() => {
+    if (polygonSelection == null) {
+      openRequestInformationForRows();
+      return;
+    }
+    openStatusConfirmation("requestInformation", polygonSelection, selectedCount);
+  }, [openRequestInformationForRows, openStatusConfirmation, polygonSelection, selectedCount]);
+
   const { pendingValidationPolygonUuids } = validationState;
   const { isValidatingPolygons } = bulkActions;
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
@@ -225,6 +258,13 @@ export const useProjectPolygonBulkActions = ({
     bulkActions,
     reviewActions,
     handleBulkDownloadClick,
+    handleBulkRunValidation,
+    handleOpenApprovePolygonModal,
+    handleOpenRequestInformationModal,
+    pendingStatusChange,
+    approvableTotals,
+    closeStatusConfirmation,
+    confirmStatusChange,
     isDownloading: bulkActions.isDownloadingSelectedPolygons || isExporting,
     polygonValidations,
     pendingValidationPolygonUuids,

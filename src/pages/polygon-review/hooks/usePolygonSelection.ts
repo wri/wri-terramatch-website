@@ -7,12 +7,13 @@ import type {
 import { isNotNull } from "@/utils/array";
 
 import { getPolygonRowId } from "../utils/polygonReviewTableRow";
-import { toPolygonSelection } from "../utils/polygonSelection";
+import { type PolygonSelectionFilter, toPolygonSelection } from "../utils/polygonSelection";
+import { useApprovableSelectionTotals } from "./useApprovableSelectionTotals";
 
 type UsePolygonSelectionParams = {
   projectUuid: string | null;
   siteUuids: string[];
-  filter: Partial<SitePolygonSelectionAttributes>;
+  filter: PolygonSelectionFilter;
   pagePolygons: SitePolygonLightDto[];
   isAllSelected: boolean;
   excludedRowIds: Set<string | number>;
@@ -25,20 +26,35 @@ export const usePolygonSelection = ({
   pagePolygons,
   isAllSelected,
   excludedRowIds
-}: UsePolygonSelectionParams): SitePolygonSelectionAttributes | undefined => {
-  const [sitePolygonUuidsByRowId, setSitePolygonUuidsByRowId] = useState<Map<string, string>>(() => new Map());
+}: UsePolygonSelectionParams) => {
+  const [polygonsByRowId, setPolygonsByRowId] = useState<Map<string, SitePolygonLightDto>>(() => new Map());
 
   useEffect(() => {
-    setSitePolygonUuidsByRowId(current => {
+    setPolygonsByRowId(current => {
       const unseen = pagePolygons.filter(polygon => !current.has(getPolygonRowId(polygon)));
       if (unseen.length === 0) return current;
-      return new Map([...current, ...unseen.map(polygon => [getPolygonRowId(polygon), polygon.uuid] as const)]);
+      return new Map([...current, ...unseen.map(polygon => [getPolygonRowId(polygon), polygon] as const)]);
     });
   }, [pagePolygons]);
 
-  return useMemo(() => {
+  const excludedPolygons = useMemo(
+    () => Array.from(excludedRowIds, id => polygonsByRowId.get(String(id))).filter(isNotNull),
+    [excludedRowIds, polygonsByRowId]
+  );
+
+  const polygonSelection = useMemo((): SitePolygonSelectionAttributes | undefined => {
     if (!isAllSelected || projectUuid == null) return undefined;
-    const excludeUuids = Array.from(excludedRowIds, id => sitePolygonUuidsByRowId.get(String(id))).filter(isNotNull);
+    const excludeUuids = excludedPolygons.map(({ uuid }) => uuid);
     return toPolygonSelection({ projectUuid, siteUuids, filter, excludeUuids });
-  }, [excludedRowIds, filter, isAllSelected, projectUuid, sitePolygonUuidsByRowId, siteUuids]);
+  }, [excludedPolygons, filter, isAllSelected, projectUuid, siteUuids]);
+
+  const approvableTotals = useApprovableSelectionTotals({
+    projectUuid,
+    siteUuids,
+    filter,
+    isAllSelected,
+    excludedPolygons
+  });
+
+  return { polygonSelection, approvableTotals, excludedPolygons };
 };

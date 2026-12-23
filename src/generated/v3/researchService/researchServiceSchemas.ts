@@ -1186,6 +1186,18 @@ export type ValidationSummaryDto = {
    */
   validatedPolygons: number;
   /**
+   * Number of validated polygons that passed
+   */
+  passedPolygons: number;
+  /**
+   * Number of validated polygons that partially passed
+   */
+  partialPolygons: number;
+  /**
+   * Number of validated polygons that failed
+   */
+  failedPolygons: number;
+  /**
    * When the validation was completed
    *
    * @format date-time

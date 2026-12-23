@@ -22,6 +22,7 @@ import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableR
 import { isPolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackgroundJob";
 import type { PolygonDownloadFormat } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import type { ProjectPolygonBulkActions } from "../hooks/useProjectPolygonBulkActions";
+import SelectAllStatusConfirmation from "./SelectAllStatusConfirmation";
 
 type PolygonReviewBulkActionsProps = {
   actions: ProjectPolygonBulkActions;
@@ -46,10 +47,11 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   const { openPolygonEditDrawerByPolygonId } = actions;
 
   const selectedCount = selectedRows.length;
-  const approvableCount = useMemo(
+  const approvableRowCount = useMemo(
     () => selectedRows.filter(row => isSitePolygonApprovable(toReviewAvailabilityPolygon(row))).length,
     [selectedRows]
   );
+  const approvableCount = actions.approvableTotals?.count ?? approvableRowCount;
   const trackSubmitted = useCallback(
     (actionType: BulkActionType, eligibleCount: number) =>
       trackPolygonsIndexBulkActionSubmitted({ actionType, selectedCount, eligibleCount }),
@@ -64,20 +66,20 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   );
   const handleRunValidation = useCallback(() => {
     trackSubmitted("run_validation", selectedCount);
-    bulkActions.handleBulkRunValidation();
-  }, [bulkActions, selectedCount, trackSubmitted]);
+    actions.handleBulkRunValidation();
+  }, [actions, selectedCount, trackSubmitted]);
   const handleOpenDelete = useCallback(() => {
     trackSubmitted("delete", selectedCount);
     bulkActions.handleOpenDeletePolygonModal();
   }, [bulkActions, selectedCount, trackSubmitted]);
   const handleOpenApprove = useCallback(() => {
     trackSubmitted("approve", approvableCount);
-    reviewActions.handleOpenApprovePolygonModal();
-  }, [approvableCount, reviewActions, trackSubmitted]);
+    actions.handleOpenApprovePolygonModal();
+  }, [actions, approvableCount, trackSubmitted]);
   const handleOpenRequestInformation = useCallback(() => {
     trackSubmitted("request_information", selectedCount);
-    reviewActions.handleOpenRequestInformationModal();
-  }, [reviewActions, selectedCount, trackSubmitted]);
+    actions.handleOpenRequestInformationModal();
+  }, [actions, selectedCount, trackSubmitted]);
 
   const handleViewValidationDetails = useCallback(
     (row: PolygonTableRow) => {
@@ -106,6 +108,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         isAdminReview
         submitLabel={t("Approve")}
         polygons={selectedRows}
+        approvableCount={actions.approvableTotals?.count}
         isDownloading={actions.isDownloading}
         isValidating={bulkActions.isValidatingPolygons}
         onCancel={actions.clearBulkTableSelection}
@@ -155,6 +158,13 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         onOpenChange={reviewActions.handleRequestInformationModalChange}
         polygons={reviewActions.requestInformationPayload?.polygons ?? []}
         onRequestInformation={reviewActions.handleConfirmRequestInformation}
+      />
+      <SelectAllStatusConfirmation
+        pendingStatusChange={actions.pendingStatusChange}
+        approvableTotals={actions.approvableTotals}
+        projectUuid={projectUuid}
+        onClose={actions.closeStatusConfirmation}
+        onConfirm={actions.confirmStatusChange}
       />
       <PolygonApproved
         open={bulkActions.showPolygonApprovedModal && bulkActions.approvedPolygonNames.length > 0}

@@ -66,6 +66,7 @@ import { PolygonMetricTotals, useProjectPolygonMetrics } from "./hooks/useProjec
 import { useSelectedProjectPolygons } from "./hooks/useSelectedProjectPolygons";
 import { toPolygonReviewTableRow } from "./utils/polygonReviewTableRow";
 import { POLYGON_REVIEW_PATH } from "./utils/polygonReviewUrl";
+import { toSelectAllTotals } from "./utils/polygonSelection";
 import { sortProjectsByName, toProjectFilterQuery } from "./utils/projectContextFilter";
 
 const NO_POLYGONS: SitePolygonLightDto[] = [];
@@ -364,7 +365,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   }, [pagePolygons, setPolygonData]);
   useEffect(() => resetSiteMapInteractionState, [resetSiteMapInteractionState]);
 
-  const polygonSelection = usePolygonSelection({
+  const { polygonSelection, approvableTotals, excludedPolygons } = usePolygonSelection({
     projectUuid: selectedProjectUuid,
     siteUuids,
     filter: sitePolygonFilter,
@@ -379,6 +380,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     selectedRowIds,
     setSelectedRowIds: replaceSelection,
     polygonSelection,
+    approvableTotals,
     selectedCount
   });
   const {
@@ -388,7 +390,11 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     selectedRestorationAreaRounded
   } = polygonBulkActions;
   const selectedMetrics = useMemo<PolygonMetricTotals | null | undefined>(() => {
-    if (selectedRowIds.size === 0) return undefined;
+    if (selectedRowIds.size === 0 && !isAllSelected) return undefined;
+    if (isAllSelected) {
+      const matchingTotals = metrics.filtered ?? metrics.project;
+      return matchingTotals == null ? null : toSelectAllTotals(matchingTotals, excludedPolygons, selectedCount);
+    }
     if (isSelectionLoading) return null;
     return {
       polygonCount: selectedRows.length,
@@ -396,7 +402,12 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
       restorationAreaHa: selectedRestorationAreaRounded
     };
   }, [
+    excludedPolygons,
+    isAllSelected,
     isSelectionLoading,
+    metrics.filtered,
+    metrics.project,
+    selectedCount,
     selectedRestorationAreaRounded,
     selectedRowIds.size,
     selectedRows.length,

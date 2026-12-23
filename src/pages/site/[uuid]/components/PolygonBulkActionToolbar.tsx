@@ -38,6 +38,7 @@ export type PolygonBulkActionToolbarProps = {
   canAutoFixOverlap?: boolean;
   isSubmitDisabled?: boolean;
   polygons: PolygonTableRow[];
+  approvableCount?: number;
 };
 
 // Download option label: the option name, with a lighter subtext on the line below.
@@ -68,7 +69,8 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
   onRunValidation,
   isOverlapFixAction = false,
   canAutoFixOverlap = false,
-  isSubmitDisabled = false
+  isSubmitDisabled = false,
+  approvableCount
 }: PolygonBulkActionToolbarProps) {
   const { isOpen: isPolygonEditDrawerOpen } = usePolygonEditDrawer();
   const { setSidebarCollapseDisabled } = useLayoutShell();
@@ -85,14 +87,19 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
   );
 
   const isApproveDisabled = useMemo(
-    () => isAdminReview && !reviewPolygons.some(isSitePolygonApprovable),
-    [isAdminReview, reviewPolygons]
+    () =>
+      isAdminReview &&
+      (approvableCount != null ? approvableCount === 0 : !reviewPolygons.some(isSitePolygonApprovable)),
+    [approvableCount, isAdminReview, reviewPolygons]
   );
 
-  const approveDisabledTooltip = useMemo(
-    () => (isAdminReview ? getSitePolygonsApproveTooltipIfNoneEligible(reviewPolygons, t) : undefined),
-    [isAdminReview, reviewPolygons, t]
-  );
+  const approveDisabledTooltip = useMemo(() => {
+    if (!isAdminReview) return undefined;
+    if (approvableCount != null) {
+      return approvableCount === 0 ? t("None of the selected polygons can be approved.") : undefined;
+    }
+    return getSitePolygonsApproveTooltipIfNoneEligible(reviewPolygons, t);
+  }, [approvableCount, isAdminReview, reviewPolygons, t]);
 
   const toolbarActions = useMemo<BulkToolbarItem[]>(
     () => [

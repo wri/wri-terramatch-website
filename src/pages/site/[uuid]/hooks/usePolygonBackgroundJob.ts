@@ -22,20 +22,28 @@ export const POLYGON_BACKGROUND_JOB_THRESHOLD = 50;
 
 export const isPolygonBackgroundJob = (polygonCount: number) => polygonCount > POLYGON_BACKGROUND_JOB_THRESHOLD;
 
-type RunPolygonBackgroundJobParams = {
+type RunPolygonBackgroundJobParams<Result> = {
   job: PolygonBackgroundJob;
   polygonCount: number;
   completeLabel: string;
+  completeCaption?: (result: Result) => string | undefined;
   errorLabel: string;
   /** The v3 fetcher polls a delayed job response, so this resolves when the BE job finishes. */
-  run: () => Promise<unknown>;
+  run: () => Promise<Result>;
 };
 
 export const usePolygonBackgroundJob = () => {
   const t = useT();
 
   return useCallback(
-    async ({ job, polygonCount, completeLabel, errorLabel, run }: RunPolygonBackgroundJobParams) => {
+    async <Result>({
+      job,
+      polygonCount,
+      completeLabel,
+      completeCaption,
+      errorLabel,
+      run
+    }: RunPolygonBackgroundJobParams<Result>) => {
       const toastId: PolygonBackgroundToastId = `${POLYGON_TOAST_IDS[job]}-${uniqueId()}`;
       const startPathname = window.location.pathname;
       const { label, caption } = getPolygonBackgroundJobToastLabels(t, job, polygonCount);
@@ -49,8 +57,8 @@ export const usePolygonBackgroundJob = () => {
       showPolygonBackgroundJobToast(label, toastId, caption);
       const unsubscribe = getAppRouter().subscribe(closeOnPageLeave);
       try {
-        await run();
-        completePolygonProgressToast(toastId, completeLabel);
+        const result = await run();
+        completePolygonProgressToast(toastId, completeLabel, completeCaption?.(result));
       } catch (error) {
         Log.error(`Polygon background job failed: ${job}`, error);
         closePolygonProgressToast(toastId);

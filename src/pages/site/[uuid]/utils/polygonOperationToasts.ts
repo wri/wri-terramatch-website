@@ -64,10 +64,15 @@ export const showPolygonBackgroundJobToast = (
 
 export const closePolygonProgressToast = (id: PolygonToastId | PolygonBackgroundToastId) => closeToast(id);
 
-export const completePolygonProgressToast = (id: PolygonToastId | PolygonBackgroundToastId, label: string) =>
+export const completePolygonProgressToast = (
+  id: PolygonToastId | PolygonBackgroundToastId,
+  label: string,
+  caption?: string
+) =>
   showToast({
     id,
     label,
+    caption,
     type: "success",
     placement: POLYGON_TOAST_PLACEMENT,
     duration: POLYGON_TOAST_DURATION_MS
@@ -150,7 +155,8 @@ export type PolygonBackgroundJob =
   | "submitting"
   | "requestingInformation"
   | "savingChanges"
-  | "fixingOverlaps";
+  | "fixingOverlaps"
+  | "validating";
 
 export type PolygonBackgroundJobToastLabels = { label: string; caption: string };
 
@@ -181,6 +187,8 @@ export const getPolygonBackgroundJobToastLabels = (
       return { label: t("Saving changes to {count} polygons", { count }), caption };
     case "fixingOverlaps":
       return { label: getFixingOverlapsJobLabel(t, count), caption };
+    case "validating":
+      return { label: getValidatingJobLabel(t, count), caption };
   }
 };
 
