@@ -9,18 +9,27 @@ import {
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import type { SitePolygonSelectionAttributes } from "@/generated/v3/researchService/researchServiceSchemas";
 import ApiSlice from "@/store/apiSlice";
+import { getPolygonAnalyticsContext, trackPolygonEvent } from "@/utils/ga4";
+import {
+  type PolygonsAnalyticsEntity,
+  formatPolygonTargetId,
+  trackBulkActionCompleted,
+  trackPolygonDeleted
+} from "@/utils/polygonAnalytics";
 
 import { usePolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackgroundJob";
 
 type UseSelectAllDeleteEditActionsParams = {
   polygonSelection: SitePolygonSelectionAttributes | undefined;
   selectedCount: number;
+  analyticsEntity: PolygonsAnalyticsEntity;
   clearBulkTableSelection: () => void;
 };
 
 export const useSelectAllDeleteEditActions = ({
   polygonSelection,
   selectedCount,
+  analyticsEntity,
   clearBulkTableSelection
 }: UseSelectAllDeleteEditActionsParams) => {
   const t = useT();
@@ -48,9 +57,23 @@ export const useSelectAllDeleteEditActions = ({
       run: async () => {
         await deleteSitePolygonsForSelection(polygonSelection);
         invalidatePolygonMapTiles();
+        trackPolygonDeleted({
+          siteUuid: analyticsEntity.entityType === "sites" ? analyticsEntity.entityUuid : undefined,
+          polygonIds: [],
+          polygonCount: selectedCount
+        });
+        trackBulkActionCompleted({ ...analyticsEntity, actionType: "delete", polygonCount: selectedCount });
       }
     });
-  }, [clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, selectedCount, t]);
+  }, [
+    analyticsEntity,
+    clearBulkTableSelection,
+    invalidatePolygonMapTiles,
+    polygonSelection,
+    runPolygonBackgroundJob,
+    selectedCount,
+    t
+  ]);
 
   const saveAttributes = useCallback(
     (attributeChanges: BulkSitePolygonAttributeChanges) => {
@@ -66,10 +89,27 @@ export const useSelectAllDeleteEditActions = ({
           await updateSitePolygonAttributesForSelection(polygonSelection, attributeChanges);
           ApiSlice.pruneCache("validations");
           invalidatePolygonMapTiles();
+          trackPolygonEvent("polygon_attributes_edited", {
+            ...getPolygonAnalyticsContext({
+              entityType: analyticsEntity.entityType,
+              entityId: analyticsEntity.entityUuid
+            }),
+            polygon_id: formatPolygonTargetId([]),
+            polygon_count: selectedCount,
+            entry_point: "bulk_actions"
+          });
         }
       });
     },
-    [clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, selectedCount, t]
+    [
+      analyticsEntity,
+      clearBulkTableSelection,
+      invalidatePolygonMapTiles,
+      polygonSelection,
+      runPolygonBackgroundJob,
+      selectedCount,
+      t
+    ]
   );
 
   return {

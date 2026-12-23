@@ -165,12 +165,22 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   useSyncPolygonTableSelectionStore(selectedRowIds);
   const selectedPolygonUuids = useMemo(() => Array.from(selectedRowIds, String), [selectedRowIds]);
 
+  const { polygonSelection, approvableTotals, excludedPolygons } = usePolygonSelection({
+    projectUuid: selectedProjectUuid,
+    siteUuids,
+    filter: sitePolygonFilter,
+    pagePolygons,
+    isAllSelected,
+    excludedRowIds
+  });
+
   const { markNextFilterChange, markUserSelection, trackSortChange } = usePolygonReviewAnalytics({
     polygonFilters,
     search: sitePolygonFilter.search,
     isResultsLoaded: polygonsLoaded,
     resultCount: indexTotal ?? 0,
-    selectedRows
+    selectedRows,
+    selectAllCounts: isAllSelected ? { selected: selectedCount, approvable: approvableTotals?.count } : undefined
   });
   const resetPolygonFilters = useCallback(
     (source: "cleared_all" | "silent") => {
@@ -203,6 +213,15 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     },
     [handleSelectAllAwareAllItemsSelected, markUserSelection]
   );
+  const { onSelectAll, onUndo } = selectionHeaderProps;
+  const handleTrackedSelectAll = useCallback(() => {
+    markUserSelection();
+    onSelectAll();
+  }, [markUserSelection, onSelectAll]);
+  const handleTrackedUndo = useCallback(() => {
+    markUserSelection();
+    onUndo();
+  }, [markUserSelection, onUndo]);
   const handleTrackedSortChange = useCallback<typeof handleSortChange>(
     sortColumn => {
       trackSortChange(sortColumn);
@@ -370,14 +389,6 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   }, [pagePolygons, setPolygonData]);
   useEffect(() => resetSiteMapInteractionState, [resetSiteMapInteractionState]);
 
-  const { polygonSelection, approvableTotals, excludedPolygons } = usePolygonSelection({
-    projectUuid: selectedProjectUuid,
-    siteUuids,
-    filter: sitePolygonFilter,
-    pagePolygons,
-    isAllSelected,
-    excludedRowIds
-  });
   const polygonBulkActions = useProjectPolygonBulkActions({
     projectUuid: selectedProjectUuid,
     polygons: selectionPolygons,
@@ -565,7 +576,12 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
                   onSortChange={handleTrackedSortChange}
                   selectionHeader={
                     selectedCount > 0 && !polygonFilters.showDeleted ? (
-                      <TableSelectionHeader {...selectionHeaderProps} labels={selectionHeaderLabels} />
+                      <TableSelectionHeader
+                        {...selectionHeaderProps}
+                        onSelectAll={handleTrackedSelectAll}
+                        onUndo={handleTrackedUndo}
+                        labels={selectionHeaderLabels}
+                      />
                     ) : undefined
                   }
                 />

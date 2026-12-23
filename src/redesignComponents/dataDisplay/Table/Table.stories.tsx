@@ -128,9 +128,9 @@ const generateSampleData = (count: number): StoryRowData[] => {
 };
 
 const defaultColumns = [
-  { key: "name", label: "Label", sortable: true },
-  { key: "email", label: "Label", sortable: true },
-  { key: "age", label: "Label", sortable: true }
+  { key: "name", label: "Name", sortable: true },
+  { key: "email", label: "Email", sortable: true },
+  { key: "age", label: "Age", sortable: true }
 ];
 
 const defaultData = generateSampleData(25);
@@ -160,11 +160,11 @@ export const Selectable: Story = {
 
 // Sticky first column, like the Polygon Review table: the selection header must sit above sticky header cells.
 const selectionHeaderColumns = [
-  { key: "name", label: "Label", width: "16rem", sticky: true },
-  { key: "email", label: "Label", width: "16rem" },
-  { key: "department", label: "Label", width: "16rem" },
-  { key: "location", label: "Label", width: "16rem" },
-  { key: "age", label: "Label", width: "16rem" }
+  { key: "name", label: "Name", sortable: true, width: "16rem", sticky: true },
+  { key: "email", label: "Email", sortable: true, width: "16rem" },
+  { key: "department", label: "Department", sortable: true, width: "16rem" },
+  { key: "location", label: "Location", sortable: true, width: "16rem" },
+  { key: "age", label: "Age", sortable: true, width: "16rem" }
 ];
 
 const SELECTION_HEADER_PAGE_SIZE = 10;
@@ -172,7 +172,7 @@ const SELECTION_HEADER_PAGE_SIZE = 10;
 /**
  * Uses the shared select-all pieces (`useTableSelectAll` + `TableSelectionHeader`), like the Polygon Review table:
  * the header checkbox selects the page, "Select all" selects every row across pages, and unticking a row in that
- * state adds it to the exclusions.
+ * state adds it to the exclusions. The "Sort by" menu replaces the sort buttons that the header covers.
  */
 const SelectionHeaderDemo = () => {
   const [currentPage, setCurrentPage] = useState(1);
@@ -606,11 +606,11 @@ export const WithManyColumns: Story = {
     height: "500px",
     stickyHeader: true,
     columns: [
-      { key: "name", label: "Label", sortable: true },
-      { key: "email", label: "Label", sortable: true },
-      { key: "age", label: "Label", sortable: true },
-      { key: "department", label: "Label", sortable: true },
-      { key: "location", label: "Label", sortable: true },
+      { key: "name", label: "Name", sortable: true },
+      { key: "email", label: "Email", sortable: true },
+      { key: "age", label: "Age", sortable: true },
+      { key: "department", label: "Department", sortable: true },
+      { key: "location", label: "Location", sortable: true },
       { key: "status", label: "Label", sortable: true },
       { key: "startDate", label: "Label", sortable: true },
       { key: "budget", label: "Label", sortable: true },

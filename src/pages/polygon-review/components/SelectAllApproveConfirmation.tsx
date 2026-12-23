@@ -1,11 +1,12 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { FC, useEffect, useState } from "react";
+import { FC, useCallback, useEffect, useState } from "react";
 
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
 import { WarningIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
+import { formatPolygonTargetId, trackPolygonApprovalWarningResolved } from "@/utils/polygonAnalytics";
 
 import ApprovalCommentBox from "../../site/[uuid]/components/Modals/ApprovePolygon/ApprovalCommentBox";
 import ApprovedProjectArea from "../../site/[uuid]/components/Modals/ApprovePolygon/ApprovedProjectArea";
@@ -54,6 +55,9 @@ type SelectAllApproveConfirmationProps = {
   onConfirm: (comment: string) => void;
 };
 
+const trackWarningResolved = (outcome: "proceeded" | "cancelled") =>
+  trackPolygonApprovalWarningResolved({ polygonId: formatPolygonTargetId([]), outcome });
+
 const SelectAllApproveConfirmation: FC<SelectAllApproveConfirmationProps> = ({
   open,
   approvableTotals,
@@ -65,16 +69,27 @@ const SelectAllApproveConfirmation: FC<SelectAllApproveConfirmationProps> = ({
   const t = useT();
   const [comment, setComment] = useState("");
   const areaStats = useApprovedProjectAreaStats(projectUuid, open, approvableTotals?.area);
+  const exceedsApprovedAreaLimit = areaStats?.exceedsApprovedAreaLimit === true;
 
   useEffect(() => {
     if (!open) setComment("");
   }, [open]);
 
+  const handleClose = useCallback(() => {
+    if (exceedsApprovedAreaLimit) trackWarningResolved("cancelled");
+    onClose();
+  }, [exceedsApprovedAreaLimit, onClose]);
+
+  const handleConfirm = useCallback(() => {
+    if (exceedsApprovedAreaLimit) trackWarningResolved("proceeded");
+    onConfirm(comment.trim());
+  }, [comment, exceedsApprovedAreaLimit, onConfirm]);
+
   return (
     <ModalConfirmation
       modal={false}
       open={open}
-      onOpenChange={onClose}
+      onOpenChange={handleClose}
       size="large"
       contentPadding={false}
       title={t("Approve polygons?")}
@@ -82,7 +97,7 @@ const SelectAllApproveConfirmation: FC<SelectAllApproveConfirmationProps> = ({
       content={
         <Flex className="flex-col gap-4">
           <Box px={4} pt={4}>
-            {areaStats?.exceedsApprovedAreaLimit === true && (
+            {exceedsApprovedAreaLimit && (
               <InlineMessage
                 className="mb-4"
                 variant="warning"
@@ -105,7 +120,7 @@ const SelectAllApproveConfirmation: FC<SelectAllApproveConfirmationProps> = ({
         id: "confirm",
         children: t("Approve"),
         disabled: approvableTotals == null || approvableTotals.count === 0,
-        onClick: () => onConfirm(comment.trim())
+        onClick: handleConfirm
       }}
     />
   );

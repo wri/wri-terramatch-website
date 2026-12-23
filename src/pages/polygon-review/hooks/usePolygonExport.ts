@@ -25,7 +25,12 @@ export const usePolygonExport = (projectUuid: string | undefined) => {
   const [isExporting, setIsExporting] = useState(false);
 
   const startExport = useCallback(
-    async (format: PolygonDownloadFormat, scope: PolygonExportScope, polygonCount: number | undefined) => {
+    async (
+      format: PolygonDownloadFormat,
+      scope: PolygonExportScope,
+      polygonCount: number | undefined,
+      onExported?: () => void
+    ) => {
       const exportPolygons = async () => {
         await (format === "csv" ? exportPolygonsCsv(scope) : exportPolygonsGeoJson(scope));
         if (projectUuid != null) {
@@ -38,6 +43,7 @@ export const usePolygonExport = (projectUuid: string | undefined) => {
             polygonCount
           });
         }
+        onExported?.();
       };
 
       setIsExporting(true);

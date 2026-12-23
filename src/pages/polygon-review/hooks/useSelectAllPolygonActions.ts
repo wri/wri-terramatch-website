@@ -7,6 +7,11 @@ import { POLYGON_APPROVED, POLYGON_INFORMATION_REQUIRED } from "@/constants/poly
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import type { SitePolygonSelectionAttributes } from "@/generated/v3/researchService/researchServiceSchemas";
 import ApiSlice from "@/store/apiSlice";
+import {
+  type PolygonsAnalyticsEntity,
+  trackBulkActionCompleted,
+  trackPolygonRunValidationClicked
+} from "@/utils/polygonAnalytics";
 
 import { usePolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackgroundJob";
 import { toApprovableFilter } from "../utils/polygonSelection";
@@ -18,6 +23,7 @@ type UseSelectAllPolygonActionsParams = {
   polygonSelection: SitePolygonSelectionAttributes | undefined;
   selectedCount: number;
   approvableTotals: ApprovableTotals | undefined;
+  analyticsEntity: PolygonsAnalyticsEntity;
   clearBulkTableSelection: () => void;
 };
 
@@ -25,6 +31,7 @@ export const useSelectAllPolygonActions = ({
   polygonSelection,
   selectedCount,
   approvableTotals,
+  analyticsEntity,
   clearBulkTableSelection
 }: UseSelectAllPolygonActionsParams) => {
   const t = useT();
@@ -39,6 +46,7 @@ export const useSelectAllPolygonActions = ({
   const runValidation = useCallback(() => {
     if (polygonSelection == null) return;
 
+    trackPolygonRunValidationClicked({ ...analyticsEntity, polygonIds: [] });
     clearBulkTableSelection();
     void runPolygonBackgroundJob({
       job: "validating",
@@ -57,10 +65,19 @@ export const useSelectAllPolygonActions = ({
         const summary = await validatePolygonSelection(polygonSelection);
         pruneSitePolygonsCache();
         invalidatePolygonMapTiles();
+        trackBulkActionCompleted({ ...analyticsEntity, actionType: "run_validation", polygonCount: selectedCount });
         return summary;
       }
     });
-  }, [clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, selectedCount, t]);
+  }, [
+    analyticsEntity,
+    clearBulkTableSelection,
+    invalidatePolygonMapTiles,
+    polygonSelection,
+    runPolygonBackgroundJob,
+    selectedCount,
+    t
+  ]);
 
   const openApprove = useCallback(() => setPendingStatusAction("approve"), []);
   const openRequestInformation = useCallback(() => setPendingStatusAction("requestInformation"), []);
@@ -81,10 +98,23 @@ export const useSelectAllPolygonActions = ({
           await updateSitePolygonStatusForSelection(approvableSelection, POLYGON_APPROVED, comment);
           ApiSlice.pruneCache("auditStatuses");
           invalidatePolygonMapTiles();
+          trackBulkActionCompleted({
+            ...analyticsEntity,
+            actionType: "approve",
+            polygonCount: approvableTotals.count
+          });
         }
       });
     },
-    [approvableTotals, clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, t]
+    [
+      analyticsEntity,
+      approvableTotals,
+      clearBulkTableSelection,
+      invalidatePolygonMapTiles,
+      polygonSelection,
+      runPolygonBackgroundJob,
+      t
+    ]
   );
 
   const requestInformationForSelection = useCallback(
@@ -101,10 +131,23 @@ export const useSelectAllPolygonActions = ({
           await updateSitePolygonStatusForSelection(polygonSelection, POLYGON_INFORMATION_REQUIRED, comment);
           ApiSlice.pruneCache("auditStatuses");
           invalidatePolygonMapTiles();
+          trackBulkActionCompleted({
+            ...analyticsEntity,
+            actionType: "request_information",
+            polygonCount: selectedCount
+          });
         }
       });
     },
-    [clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, selectedCount, t]
+    [
+      analyticsEntity,
+      clearBulkTableSelection,
+      invalidatePolygonMapTiles,
+      polygonSelection,
+      runPolygonBackgroundJob,
+      selectedCount,
+      t
+    ]
   );
 
   return {

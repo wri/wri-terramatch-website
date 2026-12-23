@@ -14,6 +14,7 @@ import type {
   ValidationDto
 } from "@/generated/v3/researchService/researchServiceSchemas";
 import Log from "@/utils/log";
+import { getPolygonsAnalyticsEntity, trackBulkActionCompleted } from "@/utils/polygonAnalytics";
 
 import { buildPolygonValidationsMap } from "../../site/[uuid]/components/Modals/validationCriteria";
 import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableRow";
@@ -200,6 +201,10 @@ export const useProjectPolygonBulkActions = ({
     openPolygonEditDrawerByPolygonId: openEditDrawer
   });
 
+  const analyticsEntity = useMemo(
+    () => getPolygonsAnalyticsEntity("projects", entityUuid, polygonSelection?.siteUuids ?? []),
+    [entityUuid, polygonSelection]
+  );
   const { startExport, isExporting } = usePolygonExport(projectUuid ?? undefined);
   const { handleBulkDownloadClick: downloadSelectedRows } = bulkActions;
   const handleBulkDownloadClick = useCallback(
@@ -209,20 +214,24 @@ export const useProjectPolygonBulkActions = ({
         return;
       }
       clearBulkTableSelection();
-      void startExport(format, polygonSelection, selectedCount);
+      void startExport(format, polygonSelection, selectedCount, () =>
+        trackBulkActionCompleted({ ...analyticsEntity, actionType: "download", polygonCount: selectedCount })
+      );
     },
-    [clearBulkTableSelection, downloadSelectedRows, polygonSelection, selectedCount, startExport]
+    [analyticsEntity, clearBulkTableSelection, downloadSelectedRows, polygonSelection, selectedCount, startExport]
   );
 
   const selectAllActions = useSelectAllPolygonActions({
     polygonSelection,
     selectedCount,
     approvableTotals,
+    analyticsEntity,
     clearBulkTableSelection
   });
   const selectAllDeleteEdit = useSelectAllDeleteEditActions({
     polygonSelection,
     selectedCount,
+    analyticsEntity,
     clearBulkTableSelection
   });
   const rowHandlers = {
