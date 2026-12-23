@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import DOMPurify from "isomorphic-dompurify";
 import type { ParsedUrlQuery } from "querystring";
 import { useMemo } from "react";
 
@@ -26,6 +25,7 @@ import { getReportsIndexHrefFromQuery, getReportsIndexUrl } from "@/pages/report
 import Link from "@/router/Link";
 import { useRouter } from "@/router/useRouter";
 import { EntityName } from "@/types/common";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 const getCallToAction = (
   entityName: FormEntity,
@@ -177,7 +177,7 @@ const ConfirmPage = () => {
             <div
               className="with-inner-html"
               dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(form?.submissionMessage ? t(form?.submissionMessage) : "")
+                __html: sanitizeHtml(form?.submissionMessage ? t(form?.submissionMessage) : "")
               }}
             />
             <div className="mt-15 flex w-full justify-between">

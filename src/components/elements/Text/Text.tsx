@@ -3,6 +3,7 @@ import { unescape } from "lodash";
 import { type JSX, ForwardedRef, forwardRef, HTMLProps, LegacyRef, ReactElement, ReactNode } from "react";
 
 import { TextVariants } from "@/types/common";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 export type TextProps<T = HTMLDivElement> = HTMLProps<T> & {
   as?: React.ElementType;
@@ -19,7 +20,7 @@ function Text<T>(props: TextProps<T>, ref: ForwardedRef<T>): JSX.Element {
   const Component = As ?? "div";
 
   if (containHtml) {
-    const __html = typeof children === "string" ? children.replace(/\n/g, "<br/>") : children;
+    const __html = typeof children === "string" ? sanitizeHtml(children.replace(/\n/g, "<br/>")) : children;
     return (
       <Component
         {...rest}

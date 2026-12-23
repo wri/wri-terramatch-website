@@ -11,6 +11,7 @@ import { formatOptions } from "@/constants/options/disturbanceReports";
 import { useFieldsProvider } from "@/context/wizardForm.provider";
 import { useDisturbancePropertyAffectedOptions } from "@/hooks/translation/useDisturbancePropertyAffectedOptions";
 import { TextVariants } from "@/types/common";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 import Intensity from "./Intensity";
 
@@ -64,7 +65,11 @@ const TextEntry = ({
           {value.join(", ")}
         </Text>
       ) : typeof value === "string" || typeof value === "number" ? (
-        <Text variant={variant} className={className} dangerouslySetInnerHTML={{ __html: formatEntryValue(value) }} />
+        <Text
+          variant={variant}
+          className={className}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(formatEntryValue(value)) }}
+        />
       ) : (
         <Text variant={variant} className={className}>
           {formatEntryValue(value)}

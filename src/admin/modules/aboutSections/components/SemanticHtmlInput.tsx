@@ -2,10 +2,11 @@ import "quill/dist/quill.snow.css";
 
 import { FormHelperText, styled } from "@mui/material";
 import classNames from "classnames";
-import DOMPurify from "isomorphic-dompurify";
 import Quill from "quill";
 import React, { FC, useEffect, useLayoutEffect, useRef } from "react";
 import { InputProps, useInput } from "react-admin";
+
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 type SemanticHtmlInputProps = {
   source: string;
@@ -48,7 +49,7 @@ const SemanticHtmlInput: FC<SemanticHtmlInputProps> = ({ label, source, validate
     const container = containerRef.current as HTMLDivElement;
     const editorDiv = container.appendChild(container.ownerDocument.createElement("div"));
     if (fieldRef.current.value != null) {
-      editorDiv.innerHTML = DOMPurify.sanitize(fieldRef.current.value);
+      editorDiv.innerHTML = sanitizeHtml(fieldRef.current.value);
     }
 
     const quill = new Quill(editorDiv, {
@@ -62,7 +63,7 @@ const SemanticHtmlInput: FC<SemanticHtmlInputProps> = ({ label, source, validate
     quill.on("text-change", () => {
       if (fieldRef.current != null) {
         // Quill's HTML export has a known XSS flaw (GHSA-v3m3-f69x-jf25) with no fixed release.
-        const content = DOMPurify.sanitize(quill.getSemanticHTML()).replaceAll("&nbsp;", " ");
+        const content = sanitizeHtml(quill.getSemanticHTML()).replaceAll("&nbsp;", " ");
         // represent empty content accurately
         fieldRef.current.onChange(content === "<p></p>" ? "" : content);
       }

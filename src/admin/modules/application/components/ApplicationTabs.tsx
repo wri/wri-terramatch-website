@@ -22,6 +22,7 @@ import WizardFormProvider, {
   useOrgFormDetails
 } from "@/context/wizardForm.provider";
 import { formDefaultValues } from "@/helpers/customForms";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 const ApplicationTabRow: FC<Omit<FormSummaryRowProps, "index">> = props => {
   const entities = useFormEntities();
@@ -41,7 +42,10 @@ const ApplicationTabRow: FC<Omit<FormSummaryRowProps, "index">> = props => {
               <span>{entry.title}</span>
             </Typography>
             {typeof entry.value === "string" || typeof entry.value === "number" ? (
-              <Typography variant="body2" dangerouslySetInnerHTML={{ __html: formatEntryValue(entry.value) }} />
+              <Typography
+                variant="body2"
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(formatEntryValue(entry.value)) }}
+              />
             ) : (
               formatEntryValue(entry.value)
             )}

@@ -1,19 +1,17 @@
 import "quill/dist/quill.snow.css";
 
-import DOMPurify from "isomorphic-dompurify";
 import Quill from "quill";
 import React, { Component, createRef } from "react";
 
-// Quill's HTML has a known XSS flaw (GHSA-v3m3-f69x-jf25) with no fixed release, so its HTML is sanitized going in
-// and coming out. Its video embeds are iframes, which DOMPurify removes unless they're allowed.
-const sanitize = (html: string) =>
-  DOMPurify.sanitize(html, { ADD_TAGS: ["iframe"], ADD_ATTR: ["allowfullscreen", "frameborder"] });
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 interface QuillEditorProps {
   value?: string;
   onChange?: (content: string) => void;
 }
 
+// Quill's HTML has a known XSS flaw (GHSA-v3m3-f69x-jf25) with no fixed release, so its HTML is sanitized going in
+// and coming out.
 class QuillEditor extends Component<QuillEditorProps> {
   private editorRef = createRef<HTMLDivElement>();
   private quill?: any;
@@ -24,7 +22,7 @@ class QuillEditor extends Component<QuillEditorProps> {
 
   componentDidUpdate(prevProps: QuillEditorProps) {
     if (this.quill && prevProps.value !== this.props.value) {
-      this.quill.root.innerHTML = sanitize(this.props.value || "");
+      this.quill.root.innerHTML = sanitizeHtml(this.props.value || "");
     }
   }
 
@@ -46,12 +44,12 @@ class QuillEditor extends Component<QuillEditorProps> {
 
       this.quill.on("text-change", () => {
         if (this.quill && this.props.onChange) {
-          this.props.onChange(sanitize(this.quill.root.innerHTML));
+          this.props.onChange(sanitizeHtml(this.quill.root.innerHTML));
         }
       });
 
       if (this.props.value) {
-        this.quill.root.innerHTML = sanitize(this.props.value);
+        this.quill.root.innerHTML = sanitizeHtml(this.props.value);
       }
 
       const videoHandler = () => {

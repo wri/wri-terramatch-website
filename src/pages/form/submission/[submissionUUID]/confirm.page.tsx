@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import DOMPurify from "isomorphic-dompurify";
 
 import Button from "@/components/elements/Button/Button";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
@@ -9,6 +8,7 @@ import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useFormSubmission } from "@/hooks/useFormGet";
 import Link from "@/router/Link";
 import { useRouter } from "@/router/useRouter";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 const ConfirmPage = () => {
   const t = useT();
@@ -26,7 +26,7 @@ const ConfirmPage = () => {
             <div
               className="with-inner-html"
               dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(form?.submissionMessage ?? "")
+                __html: sanitizeHtml(form?.submissionMessage ?? "")
               }}
             />
             <div className="mt-15 flex w-full justify-between">

@@ -13,6 +13,7 @@ import Accordion from "@/redesignComponents/containers/Accordion/Accordion";
 import AccordionHeader from "@/redesignComponents/containers/Accordion/AccordionHeader";
 import { EditIcon } from "@/redesignComponents/foundations/Icons";
 import { EntityName } from "@/types/common";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 import List from "../../List/List";
 import SpecialEntryRenderer, {
@@ -144,7 +145,7 @@ const FormSummaryRow = ({ stepId, index, reportSummaryAnalytics, ...props }: For
                       textStyle="400"
                       className="flex-1"
                       color="neutral.900"
-                      dangerouslySetInnerHTML={{ __html: entry.value }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(entry.value) }}
                     />
                   ) : typeof entry.value === "number" ? (
                     <Text textStyle="400" className="flex-1" color="neutral.900">
