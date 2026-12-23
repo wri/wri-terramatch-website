@@ -11,12 +11,12 @@ import { IconNames } from "../../Icon/Icon";
 import ActionTrackerCard from "../ActionTrackerCard";
 import { ActionTrackerCardRowProps } from "../ActionTrackerCardRow";
 import {
-  type ReportActionTarget,
   filterDisplayableReportActions,
   getProjectName,
   getProjectUuid,
   getTaskUuid,
-  groupSiteAndNurseryReportsByTask
+  groupSiteAndNurseryReportsByTask,
+  type ReportActionTarget
 } from "./ReportsCard.utils";
 
 export type ReportsCardProps = {

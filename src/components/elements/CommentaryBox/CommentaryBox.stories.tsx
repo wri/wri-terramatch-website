@@ -1,7 +1,7 @@
 import { Meta, StoryObj } from "@storybook/react-vite";
 
-import { CommentaryBoxProps as Props } from "./CommentaryBox";
 import Component from "./CommentaryBox";
+import { CommentaryBoxProps as Props } from "./CommentaryBox";
 const meta: Meta<typeof Component> = {
   title: "Components/Elements/CommentaryBox",
   component: Component

@@ -1,7 +1,7 @@
 import { Box } from "@chakra-ui/react";
 import {
-  type AlertProps as WriAlertBannerProps,
-  AlertBanner as WriAlertBanner
+  AlertBanner as WriAlertBanner,
+  type AlertProps as WriAlertBannerProps
 } from "@worldresources/wri-design-systems";
 import { FC } from "react";
 

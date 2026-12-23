@@ -1,6 +1,6 @@
 import cn from "classnames";
 import { unescape } from "lodash";
-import { type JSX, ForwardedRef, forwardRef, HTMLProps, LegacyRef, ReactElement, ReactNode } from "react";
+import { ForwardedRef, forwardRef, HTMLProps, type JSX, LegacyRef, ReactElement, ReactNode } from "react";
 
 import { TextVariants } from "@/types/common";
 import { sanitizeHtml } from "@/utils/sanitizeHtml";

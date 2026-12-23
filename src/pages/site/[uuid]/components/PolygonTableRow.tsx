@@ -12,7 +12,7 @@ import FeedbackTag from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackT
 import MappedTag, { MappedTagState } from "@/redesignComponents/actions/Tags/MappedTag/MappedTag";
 import ValidationTag, { ValidationTagState } from "@/redesignComponents/actions/Tags/ValidationTag/ValidationTag";
 import Tooltip from "@/redesignComponents/actions/Tooltip/Tooltip";
-import { type TableRenderRowContext, CHECKBOX_COLUMN_KEY } from "@/redesignComponents/dataDisplay/Table/Table";
+import { CHECKBOX_COLUMN_KEY, type TableRenderRowContext } from "@/redesignComponents/dataDisplay/Table/Table";
 import {
   AgriculturalLandIcon,
   AgroforestryIcon,
@@ -35,7 +35,7 @@ import Link from "@/router/Link";
 import { trackPolygonsIndexRowActionClicked } from "@/utils/analytics/polygonsIndexAnalytics";
 import { formatNumberLocaleString } from "@/utils/dashboardUtils";
 
-import { type SubmissionCycleOption, formatSubmissionCycleDisplay } from "./polygonFilter.constants";
+import { formatSubmissionCycleDisplay, type SubmissionCycleOption } from "./polygonFilter.constants";
 import { openDisturbanceReportInNewTab } from "./polygonTable.constants";
 
 export type PolygonTableRow = {

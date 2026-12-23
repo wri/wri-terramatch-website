@@ -2,11 +2,11 @@ import { isEmpty } from "lodash";
 import { FilterSpecification, LayerSpecification, Map as MapboxMap } from "mapbox-gl";
 
 import {
-  type PolygonGeometryVariant,
   getPolygonGeometryLayerName,
   LAYERS_NAMES,
   layersList,
-  POLYGON_GEOMETRY_VARIANTS
+  POLYGON_GEOMETRY_VARIANTS,
+  type PolygonGeometryVariant
 } from "@/constants/layers";
 import {
   POLYGON_APPROVED,

@@ -1,5 +1,5 @@
 import { useT } from "@transifex/react";
-import React, { type JSX, FC } from "react";
+import React, { FC, type JSX } from "react";
 
 import ProgressGoalsDoughnutChart, {
   ProgressGoalsData

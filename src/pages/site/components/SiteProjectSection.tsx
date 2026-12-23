@@ -27,9 +27,9 @@ import IndexMetricCardRow, {
 } from "@/redesignComponents/dataDisplay/Metrics/IndexMetricCardRow";
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
 import Table, {
+  CHECKBOX_COLUMN_KEY,
   type TableColumn,
-  type TableRenderRowContext,
-  CHECKBOX_COLUMN_KEY
+  type TableRenderRowContext
 } from "@/redesignComponents/dataDisplay/Table/Table";
 import Checkbox from "@/redesignComponents/Forms/Actions/Checkbox/Checkbox";
 import {

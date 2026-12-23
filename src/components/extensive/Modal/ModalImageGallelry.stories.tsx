@@ -1,8 +1,8 @@
 import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { dataImageGallery } from "./ModalContent/MockedData";
-import { ModalImageGalleryProps as Props } from "./ModalImageGallery";
 import Component from "./ModalImageGallery";
+import { ModalImageGalleryProps as Props } from "./ModalImageGallery";
 
 const meta: Meta<typeof Component> = {
   title: "Components/Extensive/Modal/ModalImageGallery",

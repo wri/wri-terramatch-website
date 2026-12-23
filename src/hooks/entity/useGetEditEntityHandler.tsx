@@ -4,7 +4,7 @@ import type { ParsedUrlQuery } from "querystring";
 import { useRef, useState } from "react";
 
 import EntityInformationRequiredModal from "@/components/extensive/EntityInformationRequiredModal";
-import { type StatusBarStatus, getStatusProps } from "@/components/extensive/EntityStatusBar";
+import { getStatusProps, type StatusBarStatus } from "@/components/extensive/EntityStatusBar";
 import EntityStatusModal from "@/components/extensive/EntityStatusModal";
 import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
 import { FormEntity } from "@/connections/Form";

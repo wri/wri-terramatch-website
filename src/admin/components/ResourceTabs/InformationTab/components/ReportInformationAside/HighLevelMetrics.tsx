@@ -1,5 +1,5 @@
 import { Box, Card, Divider, Stack, SxProps, Theme, Typography } from "@mui/material";
-import { type JSX, ComponentType, FC } from "react";
+import { ComponentType, FC, type JSX } from "react";
 import { FunctionField, Labeled, NumberField, useShowContext } from "react-admin";
 
 import { usePlantTotalCount } from "@/components/extensive/Tables/TreeSpeciesTable/hooks";

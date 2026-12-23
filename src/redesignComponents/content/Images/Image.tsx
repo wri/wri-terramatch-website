@@ -3,7 +3,7 @@ import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { CSSProperties, FC, HTMLAttributes, useEffect, useState } from "react";
 
-import { type SizeValue, resolveRemSizeValue } from "@/lib/sizing";
+import { resolveRemSizeValue, type SizeValue } from "@/lib/sizing";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import MenuCustom from "@/redesignComponents/actions/Buttons/Menu/MenuCustom";
 import { EditIcon, PhotoAddIcon, RejectedIcon, VideoIcon } from "@/redesignComponents/foundations/Icons";

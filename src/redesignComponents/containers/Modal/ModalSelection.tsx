@@ -1,4 +1,4 @@
-import { type SystemStyleObject, Box, Flex, List, Text } from "@chakra-ui/react";
+import { Box, Flex, List, type SystemStyleObject, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, PropsWithChildren, ReactNode, useCallback, useMemo } from "react";
 

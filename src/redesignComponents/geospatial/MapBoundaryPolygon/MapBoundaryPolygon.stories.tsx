@@ -4,9 +4,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import BoundaryPolygon from "./BoundaryPolygon.svg?react";
 import {
   type BoundaryStatus,
-  type PolygonStyle,
   FILL_OPACITY,
   POLYGON_VERTICES,
+  type PolygonStyle,
   ROW_TEMPLATE,
   ROWS,
   STATUS_COLORS,

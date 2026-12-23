@@ -4,7 +4,7 @@ import { usePolygonRowHovered, usePolygonRowSelected } from "@/context/polygonTa
 import type { TableRenderRowContext } from "@/redesignComponents/dataDisplay/Table/Table";
 
 import { usePolygonTableInteractionActions } from "./polygonTableInteractionContext";
-import { type PolygonTableRow, PolygonRow } from "./PolygonTableRow";
+import { PolygonRow, type PolygonTableRow } from "./PolygonTableRow";
 
 type PolygonTableRowConnectedProps = {
   row: PolygonTableRow;

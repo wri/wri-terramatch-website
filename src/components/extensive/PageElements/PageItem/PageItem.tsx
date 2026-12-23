@@ -3,8 +3,8 @@ import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { FC, ReactNode } from "react";
 
-import { IButtonProps } from "@/redesignComponents/actions/Buttons/Button/Button";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
+import { IButtonProps } from "@/redesignComponents/actions/Buttons/Button/Button";
 import MultiActionButton, {
   IMultiActionButtonProps
 } from "@/redesignComponents/actions/Buttons/MultiActionButton/MultiActionButton";

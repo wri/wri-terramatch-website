@@ -1,6 +1,6 @@
 import classNames from "classnames";
-import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import React from "react";
+import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { twMerge as tw } from "tailwind-merge";
 
 import { MenuItemProps } from "@/components/elements/Menu/Menu";

@@ -2,8 +2,8 @@ import { Meta, StoryObj } from "@storybook/react-vite";
 
 import { commentaryFiles } from "@/components/extensive/Modal/ModalContent/MockedData";
 
-import { CommentaryProps as Props } from "./Commentary";
 import Component from "./Commentary";
+import { CommentaryProps as Props } from "./Commentary";
 
 const meta: Meta<typeof Component> = {
   title: "Components/Elements/Commentary",

@@ -52,10 +52,10 @@ import type {
 import { prunePolygonValidationCache } from "../components/polygonEditSave";
 import type { PolygonTableRow } from "../components/PolygonTableRow";
 import {
-  type SitePolygonTableRowSource,
-  type ValidatablePolygon,
   isValidatablePolygon,
-  mapSitePolygonToTableRow
+  mapSitePolygonToTableRow,
+  type SitePolygonTableRowSource,
+  type ValidatablePolygon
 } from "../components/polygonTableRow.utils";
 import {
   closePolygonProgressToast,
@@ -74,16 +74,16 @@ import {
   showPolygonProgressToast
 } from "../utils/polygonOperationToasts";
 import {
-  type PolygonStatusChangeComment,
   buildStatusChangeComment,
-  formatCommentAuthorName
+  formatCommentAuthorName,
+  type PolygonStatusChangeComment
 } from "../utils/polygonStatusChangeComment";
 import {
-  type OverlapFixSelectionSummary,
   buildOverlapFixResultPolygons,
   collectGeometryUuidsForValidationUiClear,
   collectRelatedPartnerUuidsFromFixability,
   extractClippedVersions,
+  type OverlapFixSelectionSummary,
   resolveClippedGeometryUuids
 } from "./overlapFix.utils";
 import { isPolygonBackgroundJob, usePolygonBackgroundJob } from "./usePolygonBackgroundJob";

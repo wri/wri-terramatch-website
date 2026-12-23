@@ -1,5 +1,5 @@
 import type { ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
-import { type OverlapExtraInfo, checkPolygonFixability } from "@/utils/polygonFixValidation";
+import { checkPolygonFixability, type OverlapExtraInfo } from "@/utils/polygonFixValidation";
 
 import { getOverlapCriteria } from "./overlapFix.utils";
 

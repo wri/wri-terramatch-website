@@ -1,5 +1,5 @@
 import { Dictionary, isObject, isString } from "lodash";
-import { type JSX, Fragment } from "react";
+import { Fragment, type JSX } from "react";
 
 export type ListProps<T, U> = U & {
   uniqueId?: string;

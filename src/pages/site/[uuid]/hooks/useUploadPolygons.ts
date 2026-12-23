@@ -2,9 +2,9 @@ import { useT } from "@transifex/react";
 import { useCallback, useMemo, useState } from "react";
 
 import {
+  prepareGeometryForUpload,
   type UploadGeometryResponse,
   type UploadGeometryWithVersionsResponse,
-  prepareGeometryForUpload,
   useCompareGeometry,
   useUploadGeometry,
   useUploadGeometryWithVersions
@@ -21,13 +21,13 @@ import {
 } from "@/utils/polygonAnalytics";
 
 import {
-  type PolygonToastId,
   closePolygonProgressToast,
   completePolygonProgressToast,
   getPolygonOperationToastLabels,
   getUpdatingPolygonsProgressLabel,
   getUploadingPolygonsProgressLabel,
   POLYGON_TOAST_IDS,
+  type PolygonToastId,
   showPolygonProgressToast
 } from "../utils/polygonOperationToasts";
 import {
