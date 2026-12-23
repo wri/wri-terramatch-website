@@ -126,6 +126,11 @@ const useRedirect = () => {
 
       matcher.exact("/")?.redirect("/home");
       matcher.startsWith("/auth")?.redirect("/home");
+      // The admin panel signs out anyone who isn't an admin, so they can't be sent on to an admin page.
+      matcher
+        .when(returnUrl != null)
+        ?.startsWith("/admin")
+        ?.redirect("/home");
       if (returnUrl != null) matcher.redirect(returnUrl);
     } catch (error) {
       if (error instanceof Redirect) {
