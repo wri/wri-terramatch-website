@@ -5,6 +5,7 @@ import React, { Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, u
 import LoadingTable from "@/redesignComponents/dataDisplay/Table/components/LoadingTable";
 import PaginationTable from "@/redesignComponents/navigation/Pagination/PaginationTable";
 
+import TableSortMenu from "./components/TableSortMenu";
 import { findHorizontalScrollContainer } from "./findHorizontalScrollContainer";
 import { scrollToElementTop, TABLE_SCROLL_ANCHOR_ATTRIBUTE } from "./scrollToElementTop";
 import { getTableWrapperStyles, SELECTION_HEADER_HIDDEN_LABEL_STYLES } from "./tableStyles";
@@ -302,6 +303,7 @@ const Table = <T extends BaseRow>({
   );
 
   const showSelectionHeader = selectable && selectionHeader != null;
+  const sortableColumns = useMemo(() => columns.filter(({ sortable }) => sortable === true), [columns]);
   const [selectionHeaderBox, setSelectionHeaderBox] = useState<SelectionHeaderBox | null>(null);
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
@@ -406,11 +408,15 @@ const Table = <T extends BaseRow>({
           right={0}
           height={`${selectionHeaderBox.height}px`}
           align="center"
+          gap={3}
           paddingX={3}
           overflow="hidden"
           bg="neutral.200"
         >
           {selectionHeader}
+          {sortableColumns.length > 0 ? (
+            <TableSortMenu columns={sortableColumns} onSortColumn={handleSortColumn} />
+          ) : null}
         </Flex>
       ) : null}
       {showLoadingAbovePagination && loadingText != null ? (

@@ -58,6 +58,7 @@ import PolygonReviewToolbar from "./components/PolygonReviewToolbar";
 import ProjectContextPicker from "./components/ProjectContextPicker";
 import { useInitialPolygonReviewState } from "./hooks/useInitialPolygonReviewState";
 import { usePolygonReviewAnalytics } from "./hooks/usePolygonReviewAnalytics";
+import { usePolygonSelection } from "./hooks/usePolygonSelection";
 import { useProjectContextFilters } from "./hooks/useProjectContextFilters";
 import { useProjectPolygonBulkActions } from "./hooks/useProjectPolygonBulkActions";
 import { useProjectPolygonIssues } from "./hooks/useProjectPolygonIssues";
@@ -65,6 +66,7 @@ import { PolygonMetricTotals, useProjectPolygonMetrics } from "./hooks/useProjec
 import { useSelectedProjectPolygons } from "./hooks/useSelectedProjectPolygons";
 import { toPolygonReviewTableRow } from "./utils/polygonReviewTableRow";
 import { POLYGON_REVIEW_PATH } from "./utils/polygonReviewUrl";
+import { toSelectAllTotals } from "./utils/polygonSelection";
 import { sortProjectsByName, toProjectFilterQuery } from "./utils/projectContextFilter";
 
 const NO_POLYGONS: SitePolygonLightDto[] = [];
@@ -121,10 +123,20 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     sortField,
     sortDirection
   };
+  const sitePolygonsConnection = useSitePolygons(sitePolygonsProps);
   const [polygonsLoaded, { data: polygons, indexTotal }] = useRetainedWhileReloading(
-    useSitePolygons(sitePolygonsProps),
+    sitePolygonsConnection,
     sitePolygonsProps
   );
+  const [, { indexTotal: matchingPolygonCount }] = useRetainedWhileReloading(sitePolygonsConnection, {
+    selectedProjectUuid,
+    siteUuids,
+    sitePolygonFilter
+  });
+  const lastPageNumber = Math.max(Math.ceil((indexTotal ?? 0) / pageSize), 1);
+  useEffect(() => {
+    if (polygonsLoaded && indexTotal != null && pageNumber > lastPageNumber) setPageNumber(lastPageNumber);
+  }, [indexTotal, lastPageNumber, pageNumber, polygonsLoaded, setPageNumber]);
   const hasNoMatchingPolygons = polygonsLoaded && hasLevel2Filters && indexTotal === 0;
   const pagePolygons = polygons ?? NO_POLYGONS;
   const polygonRows = useMemo(
@@ -134,20 +146,47 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const { selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } =
     useTableSelection<PolygonTableRow>(true, polygonRows);
+  const {
+    isAllSelected,
+    excludedRowIds,
+    selectedCount,
+    selectionHeaderProps,
+    replaceSelection,
+    handleRowSelected: handleSelectAllAwareRowSelected,
+    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
+  } = useTableSelectAll<PolygonTableRow>({
+    pageRows: polygonRows,
+    totalCount: matchingPolygonCount ?? 0,
+    selectedRowIds,
+    setSelectedRowIds,
+    onRowSelected: handleRowSelected,
+    onAllItemsSelected
+  });
   const { selectionPolygons, selectedRows, isSelectionLoading } = useSelectedProjectPolygons({
     projectUuid: selectedProjectUuid,
     pagePolygons,
-    selectedRowIds
+    selectedRowIds,
+    isAllSelected
   });
   useSyncPolygonTableSelectionStore(selectedRowIds);
   const selectedPolygonUuids = useMemo(() => Array.from(selectedRowIds, String), [selectedRowIds]);
+
+  const { polygonSelection, approvableTotals, excludedPolygons } = usePolygonSelection({
+    projectUuid: selectedProjectUuid,
+    siteUuids,
+    filter: sitePolygonFilter,
+    pagePolygons,
+    isAllSelected,
+    excludedRowIds
+  });
 
   const { markNextFilterChange, markUserSelection, trackSortChange } = usePolygonReviewAnalytics({
     polygonFilters,
     search: sitePolygonFilter.search,
     isResultsLoaded: polygonsLoaded,
     resultCount: indexTotal ?? 0,
-    selectedRows
+    selectedRows,
+    selectAllCounts: isAllSelected ? { selected: selectedCount, approvable: approvableTotals?.count } : undefined
   });
   const resetPolygonFilters = useCallback(
     (source: "cleared_all" | "silent") => {
@@ -158,20 +197,6 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     [handleClearPolygonFilters, markNextFilterChange, polygonFilters]
   );
   const clearPolygonFilters = useCallback(() => resetPolygonFilters("cleared_all"), [resetPolygonFilters]);
-  const {
-    selectedCount,
-    selectionHeaderProps,
-    replaceSelection,
-    handleRowSelected: handleSelectAllAwareRowSelected,
-    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
-  } = useTableSelectAll<PolygonTableRow>({
-    pageRows: polygonRows,
-    totalCount: indexTotal ?? 0,
-    selectedRowIds,
-    setSelectedRowIds,
-    onRowSelected: handleRowSelected,
-    onAllItemsSelected
-  });
   const selectionHeaderLabels = useMemo<Partial<TableSelectionHeaderLabels>>(
     () => ({
       allSelected: total => t("All {total} polygons that match the filters are selected", { total }),
@@ -194,6 +219,15 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     },
     [handleSelectAllAwareAllItemsSelected, markUserSelection]
   );
+  const { onSelectAll, onUndo } = selectionHeaderProps;
+  const handleTrackedSelectAll = useCallback(() => {
+    markUserSelection();
+    onSelectAll();
+  }, [markUserSelection, onSelectAll]);
+  const handleTrackedUndo = useCallback(() => {
+    markUserSelection();
+    onUndo();
+  }, [markUserSelection, onUndo]);
   const handleTrackedSortChange = useCallback<typeof handleSortChange>(
     sortColumn => {
       trackSortChange(sortColumn);
@@ -363,11 +397,13 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const polygonBulkActions = useProjectPolygonBulkActions({
     projectUuid: selectedProjectUuid,
-    pagePolygons,
     polygons: selectionPolygons,
     selectedRows,
     selectedRowIds,
-    setSelectedRowIds: replaceSelection
+    setSelectedRowIds: replaceSelection,
+    polygonSelection,
+    approvableTotals,
+    selectedCount
   });
   const {
     validationZoomPolygonUuids,
@@ -376,7 +412,11 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     selectedRestorationAreaRounded
   } = polygonBulkActions;
   const selectedMetrics = useMemo<PolygonMetricTotals | null | undefined>(() => {
-    if (selectedRowIds.size === 0) return undefined;
+    if (selectedRowIds.size === 0 && !isAllSelected) return undefined;
+    if (isAllSelected) {
+      const matchingTotals = metrics.filtered ?? metrics.project;
+      return matchingTotals == null ? null : toSelectAllTotals(matchingTotals, excludedPolygons, selectedCount);
+    }
     if (isSelectionLoading) return null;
     return {
       polygonCount: selectedRows.length,
@@ -384,7 +424,12 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
       restorationAreaHa: selectedRestorationAreaRounded
     };
   }, [
+    excludedPolygons,
+    isAllSelected,
     isSelectionLoading,
+    metrics.filtered,
+    metrics.project,
+    selectedCount,
     selectedRestorationAreaRounded,
     selectedRowIds.size,
     selectedRows.length,
@@ -537,7 +582,12 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
                   onSortChange={handleTrackedSortChange}
                   selectionHeader={
                     selectedCount > 0 && !polygonFilters.showDeleted ? (
-                      <TableSelectionHeader {...selectionHeaderProps} labels={selectionHeaderLabels} />
+                      <TableSelectionHeader
+                        {...selectionHeaderProps}
+                        onSelectAll={handleTrackedSelectAll}
+                        onUndo={handleTrackedUndo}
+                        labels={selectionHeaderLabels}
+                      />
                     ) : undefined
                   }
                 />

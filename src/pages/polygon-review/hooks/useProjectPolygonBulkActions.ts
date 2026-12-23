@@ -3,14 +3,18 @@ import { noop } from "lodash";
 import { useCallback, useMemo } from "react";
 
 import { pruneSitePolygonsCache } from "@/connections/SitePolygons";
-import { usePolygonValidations } from "@/connections/Validation";
 import { useMapAreaContext } from "@/context/mapArea.provider";
 import { usePolygonTableLockLabel } from "@/context/polygonActionLock.store";
 import { usePolygonEditDrawer } from "@/context/polygonEditDrawer.provider";
 import { openPolygonEditDrawerForPolygonId } from "@/context/polygonEditDrawer.utils";
 import { setPolygonTableHoveredUuid } from "@/context/polygonTableInteraction.store";
-import type { SitePolygonLightDto, ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import type {
+  SitePolygonLightDto,
+  SitePolygonSelectionAttributes,
+  ValidationDto
+} from "@/generated/v3/researchService/researchServiceSchemas";
 import Log from "@/utils/log";
+import { getPolygonsAnalyticsEntity, trackBulkActionCompleted } from "@/utils/polygonAnalytics";
 
 import { buildPolygonValidationsMap } from "../../site/[uuid]/components/Modals/validationCriteria";
 import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableRow";
@@ -18,20 +22,26 @@ import type { OverlapFixSelectionSummary } from "../../site/[uuid]/hooks/overlap
 import { useMapPopupReviewActions } from "../../site/[uuid]/hooks/useMapPopupReviewActions";
 import { usePolygonValidationJob } from "../../site/[uuid]/hooks/usePolygonValidationJob";
 import { useSelectedSitePolygons } from "../../site/[uuid]/hooks/useSelectedSitePolygons";
-import { useSitePolygonBulkActions } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
+import {
+  type PolygonDownloadFormat,
+  useSitePolygonBulkActions
+} from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import { useSitePolygonReviewActions } from "../../site/[uuid]/hooks/useSitePolygonReviewActions";
 import {
   useSitePolygonValidationPoll,
   useSitePolygonValidationState
 } from "../../site/[uuid]/hooks/useSitePolygonValidationPolling";
 import { showPolygonErrorToast } from "../../site/[uuid]/utils/polygonOperationToasts";
+import type { ApprovableTotals } from "./useApprovableSelectionTotals";
+import { usePolygonExport } from "./usePolygonExport";
+import { useSelectAllPolygonActions } from "./useSelectAllPolygonActions";
 
 const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
   overlapCandidates: [],
   fixableCandidates: [],
   notFixableCandidates: []
 };
-const fetchNoOverlapValidations = async (): Promise<ValidationDto[] | undefined> => undefined;
+const skipValidationsFetch = async (): Promise<ValidationDto[] | undefined> => undefined;
 
 const refetchPolygons = async () => {
   pruneSitePolygonsCache();
@@ -39,20 +49,24 @@ const refetchPolygons = async () => {
 
 type UseProjectPolygonBulkActionsParams = {
   projectUuid: string | null;
-  pagePolygons: SitePolygonLightDto[];
   polygons: SitePolygonLightDto[];
   selectedRows: PolygonTableRow[];
   selectedRowIds: Set<string | number>;
   setSelectedRowIds: (ids: Set<string | number>) => void;
+  polygonSelection: SitePolygonSelectionAttributes | undefined;
+  approvableTotals: ApprovableTotals | undefined;
+  selectedCount: number;
 };
 
 export const useProjectPolygonBulkActions = ({
   projectUuid,
-  pagePolygons,
   polygons,
   selectedRows,
   selectedRowIds,
-  setSelectedRowIds
+  setSelectedRowIds,
+  polygonSelection,
+  approvableTotals,
+  selectedCount
 }: UseProjectPolygonBulkActionsParams) => {
   const t = useT();
   const entityUuid = projectUuid ?? "";
@@ -79,16 +93,9 @@ export const useProjectPolygonBulkActions = ({
 
   const validationState = useSitePolygonValidationState();
 
-  const pagePolygonUuids = useMemo(
-    () =>
-      pagePolygons.map(polygon => polygon.polygonUuid).filter((uuid): uuid is string => uuid != null && uuid !== ""),
-    [pagePolygons]
-  );
-  const { validations: pageValidations, fetchValidations: fetchPageValidations } =
-    usePolygonValidations(pagePolygonUuids);
   const polygonValidations = useMemo(
-    () => buildPolygonValidationsMap([...pageValidations, ...validationState.supplementalValidations]),
-    [pageValidations, validationState.supplementalValidations]
+    () => buildPolygonValidationsMap(validationState.supplementalValidations),
+    [validationState.supplementalValidations]
   );
 
   const selection = useSelectedSitePolygons({
@@ -113,8 +120,8 @@ export const useProjectPolygonBulkActions = ({
     hasSelectedOverlapFailure: false,
     clearBulkTableSelection,
     refetchPolygons,
-    fetchAllValidationPages: fetchPageValidations,
-    fetchOverlapValidations: fetchNoOverlapValidations,
+    fetchAllValidationPages: skipValidationsFetch,
+    fetchOverlapValidations: skipValidationsFetch,
     onOverlapFixResultsOpen: noop,
     onValidationJobsStarted: validationState.handleValidationJobsStarted,
     onValidationPendingClear: validationState.clearValidationPending,
@@ -138,8 +145,8 @@ export const useProjectPolygonBulkActions = ({
     validationPollingGenerationRef: validationState.validationPollingGenerationRef,
     clearValidationPending: validationState.clearValidationPending,
     refetchPolygons,
-    fetchPageValidations,
-    fetchOverlapValidations: fetchNoOverlapValidations,
+    fetchPageValidations: skipValidationsFetch,
+    fetchOverlapValidations: skipValidationsFetch,
     isEditPolygonOpen,
     showValidationResultsModalIfPending: bulkActions.showValidationResultsModalIfPending,
     cancelPendingValidationResultsModal: bulkActions.cancelPendingValidationResultsModal,
@@ -193,6 +200,48 @@ export const useProjectPolygonBulkActions = ({
     openPolygonEditDrawerByPolygonId: openEditDrawer
   });
 
+  const analyticsEntity = useMemo(
+    () => getPolygonsAnalyticsEntity("projects", entityUuid, polygonSelection?.siteUuids ?? []),
+    [entityUuid, polygonSelection]
+  );
+  const { startExport, isExporting } = usePolygonExport(projectUuid ?? undefined);
+  const { handleBulkDownloadClick: downloadSelectedRows } = bulkActions;
+  const handleBulkDownloadClick = useCallback(
+    (format: PolygonDownloadFormat) => {
+      if (polygonSelection == null) {
+        downloadSelectedRows(format);
+        return;
+      }
+      clearBulkTableSelection();
+      void startExport(format, polygonSelection, selectedCount, () =>
+        trackBulkActionCompleted({ ...analyticsEntity, actionType: "download", polygonCount: selectedCount })
+      );
+    },
+    [analyticsEntity, clearBulkTableSelection, downloadSelectedRows, polygonSelection, selectedCount, startExport]
+  );
+
+  const selectAllActions = useSelectAllPolygonActions({
+    polygonSelection,
+    selectedCount,
+    approvableTotals,
+    analyticsEntity,
+    clearBulkTableSelection
+  });
+  const rowHandlers = {
+    handleBulkRunValidation: bulkActions.handleBulkRunValidation,
+    handleOpenDeletePolygonModal: bulkActions.handleOpenDeletePolygonModal,
+    handleBulkEditDetails: bulkActions.handleBulkEditDetails,
+    handleOpenApprovePolygonModal: reviewActions.handleOpenApprovePolygonModal,
+    handleOpenRequestInformationModal: reviewActions.handleOpenRequestInformationModal
+  };
+  const selectAllHandlers: typeof rowHandlers = {
+    handleBulkRunValidation: selectAllActions.runValidation,
+    handleOpenDeletePolygonModal: selectAllActions.openDelete,
+    handleBulkEditDetails: selectAllActions.openEdit,
+    handleOpenApprovePolygonModal: selectAllActions.openApprove,
+    handleOpenRequestInformationModal: selectAllActions.openRequestInformation
+  };
+
   const { pendingValidationPolygonUuids } = validationState;
   const { isValidatingPolygons } = bulkActions;
   const isValidationInProgress = isValidatingPolygons || pendingValidationPolygonUuids.length > 0;
@@ -208,6 +257,11 @@ export const useProjectPolygonBulkActions = ({
     selectedRestorationAreaRounded: selection.selectedRestorationAreaRounded,
     bulkActions,
     reviewActions,
+    handleBulkDownloadClick,
+    ...(polygonSelection == null ? rowHandlers : selectAllHandlers),
+    selectAllActions,
+    approvableTotals,
+    isDownloading: bulkActions.isDownloadingSelectedPolygons || isExporting,
     polygonValidations,
     pendingValidationPolygonUuids,
     validationZoomPolygonUuids: validationState.validationZoomPolygonUuids,

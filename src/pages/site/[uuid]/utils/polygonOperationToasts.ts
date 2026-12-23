@@ -64,10 +64,15 @@ export const showPolygonBackgroundJobToast = (
 
 export const closePolygonProgressToast = (id: PolygonToastId | PolygonBackgroundToastId) => closeToast(id);
 
-export const completePolygonProgressToast = (id: PolygonToastId | PolygonBackgroundToastId, label: string) =>
+export const completePolygonProgressToast = (
+  id: PolygonToastId | PolygonBackgroundToastId,
+  label: string,
+  caption?: string
+) =>
   showToast({
     id,
     label,
+    caption,
     type: "success",
     placement: POLYGON_TOAST_PLACEMENT,
     duration: POLYGON_TOAST_DURATION_MS
@@ -150,7 +155,8 @@ export type PolygonBackgroundJob =
   | "submitting"
   | "requestingInformation"
   | "savingChanges"
-  | "fixingOverlaps";
+  | "fixingOverlaps"
+  | "validating";
 
 export type PolygonBackgroundJobToastLabels = { label: string; caption: string };
 
@@ -160,8 +166,9 @@ export const getPolygonBackgroundJobCaption = (t: TranslateFn) =>
 export const getPolygonBackgroundJobToastLabels = (
   t: TranslateFn,
   job: PolygonBackgroundJob,
-  count: number
+  polygonCount: number
 ): PolygonBackgroundJobToastLabels => {
+  const count = polygonCount.toLocaleString();
   const caption = getPolygonBackgroundJobCaption(t);
   switch (job) {
     case "downloading":
@@ -180,12 +187,22 @@ export const getPolygonBackgroundJobToastLabels = (
     case "savingChanges":
       return { label: t("Saving changes to {count} polygons", { count }), caption };
     case "fixingOverlaps":
-      return { label: getFixingOverlapsJobLabel(t, count), caption };
+      return { label: getFixingOverlapsJobLabel(t, polygonCount), caption };
+    case "validating":
+      return { label: getValidatingJobLabel(t, polygonCount), caption };
   }
 };
 
 export const getValidatingJobLabel = (t: TranslateFn, count: number) =>
-  polygonCountLabel(count, t("Validating 1 polygon"), t("Validating {count} polygons", { count }));
+  polygonCountLabel(
+    count,
+    t("Validating 1 polygon"),
+    t("Validating {count} polygons", { count: count.toLocaleString() })
+  );
 
 export const getFixingOverlapsJobLabel = (t: TranslateFn, count: number) =>
-  polygonCountLabel(count, t("Fixing overlaps in 1 polygon"), t("Fixing overlaps in {count} polygons", { count }));
+  polygonCountLabel(
+    count,
+    t("Fixing overlaps in 1 polygon"),
+    t("Fixing overlaps in {count} polygons", { count: count.toLocaleString() })
+  );

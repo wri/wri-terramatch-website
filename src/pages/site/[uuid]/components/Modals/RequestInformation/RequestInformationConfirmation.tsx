@@ -2,14 +2,11 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback, useEffect, useState } from "react";
 
-import { useMyUser } from "@/connections/User";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import CommentInput from "@/redesignComponents/content/Message/CommentInput";
-import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
 
-import { formatCommentAuthorName } from "../../../utils/polygonStatusChangeComment";
 import type { PolygonTableRow } from "../../PolygonTableRow";
 import PolygonApprovalTable from "../ApprovePolygon/PolygonApprovalTable";
+import InformationRequestCommentBox from "./InformationRequestCommentBox";
 
 export interface RequestInformationConfirmationProps {
   open: boolean;
@@ -25,11 +22,9 @@ const RequestInformationConfirmation: FC<RequestInformationConfirmationProps> = 
   onRequestInformation
 }) => {
   const t = useT();
-  const [, { user }] = useMyUser();
   const [isSaving, setIsSaving] = useState(false);
   const [comment, setComment] = useState("");
 
-  const currentUserName = formatCommentAuthorName(user?.firstName, user?.lastName);
   const isCommentMissing = comment.trim() === "";
 
   useEffect(() => {
@@ -79,30 +74,7 @@ const RequestInformationConfirmation: FC<RequestInformationConfirmationProps> = 
               />
             </Box>
           </Box>
-          <Box bg="warning.100">
-            <SimpleDivider backgroundColor="warning.300" />
-            <Box px={4} pt={2} pb={4}>
-              <Flex alignItems="center" gap={0.5}>
-                <Text textStyle="400-bold" color="primary.900">
-                  {t("Comment")}
-                </Text>
-                <Text as="span" textStyle="400-bold" color="error.500">
-                  *
-                </Text>
-              </Flex>
-              <Text textStyle="400" color="neutral.900" mb={2}>
-                {t("Add a comment about the information required.")}
-              </Text>
-              <CommentInput
-                name={currentUserName}
-                placeholder={t("Describe what needs to be updated or clarified...")}
-                value={comment}
-                onValueChange={setComment}
-                showSendIcon={false}
-                showAttachFileIcon={false}
-              />
-            </Box>
-          </Box>
+          <InformationRequestCommentBox comment={comment} onCommentChange={setComment} />
         </Flex>
       }
       confirmButton={{
