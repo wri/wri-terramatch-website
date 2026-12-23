@@ -1,4 +1,4 @@
-import DOMPurify from "isomorphic-dompurify";
+import DOMPurify from "dompurify";
 
 /**
  * Removes anything that could run script from HTML that's about to be put on the page. Beyond DOMPurify's
