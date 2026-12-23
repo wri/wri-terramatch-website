@@ -22,8 +22,9 @@ import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableR
 import { isPolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackgroundJob";
 import type { PolygonDownloadFormat } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import type { ProjectPolygonBulkActions } from "../hooks/useProjectPolygonBulkActions";
+import SelectAllApproveConfirmation from "./SelectAllApproveConfirmation";
 import SelectAllDeleteEdit from "./SelectAllDeleteEdit";
-import SelectAllStatusConfirmation from "./SelectAllStatusConfirmation";
+import SelectAllRequestInformationConfirmation from "./SelectAllRequestInformationConfirmation";
 
 type PolygonReviewBulkActionsProps = {
   actions: ProjectPolygonBulkActions;
@@ -164,12 +165,19 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         selectedRows={selectedRows}
         selectedCount={selectedCount}
       />
-      <SelectAllStatusConfirmation
-        pendingStatusChange={actions.pendingStatusChange}
+      <SelectAllApproveConfirmation
+        open={actions.selectAllActions.isApproveOpen}
         approvableTotals={actions.approvableTotals}
+        selectedCount={selectedCount}
         projectUuid={projectUuid}
-        onClose={actions.closeStatusConfirmation}
-        onConfirm={actions.confirmStatusChange}
+        onClose={actions.selectAllActions.closeStatusConfirmation}
+        onConfirm={actions.selectAllActions.approveSelection}
+      />
+      <SelectAllRequestInformationConfirmation
+        open={actions.selectAllActions.isRequestInformationOpen}
+        selectedCount={selectedCount}
+        onClose={actions.selectAllActions.closeStatusConfirmation}
+        onConfirm={actions.selectAllActions.requestInformationForSelection}
       />
       <PolygonApproved
         open={bulkActions.showPolygonApprovedModal && bulkActions.approvedPolygonNames.length > 0}

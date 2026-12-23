@@ -214,44 +214,31 @@ export const useProjectPolygonBulkActions = ({
     [clearBulkTableSelection, downloadSelectedRows, polygonSelection, selectedCount, startExport]
   );
 
-  const { runValidation, pendingStatusChange, openStatusConfirmation, closeStatusConfirmation, confirmStatusChange } =
-    useSelectAllPolygonActions(clearBulkTableSelection, approvableTotals);
-  const { handleBulkRunValidation: runValidationOnRows } = bulkActions;
-  const handleBulkRunValidation = useCallback(() => {
-    if (polygonSelection == null) {
-      runValidationOnRows();
-      return;
-    }
-    runValidation(polygonSelection, selectedCount);
-  }, [polygonSelection, runValidation, runValidationOnRows, selectedCount]);
-  const {
-    handleOpenApprovePolygonModal: openApproveForRows,
-    handleOpenRequestInformationModal: openRequestInformationForRows
-  } = reviewActions;
-  const handleOpenApprovePolygonModal = useCallback(() => {
-    if (polygonSelection == null) {
-      openApproveForRows();
-      return;
-    }
-    openStatusConfirmation("approve", polygonSelection, selectedCount);
-  }, [openApproveForRows, openStatusConfirmation, polygonSelection, selectedCount]);
-  const handleOpenRequestInformationModal = useCallback(() => {
-    if (polygonSelection == null) {
-      openRequestInformationForRows();
-      return;
-    }
-    openStatusConfirmation("requestInformation", polygonSelection, selectedCount);
-  }, [openRequestInformationForRows, openStatusConfirmation, polygonSelection, selectedCount]);
-
+  const selectAllActions = useSelectAllPolygonActions({
+    polygonSelection,
+    selectedCount,
+    approvableTotals,
+    clearBulkTableSelection
+  });
   const selectAllDeleteEdit = useSelectAllDeleteEditActions({
     polygonSelection,
     selectedCount,
     clearBulkTableSelection
   });
-  const { openDelete, openEdit } = selectAllDeleteEdit;
-  const { handleOpenDeletePolygonModal: openDeleteForRows, handleBulkEditDetails: openEditForRows } = bulkActions;
-  const handleOpenDeletePolygonModal = polygonSelection == null ? openDeleteForRows : openDelete;
-  const handleBulkEditDetails = polygonSelection == null ? openEditForRows : openEdit;
+  const rowHandlers = {
+    handleBulkRunValidation: bulkActions.handleBulkRunValidation,
+    handleOpenDeletePolygonModal: bulkActions.handleOpenDeletePolygonModal,
+    handleBulkEditDetails: bulkActions.handleBulkEditDetails,
+    handleOpenApprovePolygonModal: reviewActions.handleOpenApprovePolygonModal,
+    handleOpenRequestInformationModal: reviewActions.handleOpenRequestInformationModal
+  };
+  const selectAllHandlers: typeof rowHandlers = {
+    handleBulkRunValidation: selectAllActions.runValidation,
+    handleOpenDeletePolygonModal: selectAllDeleteEdit.openDelete,
+    handleBulkEditDetails: selectAllDeleteEdit.openEdit,
+    handleOpenApprovePolygonModal: selectAllActions.openApprove,
+    handleOpenRequestInformationModal: selectAllActions.openRequestInformation
+  };
 
   const { pendingValidationPolygonUuids } = validationState;
   const { isValidatingPolygons } = bulkActions;
@@ -269,16 +256,10 @@ export const useProjectPolygonBulkActions = ({
     bulkActions,
     reviewActions,
     handleBulkDownloadClick,
-    handleBulkRunValidation,
-    handleOpenDeletePolygonModal,
-    handleBulkEditDetails,
+    ...(polygonSelection == null ? rowHandlers : selectAllHandlers),
+    selectAllActions,
     selectAllDeleteEdit,
-    handleOpenApprovePolygonModal,
-    handleOpenRequestInformationModal,
-    pendingStatusChange,
     approvableTotals,
-    closeStatusConfirmation,
-    confirmStatusChange,
     isDownloading: bulkActions.isDownloadingSelectedPolygons || isExporting,
     polygonValidations,
     pendingValidationPolygonUuids,

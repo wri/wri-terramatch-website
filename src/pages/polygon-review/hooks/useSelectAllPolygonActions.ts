@@ -1,5 +1,5 @@
 import { useT } from "@transifex/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { pruneSitePolygonsCache, updateSitePolygonStatusForSelection } from "@/connections/SitePolygons";
 import { validatePolygonSelection } from "@/connections/Validation";
@@ -12,95 +12,109 @@ import { usePolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackg
 import { toApprovableFilter } from "../utils/polygonSelection";
 import type { ApprovableTotals } from "./useApprovableSelectionTotals";
 
-export type SelectAllStatusAction = "approve" | "requestInformation";
+type SelectAllStatusAction = "approve" | "requestInformation";
 
-export type PendingSelectAllStatusChange = {
-  action: SelectAllStatusAction;
-  selection: SitePolygonSelectionAttributes;
-  count: number;
+type UseSelectAllPolygonActionsParams = {
+  polygonSelection: SitePolygonSelectionAttributes | undefined;
+  selectedCount: number;
+  approvableTotals: ApprovableTotals | undefined;
+  clearBulkTableSelection: () => void;
 };
 
-const STATUS_BY_ACTION = {
-  approve: POLYGON_APPROVED,
-  requestInformation: POLYGON_INFORMATION_REQUIRED
-} as const;
-
-export const useSelectAllPolygonActions = (
-  clearBulkTableSelection: () => void,
-  approvableTotals: ApprovableTotals | undefined
-) => {
+export const useSelectAllPolygonActions = ({
+  polygonSelection,
+  selectedCount,
+  approvableTotals,
+  clearBulkTableSelection
+}: UseSelectAllPolygonActionsParams) => {
   const t = useT();
   const { invalidatePolygonMapTiles } = useMapAreaContext();
   const runPolygonBackgroundJob = usePolygonBackgroundJob();
-  const [pendingStatusChange, setPendingStatusChange] = useState<PendingSelectAllStatusChange | null>(null);
+  const [pendingStatusAction, setPendingStatusAction] = useState<SelectAllStatusAction | null>(null);
 
-  const runValidation = useCallback(
-    (selection: SitePolygonSelectionAttributes, count: number) => {
-      clearBulkTableSelection();
-      void runPolygonBackgroundJob({
-        job: "validating",
-        polygonCount: count,
-        completeLabel: t("Validation Complete"),
-        completeCaption: summary =>
-          summary == null
-            ? undefined
-            : t("{passed} passed, {partial} partially passed, {failed} failed", {
-                passed: summary.passedPolygons,
-                partial: summary.partialPolygons,
-                failed: summary.failedPolygons
-              }),
-        errorLabel: t("Failed to Validate Polygons"),
-        run: async () => {
-          const summary = await validatePolygonSelection(selection);
-          pruneSitePolygonsCache();
-          invalidatePolygonMapTiles();
-          return summary;
-        }
-      });
-    },
-    [clearBulkTableSelection, invalidatePolygonMapTiles, runPolygonBackgroundJob, t]
-  );
+  useEffect(() => {
+    if (polygonSelection == null) setPendingStatusAction(null);
+  }, [polygonSelection]);
 
-  const openStatusConfirmation = useCallback(
-    (action: SelectAllStatusAction, selection: SitePolygonSelectionAttributes, count: number) =>
-      setPendingStatusChange({ action, selection, count }),
-    []
-  );
+  const runValidation = useCallback(() => {
+    if (polygonSelection == null) return;
 
-  const closeStatusConfirmation = useCallback(() => setPendingStatusChange(null), []);
+    clearBulkTableSelection();
+    void runPolygonBackgroundJob({
+      job: "validating",
+      polygonCount: selectedCount,
+      completeLabel: t("Validation Complete"),
+      completeCaption: summary =>
+        summary == null
+          ? undefined
+          : t("{passed} passed, {partial} partially passed, {failed} failed", {
+              passed: summary.passedPolygons,
+              partial: summary.partialPolygons,
+              failed: summary.failedPolygons
+            }),
+      errorLabel: t("Failed to Validate Polygons"),
+      run: async () => {
+        const summary = await validatePolygonSelection(polygonSelection);
+        pruneSitePolygonsCache();
+        invalidatePolygonMapTiles();
+        return summary;
+      }
+    });
+  }, [clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, selectedCount, t]);
 
-  const confirmStatusChange = useCallback(
+  const openApprove = useCallback(() => setPendingStatusAction("approve"), []);
+  const openRequestInformation = useCallback(() => setPendingStatusAction("requestInformation"), []);
+  const closeStatusConfirmation = useCallback(() => setPendingStatusAction(null), []);
+
+  const approveSelection = useCallback(
     (comment: string) => {
-      if (pendingStatusChange == null) return;
-      const { action, selection, count } = pendingStatusChange;
-      const isApprove = action === "approve";
-      const statusSelection = isApprove ? toApprovableFilter(selection) : selection;
-      const polygonCount = isApprove ? approvableTotals?.count : count;
-      if (statusSelection == null || polygonCount == null || polygonCount === 0) return;
+      const approvableSelection = polygonSelection == null ? null : toApprovableFilter(polygonSelection);
+      if (approvableSelection == null || approvableTotals == null || approvableTotals.count === 0) return;
 
-      setPendingStatusChange(null);
       clearBulkTableSelection();
       void runPolygonBackgroundJob({
-        job: isApprove ? "approving" : "requestingInformation",
-        polygonCount,
-        completeLabel: isApprove ? t("Polygons approved") : t("Information requested"),
-        errorLabel: isApprove ? t("Error Approving Polygons") : t("Error Requesting Information for Polygons"),
+        job: "approving",
+        polygonCount: approvableTotals.count,
+        completeLabel: t("Polygons approved"),
+        errorLabel: t("Error Approving Polygons"),
         run: async () => {
-          await updateSitePolygonStatusForSelection(statusSelection, STATUS_BY_ACTION[action], comment);
+          await updateSitePolygonStatusForSelection(approvableSelection, POLYGON_APPROVED, comment);
           ApiSlice.pruneCache("auditStatuses");
           invalidatePolygonMapTiles();
         }
       });
     },
-    [
-      approvableTotals?.count,
-      clearBulkTableSelection,
-      invalidatePolygonMapTiles,
-      pendingStatusChange,
-      runPolygonBackgroundJob,
-      t
-    ]
+    [approvableTotals, clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, t]
   );
 
-  return { runValidation, pendingStatusChange, openStatusConfirmation, closeStatusConfirmation, confirmStatusChange };
+  const requestInformationForSelection = useCallback(
+    (comment: string) => {
+      if (polygonSelection == null) return;
+
+      clearBulkTableSelection();
+      void runPolygonBackgroundJob({
+        job: "requestingInformation",
+        polygonCount: selectedCount,
+        completeLabel: t("Information requested"),
+        errorLabel: t("Error Requesting Information for Polygons"),
+        run: async () => {
+          await updateSitePolygonStatusForSelection(polygonSelection, POLYGON_INFORMATION_REQUIRED, comment);
+          ApiSlice.pruneCache("auditStatuses");
+          invalidatePolygonMapTiles();
+        }
+      });
+    },
+    [clearBulkTableSelection, invalidatePolygonMapTiles, polygonSelection, runPolygonBackgroundJob, selectedCount, t]
+  );
+
+  return {
+    isApproveOpen: pendingStatusAction === "approve",
+    isRequestInformationOpen: pendingStatusAction === "requestInformation",
+    runValidation,
+    openApprove,
+    openRequestInformation,
+    closeStatusConfirmation,
+    approveSelection,
+    requestInformationForSelection
+  };
 };

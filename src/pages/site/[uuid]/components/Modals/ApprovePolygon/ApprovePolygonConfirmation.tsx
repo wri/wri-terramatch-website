@@ -2,9 +2,7 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
-import { useMyUser } from "@/connections/User";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import CommentInput from "@/redesignComponents/content/Message/CommentInput";
 import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
 import { WarningIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
@@ -12,13 +10,11 @@ import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessa
 import { formatPolygonTargetId, trackPolygonApprovalWarningResolved } from "@/utils/polygonAnalytics";
 
 import type { PolygonTableRow } from "../../PolygonTableRow";
+import ApprovalCommentBox from "./ApprovalCommentBox";
 import ApprovedProjectArea from "./ApprovedProjectArea";
 import { sumAreaBeingApproved } from "./approvePolygonAreaStats";
 import PolygonApprovalTable from "./PolygonApprovalTable";
 import { useApprovedProjectAreaStats } from "./useApprovedProjectAreaStats";
-
-const formatAuthorName = (firstName?: string | null, lastName?: string | null): string =>
-  firstName == null && lastName == null ? "Unknown User" : `${firstName ?? ""} ${lastName ?? ""}`.trim();
 
 export interface ApprovePolygonConfirmationProps {
   open: boolean;
@@ -36,7 +32,6 @@ const ApprovePolygonConfirmation: FC<ApprovePolygonConfirmationProps> = ({
   onApprove
 }) => {
   const t = useT();
-  const [, { user }] = useMyUser();
   const [isSaving, setIsSaving] = useState(false);
   const [comment, setComment] = useState("");
 
@@ -49,8 +44,6 @@ const ApprovePolygonConfirmation: FC<ApprovePolygonConfirmationProps> = ({
     }
     setSelectedRowIds(new Set(polygons.map(polygon => polygon.id)));
   }, [open, polygons, setSelectedRowIds]);
-
-  const currentUserName = formatAuthorName(user?.firstName, user?.lastName);
 
   const areaBeingApproved = useMemo(() => sumAreaBeingApproved(selectedRows), [selectedRows]);
   const areaStats = useApprovedProjectAreaStats(projectUuid, open, areaBeingApproved);
@@ -132,21 +125,7 @@ const ApprovePolygonConfirmation: FC<ApprovePolygonConfirmationProps> = ({
             <SimpleDivider className="mb-4 mt-0.5" />
             <ApprovedProjectArea areaStats={areaStats} />
           </Box>
-          <Box bg="neutral.200" mb={-0.5}>
-            <SimpleDivider />
-            <CommentInput
-              label={t("Comment")}
-              showOptionalLabel={true}
-              caption={t("Add a comment about this approval.")}
-              name={currentUserName}
-              placeholder={t("Write a message...")}
-              value={comment}
-              onValueChange={setComment}
-              showSendIcon={false}
-              showAttachFileIcon={false}
-              className="px-4 pt-2 pb-4"
-            />
-          </Box>
+          <ApprovalCommentBox comment={comment} onCommentChange={setComment} />
         </Flex>
       }
       confirmButton={{
