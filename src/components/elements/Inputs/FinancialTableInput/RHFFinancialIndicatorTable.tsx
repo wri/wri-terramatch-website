@@ -11,7 +11,7 @@ import React, {
   useState
 } from "react";
 import { useResourceContext } from "react-admin";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 
 import { DataMutationCallback, useTableData } from "@/components/elements/Inputs/FinancialTableInput/useTableData";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";

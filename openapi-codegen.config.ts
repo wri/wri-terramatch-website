@@ -1,14 +1,17 @@
 import { defineConfig } from "@openapi-codegen/cli";
-import { Config } from "@openapi-codegen/cli/lib/types";
 import { generateFetchers, generateSchemaTypes } from "@openapi-codegen/typescript";
-import { ConfigBase, Context } from "@openapi-codegen/typescript/lib/generators/types";
 import c from "case";
 import dotenv from "dotenv";
 import _ from "lodash";
-import { isReferenceObject, OperationObject, PathItemObject, SchemaObject } from "openapi3-ts";
+import { isReferenceObject, OperationObject, PathItemObject, ReferenceObject, SchemaObject } from "openapi3-ts/oas30";
 import { Project, ts } from "ts-morph";
 
 const f = ts.factory;
+
+// The codegen packages don't export these types, so they're taken from the functions that use them.
+type Config = Parameters<typeof defineConfig>[0][string];
+type Context = Parameters<typeof generateSchemaTypes>[0];
+type ConfigBase = NonNullable<Parameters<typeof generateSchemaTypes>[1]>;
 
 dotenv.config();
 
@@ -229,15 +232,16 @@ const generateConstants = async (context: Context, config: ConfigBase) => {
       const schema = okResponse?.content?.["application/json"]?.schema as SchemaObject;
       if (schema == null) return;
 
-      const schemaProperties: _.Dictionary<SchemaObject>[] =
+      const schemaProperties: _.Dictionary<SchemaObject | ReferenceObject>[] =
         schema.oneOf == null
           ? [schema.properties!]
           : (schema.oneOf as SchemaObject[]).map(({ properties }) => properties!);
       for (const schema of schemaProperties) {
-        for (const definition of [schema.data, schema.included]) {
+        // The data and included members of a v3 API response are always inline schemas.
+        for (const definition of [schema.data, schema.included] as (SchemaObject | undefined)[]) {
           if (definition == null) continue;
 
-          const allDtoProperties: _.Dictionary<SchemaObject>[] = [];
+          const allDtoProperties: _.Dictionary<SchemaObject | ReferenceObject>[] = [];
           if (definition.type === "object") allDtoProperties.push(definition.properties!);
           else {
             if ((definition.items! as SchemaObject).oneOf != null) {
@@ -249,8 +253,8 @@ const generateConstants = async (context: Context, config: ConfigBase) => {
             }
           }
           for (const dtoProperties of allDtoProperties) {
-            const type = dtoProperties.type!.example as string;
-            const dtoName = (dtoProperties.attributes!["$ref"] as string).split("/").pop();
+            const type = (dtoProperties.type as SchemaObject | undefined)?.example as string | undefined;
+            const dtoName = (dtoProperties.attributes as ReferenceObject | undefined)?.$ref.split("/").pop();
             // All top level `data` members of a JSON API schema from the v3 API should have a "type" with an
             // example specifying the resource type, and a ref to a DTO schema definition.
             if (type == null || dtoName == null) {

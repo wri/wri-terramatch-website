@@ -27,8 +27,14 @@ export const FormEdit = () => (
     title={<ShowTitle moduleName="Form" />}
     sx={{ marginBottom: 2 }}
   >
-    <TextField source="title" component="h5" variant="h5" className="mt-10" marginX="1rem" paddingTop="1.75rem" />
-    <SimpleForm toolbar={<FormToolbar />} noValidate paddingY="1.5rem">
+    <TextField
+      source="title"
+      component="h5"
+      variant="h5"
+      className="mt-10"
+      sx={{ marginX: "1rem", paddingTop: "1.75rem" }}
+    />
+    <SimpleForm toolbar={<FormToolbar />} noValidate sx={{ paddingY: "1.5rem" }}>
       <FormBuilderForm />
     </SimpleForm>
   </Edit>

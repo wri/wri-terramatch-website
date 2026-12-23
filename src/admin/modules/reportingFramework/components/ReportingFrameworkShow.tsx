@@ -1,7 +1,7 @@
 import { Button } from "@mui/material";
 import { FC } from "react";
 import { ReferenceField, Show, SimpleShowLayout, TextField, useBasename, useRecordContext } from "react-admin";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 import modules from "@/admin/modules";
 

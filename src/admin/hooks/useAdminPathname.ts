@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 /** The path that react-admin is mounted under. */
 export const ADMIN_BASENAME = "/admin";

@@ -1,4 +1,4 @@
-import { type SystemStyleObject, Box } from "@chakra-ui/react";
+import { Box, type SystemStyleObject } from "@chakra-ui/react";
 import { Slider as WriSlider } from "@worldresources/wri-design-systems";
 import type { ComponentProps } from "react";
 import { FC } from "react";

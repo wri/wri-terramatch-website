@@ -24,10 +24,10 @@ import { useRouter } from "@/router/useRouter";
 import type { SiteIndexProject } from "./siteIndex.types";
 import { ALL_PROJECTS_VIEW, toSiteIndexUpdateRequestStatuses } from "./siteIndex.utils";
 import SiteIndexFilterDrawer, {
-  type SiteIndexFilterStatus,
-  type SiteIndexFilterUpdate,
   getSiteIndexStatusOptions,
-  getSiteIndexUpdateOptions
+  getSiteIndexUpdateOptions,
+  type SiteIndexFilterStatus,
+  type SiteIndexFilterUpdate
 } from "./SiteIndexFilterDrawer";
 
 type SiteIndexHeaderProps = {

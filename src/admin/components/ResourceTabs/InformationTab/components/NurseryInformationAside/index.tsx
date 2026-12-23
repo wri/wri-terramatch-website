@@ -6,7 +6,11 @@ import NuseryQuickActions from "./QuickActions";
 
 const NurseryInformationAside = () => {
   return (
-    <Stack gap={2}>
+    <Stack
+      sx={{
+        gap: 2
+      }}
+    >
       <NurseryOverview />
 
       <NuseryQuickActions />

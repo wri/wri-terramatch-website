@@ -6,7 +6,12 @@ import ReportOverview from "./ReportOverview";
 
 const SRPReportAside = () => {
   return (
-    <Stack gap={2} className="h-full border-l border-grey-740">
+    <Stack
+      className="h-full border-l border-grey-740"
+      sx={{
+        gap: 2
+      }}
+    >
       <ReportOverview />
       <QuickActions />
       <HighLevelMetrics />

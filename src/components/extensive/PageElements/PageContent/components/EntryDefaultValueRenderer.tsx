@@ -3,6 +3,7 @@ import { FC } from "react";
 
 import { formatEntryValue } from "@/admin/apiProvider/utils/entryFormat";
 import { FormEntry } from "@/components/extensive/WizardForm/FormSummaryRow/types";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 type EntryDefaultValueRendererProps = {
   entry: FormEntry;
@@ -13,7 +14,11 @@ export const EntryDefaultValueRenderer: FC<EntryDefaultValueRendererProps> = ({ 
 
   if (typeof rawValue === "string" || typeof rawValue === "number") {
     return (
-      <Text textStyle="400" color="neutral.900" dangerouslySetInnerHTML={{ __html: formatEntryValue(rawValue) }} />
+      <Text
+        textStyle="400"
+        color="neutral.900"
+        dangerouslySetInnerHTML={{ __html: sanitizeHtml(formatEntryValue(rawValue)) }}
+      />
     );
   }
 

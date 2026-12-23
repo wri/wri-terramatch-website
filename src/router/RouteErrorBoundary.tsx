@@ -1,7 +1,7 @@
 import { FC, useEffect } from "react";
-import { useRouteError } from "react-router-dom";
+import { useRouteError } from "react-router";
 
-import Custom500 from "@/pages/500.page";
+import Custom500 from "@/router/ServerError";
 import Log from "@/utils/log";
 
 /**

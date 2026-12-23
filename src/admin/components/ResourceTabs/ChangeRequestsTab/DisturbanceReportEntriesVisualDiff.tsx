@@ -27,11 +27,11 @@ const DisturbanceReportEntriesVisualDiff = ({
     return (
       <Box sx={{ flexGrow: 1 }}>
         <Grid container spacing={2}>
-          <Grid item xs={6}>
+          <Grid size={6}>
             Old Value:
             <FieldView inputType={inputType} value={currentValue} />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             New Value:
             <FieldView inputType={inputType} value={newValue} />
           </Grid>
@@ -68,11 +68,11 @@ const DisturbanceReportEntriesVisualDiff = ({
   return (
     <Box sx={{ flexGrow: 1 }}>
       <Grid container spacing={2}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           Old Value:
           <FieldView inputType={inputType} value={oldView} />
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           New Value:
           <FieldView inputType={inputType} value={newView} />
         </Grid>

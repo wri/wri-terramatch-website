@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 
 import type { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
-import { type PolygonAnalyticsEntityName, getPolygonsAnalyticsEntity } from "@/utils/polygonAnalytics";
+import { getPolygonsAnalyticsEntity, type PolygonAnalyticsEntityName } from "@/utils/polygonAnalytics";
 
 /** Resolves the analytics entity of polygons given their site polygon or geometry UUIDs. */
 export const usePolygonsAnalyticsEntity = (

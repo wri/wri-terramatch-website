@@ -13,6 +13,7 @@ import { useGetFormEntries } from "@/components/extensive/WizardForm/FormSummary
 import { SupportedEntity } from "@/connections/EntityAssociation";
 import { ALL_TF, useFrameworkContext } from "@/context/framework.provider";
 import { type FormFieldsProvider, useFieldsProvider, useFormEntities } from "@/context/wizardForm.provider";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 type InformationTabRowProps = Omit<FormSummaryRowProps, "index" | "type">;
 
@@ -63,7 +64,7 @@ const InformationTabRow: FC<InformationTabRowProps> = props => {
                     <Text
                       variant="text-14-semibold"
                       className="text-darkCustom"
-                      dangerouslySetInnerHTML={{ __html: formatEntryValue(entry.value) }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(formatEntryValue(entry.value)) }}
                     />
                   ) : (
                     formatEntryValue(entry.value)
@@ -81,7 +82,7 @@ const InformationTabRow: FC<InformationTabRowProps> = props => {
                         variant="text-14-semibold"
                         className="text-darkCustom"
                         dangerouslySetInnerHTML={{
-                          __html: formatEntryValue(entry.value)
+                          __html: sanitizeHtml(formatEntryValue(entry.value))
                         }}
                       />
                     ) : (

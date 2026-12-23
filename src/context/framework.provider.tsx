@@ -1,5 +1,5 @@
-import { useShowContext } from "ra-core";
-import { type JSX, ComponentType, createContext, ReactNode, useContext, useMemo } from "react";
+import { ComponentType, createContext, type JSX, ReactNode, useContext, useMemo } from "react";
+import { useShowContext } from "react-admin";
 
 import { Frameworks } from "@/generated/v3/userService/userServiceConstants";
 

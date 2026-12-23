@@ -18,8 +18,17 @@ const HighLevelMetrics: FC = () => {
 
   return (
     <Card className="!shadow-none">
-      <Box paddingX={3.75} paddingY={2}>
-        <Stack gap={3}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           <Text variant="text-16-semibold" className="text-darkCustom">
             High Level Metrics
           </Text>
@@ -62,15 +71,31 @@ const HighLevelMetrics: FC = () => {
                 </span>
               }
             >
-              <Stack direction="row" spacing={6} alignItems="center">
+              <Stack
+                direction="row"
+                spacing={6}
+                sx={{
+                  alignItems: "center"
+                }}
+              >
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary"
+                    }}
+                  >
                     Target
                   </Typography>
                   <NumberField source="hectaresToRestoreGoal" emptyText="0" />
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary"
+                    }}
+                  >
                     Polygons
                   </Typography>
                   <NumberField
@@ -94,15 +119,31 @@ const HighLevelMetrics: FC = () => {
                 </span>
               }
             >
-              <Stack direction="row" spacing={6} alignItems="center">
+              <Stack
+                direction="row"
+                spacing={6}
+                sx={{
+                  alignItems: "center"
+                }}
+              >
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary"
+                    }}
+                  >
                     Reports
                   </Typography>
                   <NumberField source="treesPlantedCount" emptyText="0" />
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: "text.secondary"
+                    }}
+                  >
                     Polygons
                   </Typography>
                   <NumberField
@@ -115,9 +156,20 @@ const HighLevelMetrics: FC = () => {
             </Labeled>
             <ContextCondition frameworksHide={SUMMARY_ANR_ROLLUP_HIDE}>
               <Labeled label="Total Number of Trees Regenerating">
-                <Stack direction="row" spacing={6} alignItems="center">
+                <Stack
+                  direction="row"
+                  spacing={6}
+                  sx={{
+                    alignItems: "center"
+                  }}
+                >
                   <Box>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        color: "text.secondary"
+                      }}
+                    >
                       Reports
                     </Typography>
                     <NumberField source="regeneratedTreesCount" emptyText="0" />

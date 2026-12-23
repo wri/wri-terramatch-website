@@ -1127,7 +1127,7 @@ _(Applies to `wri-terramatch-website`.)_
 
 ### Render user-entered text as text; sanitize real HTML with DOMPurify
 
-**Do:** Render plain-text values as text and keep line breaks with CSS (`white-space: pre-line`). When content really is HTML (admin rich text), pass it through `DOMPurify.sanitize` — `isomorphic-dompurify` is already a dependency — before `dangerouslySetInnerHTML`. **Don't:** Replace `\n` with `<br />` and inject the result, or pass API values straight into `dangerouslySetInnerHTML`.
+**Do:** Render plain-text values as text and keep line breaks with CSS (`white-space: pre-line`). When content really is HTML (admin rich text), pass it through `sanitizeHtml` from `src/utils/sanitizeHtml.ts` (DOMPurify, configured to keep link targets and video embeds) before `dangerouslySetInnerHTML`; `Text containHtml` already does this. **Don't:** Replace `\n` with `<br />` and inject the result, or pass API values straight into `dangerouslySetInnerHTML`.
 React escapes text by default; `dangerouslySetInnerHTML` turns that off, so any unsanitized value becomes a cross-site scripting risk.
 
 - Source: React — dangerouslySetInnerHTML — https://react.dev/reference/react-dom/components/common ; OWASP — Cross Site Scripting Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
@@ -1158,7 +1158,7 @@ React matches component state to keys. When an item is removed, index keys shift
 
 ### Render user-entered text as text; sanitize real HTML with DOMPurify
 
-**Do:** Render plain-text values as text and keep line breaks with CSS (`white-space: pre-line`). When content really is HTML (admin rich text), pass it through `DOMPurify.sanitize` — `isomorphic-dompurify` is already a dependency — before `dangerouslySetInnerHTML`. **Don't:** Replace `\n` with `<br />` and inject the result, or pass API values straight into `dangerouslySetInnerHTML`.
+**Do:** Render plain-text values as text and keep line breaks with CSS (`white-space: pre-line`). When content really is HTML (admin rich text), pass it through `sanitizeHtml` from `src/utils/sanitizeHtml.ts` (DOMPurify, configured to keep link targets and video embeds) before `dangerouslySetInnerHTML`; `Text containHtml` already does this. **Don't:** Replace `\n` with `<br />` and inject the result, or pass API values straight into `dangerouslySetInnerHTML`.
 React escapes text by default; `dangerouslySetInnerHTML` turns that off, so any unsanitized value becomes a cross-site scripting risk.
 
 - Source: React — dangerouslySetInnerHTML — https://react.dev/reference/react-dom/components/common ; OWASP — Cross Site Scripting Prevention Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html

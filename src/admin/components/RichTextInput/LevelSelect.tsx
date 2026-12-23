@@ -1,11 +1,11 @@
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
-import { List, ListItem, ListItemText, Menu, MenuItem } from "@mui/material";
+import { List, ListItem, ListItemButton, ListItemText, Menu, MenuItem } from "@mui/material";
 import { alpha, styled } from "@mui/material/styles";
 import clsx from "clsx";
-import { useTranslate } from "ra-core";
 import { useTiptapEditor } from "ra-input-rich-text";
 import * as React from "react";
 import { useEffect, useState } from "react";
+import { useTranslate } from "react-admin";
 
 export const LevelSelect = (props: LevelSelectProps & { levels: number[] }) => {
   const translate = useTranslate();
@@ -87,25 +87,27 @@ export const LevelSelect = (props: LevelSelectProps & { levels: number[] }) => {
         className={classes.list}
       >
         <ListItem
-          button
-          aria-haspopup="true"
-          aria-controls="level-menu"
-          aria-label={translate("ra.tiptap.current_level", {
-            _: "Current level"
-          })}
-          disabled={!editor?.isEditable}
-          onClick={handleClickListItem}
           className={clsx({
             [classes.sizeSmall]: size === "small",
             [classes.sizeLarge]: size === "large"
           })}
         >
-          <ListItemText
-            primary={translate(selectedOption.label, {
-              _: selectedOption.defaultLabel
+          <ListItemButton
+            aria-haspopup="true"
+            aria-controls="level-menu"
+            aria-label={translate("ra.tiptap.current_level", {
+              _: "Current level"
             })}
-          />
-          <ArrowDropDownIcon />
+            disabled={!editor?.isEditable}
+            onClick={handleClickListItem}
+          >
+            <ListItemText
+              primary={translate(selectedOption.label, {
+                _: selectedOption.defaultLabel
+              })}
+            />
+            <ArrowDropDownIcon />
+          </ListItemButton>
         </ListItem>
       </List>
       <Menu anchorEl={anchorElement} open={Boolean(anchorElement)} id="level-menu" onClose={handleClose}>

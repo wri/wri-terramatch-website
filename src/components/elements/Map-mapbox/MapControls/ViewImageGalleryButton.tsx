@@ -1,7 +1,7 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { FC } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import { useEntityScope } from "@/context/entityScope.provider";

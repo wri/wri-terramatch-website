@@ -74,7 +74,12 @@ export const TasksList: FC = () => {
 
   return (
     <>
-      <Stack gap={1} py={2}>
+      <Stack
+        sx={{
+          gap: 1,
+          py: 2
+        }}
+      >
         <Typography variant="h5">Tasks</Typography>
         <Divider />
       </Stack>

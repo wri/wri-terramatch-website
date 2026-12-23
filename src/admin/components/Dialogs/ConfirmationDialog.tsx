@@ -17,7 +17,13 @@ export const ConfirmationDialog = (props: ConfirmationDialogProps) => {
       <DialogContent>{content}</DialogContent>
 
       <DialogActions>
-        <Stack direction="row" gap={4} padding={2}>
+        <Stack
+          direction="row"
+          sx={{
+            gap: 4,
+            padding: 2
+          }}
+        >
           <Button onClick={() => onDisAgree()}>No</Button>
           <Button variant="contained" onClick={onAgree}>
             Yes

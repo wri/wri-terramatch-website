@@ -114,10 +114,10 @@ export const TrackingField: FormFieldFactory = {
     );
   }),
 
-  formBuilderAdditionalOptions: ({ field, getSource }) => {
+  formBuilderAdditionalOptions: ({ field }) => {
     const type = field.inputType as TrackingType;
     const domain = getDomain(type);
-    return <TrackingAdditionalOptions {...{ type, domain, getSource }} />;
+    return <TrackingAdditionalOptions {...{ type, domain }} />;
   },
 
   formBuilderDefaults: ({ collection }) => ({ collection })

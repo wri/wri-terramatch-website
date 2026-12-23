@@ -1,6 +1,6 @@
 import { ArrowBack } from "@mui/icons-material";
 import { Link } from "react-admin";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "react-router";
 
 import { ADMIN_BASENAME, useAdminPathname } from "@/admin/hooks/useAdminPathname";
 

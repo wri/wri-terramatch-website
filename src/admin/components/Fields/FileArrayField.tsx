@@ -5,6 +5,7 @@ export const FileArrayField = (props: Omit<ArrayFieldProps, "children">) => {
   return (
     <ArrayField {...props}>
       <Datagrid
+        rowClick={false}
         bulkActionButtons={false}
         empty={
           <Typography component="span" variant="body2">

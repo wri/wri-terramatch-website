@@ -5,11 +5,19 @@ import { Confirm, FileField, FileInput, ImageField, ImageInputProps } from "reac
 import { deleteMedia } from "@/connections/Media";
 import { UploadedFile } from "@/types/common";
 
-export const FileUploadInput: FC<ImageInputProps> = ({ accept, ...props }) => {
+type FileUploadInputProps = Omit<ImageInputProps, "accept"> & {
+  /** MIME types accepted by the input */
+  accept?: string[];
+};
+
+export const FileUploadInput: FC<FileUploadInputProps> = ({ accept: mimeTypes, ...props }) => {
   const [removeFile, setRemoveFile] = useState<any>(null);
   const [showModal, setShowModal] = useState<any>(false);
 
-  accept = useMemo(() => (Array.isArray(accept) ? accept.join(",") : accept), [accept]);
+  const accept = useMemo(
+    () => (mimeTypes == null ? undefined : Object.fromEntries(mimeTypes.map(type => [type, []]))),
+    [mimeTypes]
+  );
 
   return (
     <>

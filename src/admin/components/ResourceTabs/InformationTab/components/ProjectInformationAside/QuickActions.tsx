@@ -65,13 +65,22 @@ const QuickActions: FC = () => {
 
   return (
     <Card sx={{ padding: 3.75 }}>
-      <Typography variant="h5" marginBottom={2}>
+      <Typography
+        variant="h5"
+        sx={{
+          marginBottom: 2
+        }}
+      >
         Quick Actions
       </Typography>
 
       <Divider sx={{ marginBottom: 2 }} />
 
-      <Stack gap={3}>
+      <Stack
+        sx={{
+          gap: 3
+        }}
+      >
         <Labeled label="Total Sites" sx={inlineLabelSx}>
           <NumberField source="totalSites" />
         </Labeled>
@@ -96,7 +105,11 @@ const QuickActions: FC = () => {
       </Stack>
 
       <ContextCondition frameworksHide={[Framework.PPC]}>
-        <Stack gap={3}>
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           <Labeled label="Total Nurseries" sx={inlineLabelSx}>
             <NumberField source="totalNurseries" />
           </Labeled>
@@ -118,7 +131,11 @@ const QuickActions: FC = () => {
         </Stack>
       </ContextCondition>
 
-      <Stack gap={3}>
+      <Stack
+        sx={{
+          gap: 3
+        }}
+      >
         <Labeled label="Total Project Reports" sx={inlineLabelSx}>
           <NumberField source="totalProjectReports" />
         </Labeled>

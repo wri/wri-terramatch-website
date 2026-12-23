@@ -1,4 +1,4 @@
-import { type SystemStyleObject, Box } from "@chakra-ui/react";
+import { Box, type SystemStyleObject } from "@chakra-ui/react";
 import { noop } from "lodash";
 import type { FC, ReactNode, RefObject } from "react";
 import { useMemo } from "react";

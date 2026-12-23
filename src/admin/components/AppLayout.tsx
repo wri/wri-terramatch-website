@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { FC } from "react";
 import { Layout, LayoutProps } from "react-admin";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 import { BackButton } from "@/admin/components/BackButton";
 import AdminEntityScopeBridge from "@/admin/components/EntityScope/AdminEntityScopeBridge";
@@ -29,7 +29,11 @@ const AppLayout: FC<LayoutProps> = props => {
       <Layout {...props} appBar={AppBar} menu={AppMenu}>
         <AdminEntityScopeBridge>
           {isDetailPage && (
-            <Box marginTop={2}>
+            <Box
+              sx={{
+                marginTop: 2
+              }}
+            >
               <BackButton />
             </Box>
           )}

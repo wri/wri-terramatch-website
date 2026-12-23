@@ -5,14 +5,7 @@ import { EntityFullDto } from "@/connections/Entity";
 
 import { StatusProps } from "./EntityStatusModal";
 
-const StatusMapping = {
-  draft: "edit",
-  due: "edit",
-  approved: "success",
-  "pending-approval": "awaiting",
-  "information-required": "warning"
-} as const;
-export type StatusBarStatus = keyof typeof StatusMapping;
+export type StatusBarStatus = "draft" | "due" | "approved" | "pending-approval" | "information-required";
 
 const hasUpdateRequest = ({ updateRequestStatus }: EntityFullDto) =>
   updateRequestStatus === "pending-approval" || updateRequestStatus === "information-required";

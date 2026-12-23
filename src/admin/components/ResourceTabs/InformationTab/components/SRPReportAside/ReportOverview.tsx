@@ -17,11 +17,20 @@ const ReportOverview: FC<{ parent?: { label: string; source: string } }> = ({ pa
   return (
     <>
       <Card sx={{ padding: 3.75 }}>
-        <Typography variant="h5" marginBottom={3.75}>
+        <Typography
+          variant="h5"
+          sx={{
+            marginBottom: 3.75
+          }}
+        >
           Report Overview
         </Typography>
 
-        <Stack gap={3}>
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           {parent && parent.label !== "Financial Report" && parent.label !== "Disturbance Report" && (
             <Labeled label={parent.label}>
               <TextField source={parent.source} />
@@ -37,29 +46,35 @@ const ReportOverview: FC<{ parent?: { label: string; source: string } }> = ({ pa
             <TextField source="organisationName" />
           </Labeled>
 
-          <Grid spacing={2} marginBottom={2} container>
+          <Grid
+            spacing={2}
+            container
+            sx={{
+              marginBottom: 2
+            }}
+          >
             {record?.frameworkKey && (
-              <Grid xs={4} item>
+              <Grid size={4}>
                 <Labeled label="Framework">
                   <FrameworkField prop="frameworkKey" />
                 </Labeled>
               </Grid>
             )}
 
-            <Grid xs={4} item>
+            <Grid size={4}>
               <Labeled label="Status">
                 <ReadableStatusField prop="status" />
               </Labeled>
             </Grid>
 
-            <Grid xs={4} item>
+            <Grid size={4}>
               <Labeled label="Change Request Status">
                 <ReadableStatusField prop="updateRequestStatus" />
               </Labeled>
             </Grid>
 
             {record?.dueAt && parent?.label !== "Disturbance Report" && (
-              <Grid xs={4} item>
+              <Grid size={4}>
                 <Labeled label="Due Date">
                   <DateField source="dueAt" label="Due Date" locales="en-GB" />
                 </Labeled>
@@ -67,7 +82,14 @@ const ReportOverview: FC<{ parent?: { label: string; source: string } }> = ({ pa
             )}
           </Grid>
 
-          <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap"
+            }}
+          >
             <Button
               variant="outlined"
               disabled={

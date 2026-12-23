@@ -1,13 +1,6 @@
 import { TablePagination, TablePaginationBaseProps, Theme, Toolbar, useMediaQuery } from "@mui/material";
-import PropTypes from "prop-types";
-import {
-  ComponentPropType,
-  ListPaginationContextValue,
-  sanitizeListRestProps,
-  useListPaginationContext,
-  useTranslate
-} from "ra-core";
 import { FC, memo, ReactElement, useCallback, useEffect, useMemo } from "react";
+import { ListPaginationContextValue, sanitizeListRestProps, useListPaginationContext, useTranslate } from "react-admin";
 import { List as RaList, ListProps } from "react-admin";
 
 import { AdminPaginationActions } from "@/admin/components/list/AdminPaginationActions";
@@ -27,7 +20,7 @@ interface AdminPaginationProps extends TablePaginationBaseProps, Partial<ListPag
  */
 const AdminPagination: FC<AdminPaginationProps> = memo(props => {
   const { rowsPerPageOptions = DefaultRowsPerPageOptions, actions, limit = null, ...rest } = props;
-  const { isLoading, hasNextPage, page, perPage, total, setPage, setPerPage } = useListPaginationContext(props);
+  const { isLoading, hasNextPage, page, perPage, total, setPage, setPerPage } = useListPaginationContext();
   const translate = useTranslate();
   const isSmall = useMediaQuery((theme: Theme) => theme.breakpoints.down("md"));
 
@@ -133,9 +126,7 @@ const AdminPagination: FC<AdminPaginationProps> = memo(props => {
       onPageChange={handlePageChange}
       onRowsPerPageChange={handlePerPageChange}
       ActionsComponent={ActionsComponent}
-      nextIconButtonProps={{
-        disabled: !hasNextPage
-      }}
+      slotProps={{ actions: { nextButton: { disabled: !hasNextPage } } }}
       component="span"
       labelRowsPerPage={translate("ra.navigation.page_rows_per_page")}
       labelDisplayedRows={labelDisplayedRows}
@@ -145,12 +136,6 @@ const AdminPagination: FC<AdminPaginationProps> = memo(props => {
     />
   );
 });
-
-AdminPagination.propTypes = {
-  actions: ComponentPropType,
-  limit: PropTypes.element,
-  rowsPerPageOptions: PropTypes.arrayOf(PropTypes.number.isRequired)
-};
 
 const adminDefaultPagination = <AdminPagination />;
 

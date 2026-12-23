@@ -51,6 +51,8 @@ const Carousel = <T extends Record<any, any>>({
   const t = useT();
 
   const swiperButtonSize = smallSwiperButtons ? 12 : 24;
+  // Swiper's CSS stretches and recolors any svg in its buttons; an inline size and !fill-white take precedence.
+  const swiperIconStyle = { width: swiperButtonSize, height: swiperButtonSize };
   const swiperRef = useRef<any | null>(null);
   const handleSlideChange = (swiper: { activeIndex: any; slideTo: any }) => {
     if (setSelectedImage) {
@@ -76,9 +78,10 @@ const Carousel = <T extends Record<any, any>>({
         >
           <Icon
             name={IconNames.CHEVRON_LEFT}
-            className={classNames("fill-white", smallSwiperButtons ? "mr-0.5" : "mr-1")}
+            className={classNames("!fill-white", smallSwiperButtons ? "mr-0.5" : "mr-1")}
             height={swiperButtonSize}
             width={swiperButtonSize}
+            style={swiperIconStyle}
           />
         </button>
         <Swiper
@@ -88,7 +91,9 @@ const Carousel = <T extends Record<any, any>>({
           modules={[Navigation, Pagination]}
           spaceBetween={smallSwiperButtons ? 8 : 25}
           slidesPerView={numberSlidesPerView || 3}
-          navigation={{ nextEl: ".swiper-button-next", prevEl: ".swiper-button-prev" }}
+          // The buttons have their own icons. Their SVG loads after Swiper starts, so without addIcons: false, Swiper would
+          // see icon-less buttons and add its own arrows to them.
+          navigation={{ nextEl: ".swiper-button-next", prevEl: ".swiper-button-prev", addIcons: false }}
           pagination={{
             clickable: true,
             el: ".swiper-pagination",
@@ -115,9 +120,10 @@ const Carousel = <T extends Record<any, any>>({
         >
           <Icon
             name={IconNames.CHEVRON_RIGHT}
-            className={classNames("fill-white", smallSwiperButtons ? "ml-0.5" : "ml-1")}
+            className={classNames("!fill-white", smallSwiperButtons ? "ml-0.5" : "ml-1")}
             height={swiperButtonSize}
             width={swiperButtonSize}
+            style={swiperIconStyle}
           />
         </button>
       </div>

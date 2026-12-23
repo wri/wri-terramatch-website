@@ -42,8 +42,8 @@ const ColoredChipFieldArray = (props: ColoredChipFieldArrayProps) => {
   const recordContext = useRecordContext();
   const [mapIndexLoaded, { data: mapIndex }] = useSitePolygonMapIndex({
     entityName: "sites",
-    entityUuid: recordContext.uuid,
-    enabled: recordContext.uuid != null
+    entityUuid: recordContext?.uuid,
+    enabled: recordContext?.uuid != null
   });
   const sitePolygons = mapIndexLoaded ? mapIndex?.polygons ?? [] : undefined;
 

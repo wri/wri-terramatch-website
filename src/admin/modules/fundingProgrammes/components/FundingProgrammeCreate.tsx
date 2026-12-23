@@ -5,10 +5,16 @@ import FundingForm from "./FundingForm";
 
 export const FundingProgrammeCreate = () => (
   <Create>
-    <Typography variant="h5" marginX="1rem" marginTop="1.75rem">
+    <Typography
+      variant="h5"
+      sx={{
+        marginX: "1rem",
+        marginTop: "1.75rem"
+      }}
+    >
       Create Funding Programme
     </Typography>
-    <SimpleForm defaultValues={{ stages: [] }} noValidate paddingY="1.5rem">
+    <SimpleForm defaultValues={{ stages: [] }} noValidate sx={{ paddingY: "1.5rem" }}>
       <FundingForm />
     </SimpleForm>
   </Create>

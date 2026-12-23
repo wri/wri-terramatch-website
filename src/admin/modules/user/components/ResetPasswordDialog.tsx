@@ -118,7 +118,13 @@ const ResetPasswordDialog: FC<ResetPasswordDialogProps> = ({ userUUID, onHide, .
         </DialogContent>
 
         <DialogActions>
-          <Stack direction="row" gap={4} padding={2}>
+          <Stack
+            direction="row"
+            sx={{
+              gap: 4,
+              padding: 2
+            }}
+          >
             <Button onClick={hideModal}>Cancel</Button>
             <Button variant="contained" type="submit" disabled={isUpdating}>
               Reset Password

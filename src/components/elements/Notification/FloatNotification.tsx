@@ -14,6 +14,7 @@ import { useValueChanged } from "@/hooks/useValueChanged";
 import ApiSlice from "@/store/apiSlice";
 import { getErrorMessageFromPayload } from "@/utils/errors";
 import Log from "@/utils/log";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 import LinearProgressBar from "../ProgressBar/LinearProgressBar/LinearProgressBar";
 import Text from "../Text/Text";
@@ -370,7 +371,7 @@ const FloatNotification: FC = () => {
                           <Text
                             variant="text-12-light"
                             className="mt-2 text-blueCustom-250 text-opacity-60"
-                            dangerouslySetInnerHTML={{ __html: indicatorCalculationHtml }}
+                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(indicatorCalculationHtml) }}
                           />
                         )}
 

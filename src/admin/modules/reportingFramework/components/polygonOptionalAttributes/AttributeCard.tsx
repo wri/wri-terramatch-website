@@ -2,7 +2,7 @@ import {
   ArrowCircleDown as ArrowCircleDownIcon,
   ArrowCircleUp as ArrowCircleUpIcon,
   ExpandMore as ExpandMoreIcon,
-  RemoveCircleOutline as RemoveCircleOutlineIcon
+  RemoveCircleOutlined as RemoveCircleOutlineIcon
 } from "@mui/icons-material";
 import { Box, Card, CardContent, MenuItem, Stack, TextField, Typography } from "@mui/material";
 import type { FC } from "react";
@@ -53,13 +53,22 @@ export const AttributeCard: FC<AttributeCardProps> = ({
         "&:last-child": { pb: attribute.isExpanded ? 2 : 1 }
       }}
     >
-      <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={2}>
+      <Stack
+        direction="row"
+        spacing={2}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between"
+        }}
+      >
         <Stack
           direction="row"
-          alignItems="center"
           spacing={1}
           className="min-w-0 flex-1 cursor-pointer"
           onClick={() => onToggleExpand(attribute.localId)}
+          sx={{
+            alignItems: "center"
+          }}
         >
           <ExpandMoreIcon
             fontSize="small"
@@ -73,7 +82,14 @@ export const AttributeCard: FC<AttributeCardProps> = ({
             {attribute.label || "New Attribute"}
           </Typography>
         </Stack>
-        <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexShrink: 0 }}>
+        <Stack
+          direction="row"
+          spacing={0.5}
+          sx={{
+            alignItems: "center",
+            flexShrink: 0
+          }}
+        >
           <CircularIconButton
             onClick={event => {
               event.stopPropagation();
@@ -128,7 +144,12 @@ export const AttributeCard: FC<AttributeCardProps> = ({
             ))}
           </TextField>
           {attribute.uuid != null && (
-            <Typography variant="caption" color="text.secondary">
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary"
+              }}
+            >
               Field type cannot be changed after an attribute is created.
             </Typography>
           )}

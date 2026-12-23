@@ -94,7 +94,12 @@ const PolygonHandoffPanel: FC<Props> = ({ projectUuid, polygonDataSubmission, re
   );
 
   return (
-    <Stack gap={3} className="max-w-xl">
+    <Stack
+      className="max-w-xl"
+      sx={{
+        gap: 3
+      }}
+    >
       <div>
         <Text variant="text-24-bold" className="mb-1">
           {t("Polygon Handoff")}

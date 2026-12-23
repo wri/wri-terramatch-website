@@ -2,7 +2,7 @@ import {
   Add as AddIcon,
   ArrowCircleDown as ArrowCircleDownIcon,
   ArrowCircleUp as ArrowCircleUpIcon,
-  RemoveCircleOutline as RemoveCircleOutlineIcon
+  RemoveCircleOutlined as RemoveCircleOutlineIcon
 } from "@mui/icons-material";
 import { Box, Button, Stack, TextField, Typography } from "@mui/material";
 import type { FC } from "react";
@@ -34,13 +34,25 @@ export const AttributeOptionsList: FC<AttributeOptionsListProps> = ({
       Options
     </Typography>
     {options.length === 0 && (
-      <Typography variant="body2" color="text.secondary">
+      <Typography
+        variant="body2"
+        sx={{
+          color: "text.secondary"
+        }}
+      >
         No options yet. Add at least one option.
       </Typography>
     )}
     <Stack spacing={1.5}>
       {options.map((option, optionIndex) => (
-        <Stack key={option.localId} direction="row" alignItems="center" spacing={1}>
+        <Stack
+          key={option.localId}
+          direction="row"
+          spacing={1}
+          sx={{
+            alignItems: "center"
+          }}
+        >
           <TextField
             size="small"
             label={OPTION_INPUT_PLACEHOLDER}

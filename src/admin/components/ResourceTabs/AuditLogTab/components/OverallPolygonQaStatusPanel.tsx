@@ -105,7 +105,12 @@ const OverallPolygonQaStatusPanel: FC<Props> = ({ projectUuid, statuses, onSaved
   );
 
   return (
-    <Stack gap={3} className="max-w-xl">
+    <Stack
+      className="max-w-xl"
+      sx={{
+        gap: 3
+      }}
+    >
       <div>
         <Text variant="text-24-bold" className="mb-1">
           {t("Overall Polygon QA Status")}

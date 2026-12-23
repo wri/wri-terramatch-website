@@ -1,5 +1,4 @@
 import { styled } from "@mui/material/styles";
-import PropTypes from "prop-types";
 import { FC, memo } from "react";
 
 import IconButton from "@/components/elements/IconButton/IconButton";
@@ -74,11 +73,3 @@ export const AdminPaginationActions: FC<AdminPaginationActionsProps> = memo(prop
     </Root>
   );
 });
-
-AdminPaginationActions.propTypes = {
-  count: PropTypes.number.isRequired,
-  onPageChange: PropTypes.func.isRequired,
-  page: PropTypes.number.isRequired,
-  rowsPerPage: PropTypes.number.isRequired,
-  className: PropTypes.string
-};

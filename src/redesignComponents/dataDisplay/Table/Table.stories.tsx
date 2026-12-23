@@ -11,9 +11,9 @@ import ActionCell from "./components/ActionCell";
 import CustomTableCell from "./components/TableCell";
 import TableSelectionHeader from "./components/TableSelectionHeader";
 import TitleCell from "./components/TitleCell";
-import Table, { type TableRenderRowContext, CHECKBOX_COLUMN_KEY } from "./Table";
+import Table, { CHECKBOX_COLUMN_KEY, type TableRenderRowContext } from "./Table";
 import { FULL_WIDTH_TABLE_HEADER_STYLES, NO_HEADER_TABLE_WRAPPER_STYLES } from "./tableStyles";
-import { type BaseRow, type RowData, hasCustomCellContent } from "./tableUtils";
+import { type BaseRow, hasCustomCellContent, type RowData } from "./tableUtils";
 import { useTableSelectAll } from "./useTableSelectAll";
 import { useTableSelection } from "./useTableSelection";
 

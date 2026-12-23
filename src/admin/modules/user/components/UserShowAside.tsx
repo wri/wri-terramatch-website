@@ -51,26 +51,32 @@ export const UserShowAside = () => {
   return (
     <div className="user-aside">
       <Aside title="User Review">
-        <Grid container spacing={2} marginY={2}>
-          <Grid item xs={6}>
+        <Grid
+          container
+          spacing={2}
+          sx={{
+            marginY: 2
+          }}
+        >
+          <Grid size={6}>
             <Typography variant="h6" className="admin-text-16 text-darkCustom/60">
               First Name
             </Typography>
             <TextField source="firstName" className="admin-text-16 !font-medium text-darkCustom" />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Typography variant="h6" className="admin-text-16 text-darkCustom/60">
               Last Name
             </Typography>
             <TextField source="lastName" className="admin-text-16 !font-medium text-darkCustom" />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Typography variant="h6" className="admin-text-16 text-darkCustom/60">
               Role
             </Typography>
             <SimpleChipFieldArray source="roles" choices={userPrimaryRoleChoices} />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Typography variant="h6" className="admin-text-16 text-darkCustom/60">
               Locale
             </Typography>
@@ -81,7 +87,7 @@ export const UserShowAside = () => {
               className="admin-text-16 !font-medium text-darkCustom"
             />
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <Typography variant="h6" className="admin-text-16 text-darkCustom/60">
               Verified
             </Typography>
@@ -93,8 +99,19 @@ export const UserShowAside = () => {
           </Grid>
         </Grid>
         <Divider />
-        <Box pt={2}>
-          <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+        <Box
+          sx={{
+            pt: 2
+          }}
+        >
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap"
+            }}
+          >
             <Button
               variant="contained"
               className={`!rounded-lg ${record?.canLogIn ? "!bg-gray-500 !text-white !opacity-50" : "!bg-primary"}`}

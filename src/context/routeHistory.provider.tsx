@@ -1,6 +1,6 @@
 import { useT } from "@transifex/react";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 type RouteHistoryContextType = {
   history: History[];

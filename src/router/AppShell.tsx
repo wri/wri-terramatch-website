@@ -2,7 +2,7 @@ import { ChakraProvider } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Toast as WRIToast } from "@worldresources/wri-design-systems";
 import { FC, PropsWithChildren, Suspense } from "react";
-import { Outlet, ScrollRestoration, useLocation } from "react-router-dom";
+import { Outlet, ScrollRestoration, useLocation } from "react-router";
 
 import Toast from "@/components/elements/Toast/Toast";
 import CookieBanner from "@/components/extensive/CookieBanner/CookieBanner";

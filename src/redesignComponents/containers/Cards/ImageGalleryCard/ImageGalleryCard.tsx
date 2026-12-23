@@ -3,7 +3,7 @@ import { useT } from "@transifex/react";
 import { DetailedHTMLProps, FC, HTMLAttributes } from "react";
 import { twMerge } from "tailwind-merge";
 
-import { type SizeValue, resolveRemSizeValue } from "@/lib/sizing";
+import { resolveRemSizeValue, type SizeValue } from "@/lib/sizing";
 import GalleryImage from "@/redesignComponents/content/Images/GalleryImage/GalleryImage";
 
 import { MIN_ITEMS, MIN_ROWS } from "./constants";

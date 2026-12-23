@@ -2,8 +2,8 @@ import { Meta, StoryObj } from "@storybook/react-vite";
 
 import Text from "@/components/elements/Text/Text";
 
-import { ModalConfirmProps as Props } from "./ModalConfirm";
 import Component from "./ModalConfirm";
+import { ModalConfirmProps as Props } from "./ModalConfirm";
 
 const meta: Meta<typeof Component> = {
   title: "Components/Extensive/Modal/ModalConfirm",

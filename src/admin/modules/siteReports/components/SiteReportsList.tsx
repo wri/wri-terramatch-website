@@ -214,7 +214,12 @@ export const SiteReportsList: FC = () => {
 
   return (
     <>
-      <Stack gap={1} className="pb-6">
+      <Stack
+        className="pb-6"
+        sx={{
+          gap: 1
+        }}
+      >
         <Text variant="text-36-bold" className="leading-none">
           Site Reports
         </Text>

@@ -16,30 +16,52 @@ const NurseryOverview: FC = () => {
   return (
     <>
       <Card sx={{ padding: 3.75 }}>
-        <Typography variant="h5" marginBottom={3.75}>
+        <Typography
+          variant="h5"
+          sx={{
+            marginBottom: 3.75
+          }}
+        >
           {t("Nursery Overview")}
         </Typography>
 
-        <Stack gap={3}>
-          <Grid spacing={2} marginBottom={2} container>
-            <Grid xs={12} item>
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
+          <Grid
+            spacing={2}
+            container
+            sx={{
+              marginBottom: 2
+            }}
+          >
+            <Grid size={12}>
               <Labeled label="Project">
                 <TextField source="projectName" />
               </Labeled>
             </Grid>
-            <Grid xs={4} item>
+            <Grid size={4}>
               <Labeled label="Status">
                 <ReadableStatusField prop="status" />
               </Labeled>
             </Grid>
-            <Grid xs={4} item>
+            <Grid size={4}>
               <Labeled label="Change Request Status">
                 <ReadableStatusField prop="updateRequestStatus" />
               </Labeled>
             </Grid>
           </Grid>
 
-          <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap"
+            }}
+          >
             <Button
               variant="outlined"
               disabled={

@@ -4,7 +4,7 @@ import { useT } from "@transifex/react";
 //@ts-ignore
 import circleToPolygon from "circle-to-polygon";
 import { GeoJSONFeature } from "mapbox-gl";
-import { FieldError, useForm } from "react-hook-form";
+import { Control, FieldError, useForm } from "react-hook-form";
 import * as yup from "yup";
 
 import Button from "@/components/elements/Button/Button";
@@ -74,10 +74,17 @@ export const ShapePropertiesModal = ({
     ...additionalPolygonProperties
   };
 
-  const { register, control, handleSubmit, formState } = useForm<IPropertiesValues>({
+  const {
+    register,
+    control: typedControl,
+    handleSubmit,
+    formState
+  } = useForm<IPropertiesValues>({
     resolver: yupResolver(shapePropertiesValidationSchema),
     defaultValues
   });
+  // RHFDropdown accepts an untyped Control, and react-hook-form 7.9x types make a strongly typed Control unassignable to it.
+  const control = typedControl as unknown as Control;
   const { closeModal } = useModalContext();
 
   const onHandleSubmit = (values: IPropertiesValues) => {

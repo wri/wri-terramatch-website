@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 
 export const isRouteActive = (currentPath: string, route: string) =>
   currentPath === route || currentPath.startsWith(`${route}/`);

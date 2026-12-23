@@ -7,7 +7,13 @@ const OrganisationPitchesTable = () => {
   const countryChoices = useGadmChoices({ level: 0 });
   return (
     <div>
-      <Typography variant="h6" component="h3" mb={2}>
+      <Typography
+        variant="h6"
+        component="h3"
+        sx={{
+          mb: 2
+        }}
+      >
         Project Pitches
       </Typography>
       <ArrayField source="project_pitches" emptyText="Not Provided">

@@ -1,7 +1,7 @@
 import { Typography } from "@mui/material";
 import { useMemo } from "react";
 import { useShowContext } from "react-admin";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 
 import Menu from "@/components/elements/Menu/Menu";
 import { MENU_PLACEMENT_RIGHT_BOTTOM } from "@/components/elements/Menu/MenuVariant";
@@ -71,7 +71,13 @@ const OrganisationUserTable = () => {
 
   return (
     <div>
-      <Typography variant="h6" component="h3" mb={2}>
+      <Typography
+        variant="h6"
+        component="h3"
+        sx={{
+          mb: 2
+        }}
+      >
         Users
       </Typography>
       <Table

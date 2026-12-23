@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
-  type PolygonDrawCanUndoChangedDetail,
   dispatchUndoPolygonDrawEvent,
-  POLYGON_DRAW_CAN_UNDO_CHANGED_EVENT
+  POLYGON_DRAW_CAN_UNDO_CHANGED_EVENT,
+  type PolygonDrawCanUndoChangedDetail
 } from "@/components/elements/Map-mapbox/interactions/draftDrawEvents";
 
 type UsePolygonDrawUndoParams = {

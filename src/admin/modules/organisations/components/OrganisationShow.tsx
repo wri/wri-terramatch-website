@@ -278,6 +278,7 @@ const EnrichedOrganisationShowContent = () => {
           <NumberField source="treesGrown3Year" label="Trees Grown in the last 3 years" emptyText="Not Provided" />
           <ArrayField source="tree_species_historical" label="Tree Species Grown" emptyText="Not Provided">
             <Datagrid
+              rowClick={false}
               bulkActionButtons={false}
               empty={
                 <Typography component="span" variant="body2">
@@ -329,7 +330,11 @@ export const OrganisationShow = () => {
         <EnrichedOrganisationShowContent />
       </Show>
       <ShowBase>
-        <Box mr="366px">
+        <Box
+          sx={{
+            mr: "366px"
+          }}
+        >
           <Card sx={{ marginTop: 2, marginBottom: 2 }}>
             <SimpleShowLayout>
               <OrganisationFundingProgrammesTable />

@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter } from "react-router";
 
 import { storeLocale } from "@/context/locale.provider";
 import { stripLegacyLocale } from "@/router/legacyLocale";

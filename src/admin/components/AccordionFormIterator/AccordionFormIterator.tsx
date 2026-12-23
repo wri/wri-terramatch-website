@@ -4,36 +4,26 @@
 import { Accordion, AccordionSummary, styled } from "@mui/material";
 import clsx from "clsx";
 import get from "lodash/get";
-import { useRecordContext } from "ra-core";
 import * as React from "react";
-import {
-  Children,
-  cloneElement,
-  FC,
-  MouseEvent,
-  MouseEventHandler,
-  ReactElement,
-  useCallback,
-  useMemo,
-  useRef
-} from "react";
+import { FC } from "react";
 import {
   AddItemButton as DefaultAddItemButton,
-  FormDataConsumer,
+  RecordContextProvider,
   ReOrderButtons as DefaultReOrderButtons,
+  SimpleFormIteratorBase,
   SimpleFormIteratorClasses,
-  SimpleFormIteratorContext,
   SimpleFormIteratorPrefix,
   SimpleFormIteratorProps,
-  useArrayInput
+  useArrayInput,
+  useEvent,
+  useGetArrayInputNewItemDefaults,
+  useRecordContext,
+  useWrappedSource
 } from "react-admin";
-import { UseFieldArrayReturn } from "react-hook-form";
 
 import { AccordionFormIteratorItem } from "@/admin/components/AccordionFormIterator/AccordionFormIteratorItem";
 
-type IteratorInputProps = { source?: string; defaultValue?: unknown };
-
-export interface AccordionFormIteratorProps extends SimpleFormIteratorProps, Partial<UseFieldArrayReturn> {
+export interface AccordionFormIteratorProps extends SimpleFormIteratorProps {
   accordionSummaryTitle: (index: number, fields: any[]) => string;
   summaryChildren?: React.ReactNode;
   addItemFactory?: () => any;
@@ -47,7 +37,6 @@ export const AccordionFormIterator: FC<AccordionFormIteratorProps> = props => {
     children,
     className,
     resource,
-    source,
     disabled,
     disableAdd,
     disableRemove,
@@ -57,127 +46,53 @@ export const AccordionFormIterator: FC<AccordionFormIteratorProps> = props => {
     fullWidth,
     sx,
     summaryChildren,
-    addItemFactory
+    addItemFactory,
+    accordionSummaryTitle
   } = props;
 
-  const { append, fields, move, remove } = useArrayInput(props);
-
+  const finalSource = useWrappedSource("");
+  const { fields } = useArrayInput(props);
   const record = useRecordContext(props);
-  const initialDefaultValue = useRef<any>({});
+  const records = get(record, finalSource);
+  const getArrayInputNewItemDefaults = useGetArrayInputNewItemDefaults(fields);
+  const getItemDefaults = useEvent((item: unknown = undefined) => {
+    if (item != null) return item;
+    return addItemFactory != null ? addItemFactory() : getArrayInputNewItemDefaults(children);
+  });
 
-  const removeField = useCallback(
-    (index: number) => {
-      remove(index);
-    },
-    [remove]
-  );
-
-  if (fields.length > 0) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { id, ...rest } = fields[0];
-    initialDefaultValue.current = rest;
-
-    for (const k in initialDefaultValue.current) initialDefaultValue.current[k] = "";
-  }
-
-  const addField = useCallback(() => {
-    if (addItemFactory != null) {
-      append(addItemFactory());
-    } else if (
-      Children.count(children) === 1 &&
-      React.isValidElement(Children.only(children)) &&
-      (Children.only(children) as ReactElement<IteratorInputProps>).props.source == null
-    ) {
-      // ArrayInput used for an array of scalar values
-      // (e.g. tags: ['foo', 'bar'])
-      append("");
-    } else {
-      // ArrayInput used for an array of objects
-      // (e.g. authors: [{ firstName: 'John', lastName: 'Doe' }, { firstName: 'Jane', lastName: 'Doe' }])
-      const defaultValue = initialDefaultValue.current ?? ({} as Record<string, unknown>);
-      Children.forEach(children, input => {
-        if (
-          React.isValidElement<IteratorInputProps>(input) &&
-          input.type !== FormDataConsumer &&
-          input.props.source != null
-        ) {
-          defaultValue[input.props.source] = input.props.defaultValue ?? "";
-        }
-      });
-      append(defaultValue);
-    }
-  }, [addItemFactory, append, children]);
-
-  // add field and call the onClick event of the button passed as addButton prop
-  const handleAddButtonClick = (originalOnClickHandler: MouseEventHandler) => (event: MouseEvent) => {
-    addField();
-    if (originalOnClickHandler) {
-      originalOnClickHandler(event);
-    }
-  };
-
-  const handleReorder = useCallback(
-    (origin: number, destination: number) => {
-      move(origin, destination);
-    },
-    [move]
-  );
-
-  const records = get(record, source!);
-
-  const context = useMemo(
-    () => ({
-      total: fields.length,
-      add: addField,
-      remove: removeField,
-      reOrder: handleReorder,
-      source
-    }),
-    [addField, fields.length, handleReorder, removeField, source]
-  );
-  return fields ? (
-    //@ts-ignore
-    <SimpleFormIteratorContext.Provider value={context}>
+  return (
+    <SimpleFormIteratorBase getItemDefaults={getItemDefaults} {...props}>
       <Root className={clsx(className, fullWidth && "fullwidth", disabled && "disabled")} sx={sx}>
         <ul className={SimpleFormIteratorClasses.list}>
           {fields.map((member, index, array) => (
-            <AccordionFormIteratorItem
-              key={member.id}
-              summaryTitle={props.accordionSummaryTitle(index, array)}
-              disabled={disabled}
-              disableRemove={disableRemove}
-              disableReordering={disableReordering}
-              fields={fields}
-              getItemLabel={getItemLabel}
-              index={index}
-              member={`${source}.${index}`}
-              onRemoveField={removeField}
-              onReorder={handleReorder}
-              record={(records && records[index]) || {}}
-              removeButton={removeButton}
-              reOrderButtons={reOrderButtons}
-              resource={resource!}
-              source={source!}
-              inline={inline}
-              summaryChildren={summaryChildren}
-            >
-              {children}
-            </AccordionFormIteratorItem>
+            <RecordContextProvider key={member.id} value={records?.[index] ?? {}}>
+              <AccordionFormIteratorItem
+                summaryTitle={accordionSummaryTitle(index, array)}
+                disabled={disabled}
+                disableRemove={disableRemove}
+                disableReordering={disableReordering}
+                fields={fields}
+                getItemLabel={getItemLabel}
+                index={index}
+                removeButton={removeButton}
+                reOrderButtons={reOrderButtons}
+                resource={resource}
+                inline={inline}
+                summaryChildren={summaryChildren}
+              >
+                {children}
+              </AccordionFormIteratorItem>
+            </RecordContextProvider>
           ))}
           {!disableAdd && (
             <Accordion className={SimpleFormIteratorClasses.add} expanded={false}>
-              <AccordionSummary>
-                {cloneElement(addButton, {
-                  className: clsx("button-add", `button-add-${source}`),
-                  onClick: handleAddButtonClick(addButton.props.onClick)
-                })}
-              </AccordionSummary>
+              <AccordionSummary>{addButton}</AccordionSummary>
             </Accordion>
           )}
         </ul>
       </Root>
-    </SimpleFormIteratorContext.Provider>
-  ) : null;
+    </SimpleFormIteratorBase>
+  );
 };
 
 const Root = styled("div", {

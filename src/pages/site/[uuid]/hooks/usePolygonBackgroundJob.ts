@@ -7,12 +7,12 @@ import { getAppRouter } from "@/router/appRouter";
 import Log from "@/utils/log";
 
 import {
-  type PolygonBackgroundJob,
-  type PolygonBackgroundToastId,
   closePolygonProgressToast,
   completePolygonProgressToast,
   getPolygonBackgroundJobToastLabels,
   POLYGON_TOAST_IDS,
+  type PolygonBackgroundJob,
+  type PolygonBackgroundToastId,
   showPolygonBackgroundJobToast,
   showPolygonErrorToast
 } from "../utils/polygonOperationToasts";

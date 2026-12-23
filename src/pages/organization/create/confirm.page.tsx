@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import DOMPurify from "isomorphic-dompurify";
 
 import Button from "@/components/elements/Button/Button";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
@@ -8,6 +7,7 @@ import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useMyOrg } from "@/connections/Organisation";
 import { useEntityForm } from "@/hooks/useFormGet";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 const ConfirmPage = () => {
   const t = useT();
@@ -23,7 +23,7 @@ const ConfirmPage = () => {
             <div
               className="with-inner-html text-center"
               dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(form?.submissionMessage == null ? "" : t(form.submissionMessage))
+                __html: sanitizeHtml(form?.submissionMessage == null ? "" : t(form.submissionMessage))
               }}
             />
             <Button as="a" href="/">

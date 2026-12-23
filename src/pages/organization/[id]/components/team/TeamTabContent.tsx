@@ -18,9 +18,9 @@ import { type ActionStatusTagState } from "@/redesignComponents/actions/Tags/Act
 import ActionCell from "@/redesignComponents/dataDisplay/Table/components/ActionCell";
 import CustomTableCell from "@/redesignComponents/dataDisplay/Table/components/TableCell";
 import Table, {
+  CHECKBOX_COLUMN_KEY,
   type TableColumn,
-  type TableRenderRowContext,
-  CHECKBOX_COLUMN_KEY
+  type TableRenderRowContext
 } from "@/redesignComponents/dataDisplay/Table/Table";
 import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
 import {

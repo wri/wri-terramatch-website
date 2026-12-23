@@ -1,10 +1,12 @@
 import "quill/dist/quill.snow.css";
 
-import { Box, FormHelperText, styled } from "@mui/material";
+import { FormHelperText, styled } from "@mui/material";
 import classNames from "classnames";
 import Quill from "quill";
 import React, { FC, useEffect, useLayoutEffect, useRef } from "react";
 import { InputProps, useInput } from "react-admin";
+
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 
 type SemanticHtmlInputProps = {
   source: string;
@@ -13,7 +15,7 @@ type SemanticHtmlInputProps = {
   helperText?: string;
 };
 
-const StyledFieldset = styled(Box)(({ theme }) => ({
+const StyledFieldset = styled("fieldset")(({ theme }) => ({
   border: `1px solid rgba(0, 0, 0, 0.25)`,
   borderRadius: theme.shape.borderRadius,
   "&:hover": {
@@ -47,7 +49,7 @@ const SemanticHtmlInput: FC<SemanticHtmlInputProps> = ({ label, source, validate
     const container = containerRef.current as HTMLDivElement;
     const editorDiv = container.appendChild(container.ownerDocument.createElement("div"));
     if (fieldRef.current.value != null) {
-      editorDiv.innerHTML = fieldRef.current.value;
+      editorDiv.innerHTML = sanitizeHtml(fieldRef.current.value);
     }
 
     const quill = new Quill(editorDiv, {
@@ -60,7 +62,8 @@ const SemanticHtmlInput: FC<SemanticHtmlInputProps> = ({ label, source, validate
 
     quill.on("text-change", () => {
       if (fieldRef.current != null) {
-        const content = quill.getSemanticHTML().replaceAll("&nbsp;", " ");
+        // Quill's HTML export has a known XSS flaw (GHSA-v3m3-f69x-jf25) with no fixed release.
+        const content = sanitizeHtml(quill.getSemanticHTML()).replaceAll("&nbsp;", " ");
         // represent empty content accurately
         fieldRef.current.onChange(content === "<p></p>" ? "" : content);
       }
@@ -89,7 +92,7 @@ const SemanticHtmlInput: FC<SemanticHtmlInputProps> = ({ label, source, validate
           padding-left: 0;
         }
       `}</style>
-      <StyledFieldset component="fieldset">
+      <StyledFieldset>
         <legend>{`${label}${isRequired ? " *" : ""}`}</legend>
         <div ref={containerRef}></div>
       </StyledFieldset>

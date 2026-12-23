@@ -41,13 +41,19 @@ export const OrganisationShowAside: FC<{ financialReportTab?: boolean }> = ({ fi
 
   return (
     <Aside title={financialReportTab ? "Organisation Details" : "Organisation Review"}>
-      <Grid container spacing={2} marginY={2}>
-        <Grid item xs={6}>
+      <Grid
+        container
+        spacing={2}
+        sx={{
+          marginY: 2
+        }}
+      >
+        <Grid size={6}>
           <Labeled>
             <TextField source={hasOrganisationAttrib ? "organisationName" : "name"} />
           </Labeled>
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <Labeled>
             <SelectField
               source={hasOrganisationAttrib ? "organisationType" : "type"}
@@ -56,7 +62,7 @@ export const OrganisationShowAside: FC<{ financialReportTab?: boolean }> = ({ fi
             />
           </Labeled>
         </Grid>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <Labeled label="Status">
             <FunctionField
               source={hasOrganisationAttrib ? "organisationStatus" : "status"}
@@ -75,9 +81,20 @@ export const OrganisationShowAside: FC<{ financialReportTab?: boolean }> = ({ fi
         </Grid>
       </Grid>
       <Divider />
-      <Box pt={2}>
+      <Box
+        sx={{
+          pt: 2
+        }}
+      >
         {status !== "draft" && (
-          <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap"
+            }}
+          >
             {financialReportTab ? (
               <AdminButton
                 variant="outlined"

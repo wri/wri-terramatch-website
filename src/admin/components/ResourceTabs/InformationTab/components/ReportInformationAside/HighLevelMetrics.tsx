@@ -1,5 +1,5 @@
 import { Box, Card, Divider, Stack, SxProps, Theme, Typography } from "@mui/material";
-import { type JSX, ComponentType, FC } from "react";
+import { ComponentType, FC, type JSX } from "react";
 import { FunctionField, Labeled, NumberField, useShowContext } from "react-admin";
 
 import { usePlantTotalCount } from "@/components/extensive/Tables/TreeSpeciesTable/hooks";
@@ -119,14 +119,28 @@ const HighLevelMetrics: FC = () => {
 
   return (
     <Card>
-      <Box paddingX={3.75} paddingY={2}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
         <Typography variant="h5">High Level Metrics</Typography>
       </Box>
 
       <Divider />
 
-      <Box paddingX={3.75} paddingY={2}>
-        <Stack gap={3}>
+      <Box
+        sx={{
+          paddingX: 3.75,
+          paddingY: 2
+        }}
+      >
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           <ContextCondition frameworksHide={ALL_TF}>
             {record.taskTotalWorkdays == null ? (
               <DemographicsTotalField

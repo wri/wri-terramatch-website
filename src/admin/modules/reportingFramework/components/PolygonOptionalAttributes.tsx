@@ -3,7 +3,7 @@ import { Box, Button, IconButton, Paper, Stack, Toolbar, Typography } from "@mui
 import type { FC } from "react";
 import { useCallback } from "react";
 import { useCreatePath } from "react-admin";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import modules from "@/admin/modules";
 import { useReportingFramework } from "@/connections/ReportingFramework";
@@ -30,7 +30,14 @@ export const PolygonOptionalAttributes: FC = () => {
   return (
     <Box className="p-6">
       <Paper elevation={0} className="mb-6 p-6">
-        <Stack direction="row" alignItems="center" spacing={2} className="mb-6">
+        <Stack
+          direction="row"
+          spacing={2}
+          className="mb-6"
+          sx={{
+            alignItems: "center"
+          }}
+        >
           <IconButton onClick={handleBack} aria-label="Back">
             <ArrowBackIcon />
           </IconButton>
@@ -39,7 +46,13 @@ export const PolygonOptionalAttributes: FC = () => {
           </Typography>
         </Stack>
 
-        <Typography variant="subtitle1" className="mb-2" color="text.secondary">
+        <Typography
+          variant="subtitle1"
+          className="mb-2"
+          sx={{
+            color: "text.secondary"
+          }}
+        >
           Framework
         </Typography>
         <Typography variant="body1" className="mb-6">

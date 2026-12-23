@@ -1,4 +1,4 @@
-import { type SystemStyleObject, Box, Flex } from "@chakra-ui/react";
+import { Box, Flex, type SystemStyleObject } from "@chakra-ui/react";
 import { Table as WriTable } from "@worldresources/wri-design-systems";
 import React, { Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -8,7 +8,7 @@ import PaginationTable from "@/redesignComponents/navigation/Pagination/Paginati
 import { findHorizontalScrollContainer } from "./findHorizontalScrollContainer";
 import { scrollToElementTop, TABLE_SCROLL_ANCHOR_ATTRIBUTE } from "./scrollToElementTop";
 import { getTableWrapperStyles, SELECTION_HEADER_HIDDEN_LABEL_STYLES } from "./tableStyles";
-import { type BaseRow, type SortColumn, DEFAULT_CURRENT_PAGE, MIN_PAGE_SIZE_OPTION } from "./tableUtils";
+import { type BaseRow, DEFAULT_CURRENT_PAGE, MIN_PAGE_SIZE_OPTION, type SortColumn } from "./tableUtils";
 import { useHeightTransition } from "./useHeightTransition";
 import { useTablePagination, useTablePaginationState } from "./useTablePagination";
 import { useTableSelection } from "./useTableSelection";

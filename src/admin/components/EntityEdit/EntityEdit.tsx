@@ -1,7 +1,7 @@
 import { Dictionary } from "lodash";
 import { useCallback, useEffect, useMemo } from "react";
 import { Edit, useCreatePath, useEditContext, useResourceContext } from "react-admin";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 
 import modules from "@/admin/modules";
 import WizardForm from "@/components/extensive/WizardForm";
@@ -24,7 +24,8 @@ import Log from "@/utils/log";
 
 const EntityEditDisplay = () => {
   const { id } = useParams<"id">();
-  const resource = useResourceContext();
+  // This component is only rendered within a resource route.
+  const resource = useResourceContext() as string;
   const { refetch } = useEditContext();
   const navigate = useNavigate();
   const createPath = useCreatePath();

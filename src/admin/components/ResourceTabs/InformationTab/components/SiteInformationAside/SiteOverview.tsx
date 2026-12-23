@@ -24,7 +24,11 @@ const SiteOverview: FC = () => {
           Site Overview
         </Text>
 
-        <Stack gap={3}>
+        <Stack
+          sx={{
+            gap: 3
+          }}
+        >
           <Labeled label="Site" className="label-field-aside">
             <TextField source="name" />
           </Labeled>
@@ -35,14 +39,20 @@ const SiteOverview: FC = () => {
             </Labeled>
           </ContextCondition>
 
-          <Grid spacing={2} marginBottom={2} container>
-            <Grid xs={6} item>
+          <Grid
+            spacing={2}
+            container
+            sx={{
+              marginBottom: 2
+            }}
+          >
+            <Grid size={6}>
               <Labeled label="Framework" className="label-field-aside">
                 <FrameworkField prop="frameworkKey" />
               </Labeled>
             </Grid>
 
-            <Grid xs={6} item>
+            <Grid size={6}>
               <Labeled label="Site Type" className="label-field-aside">
                 <FunctionField
                   source="control_site"
@@ -52,32 +62,39 @@ const SiteOverview: FC = () => {
               </Labeled>
             </Grid>
 
-            <Grid xs={6} item>
+            <Grid size={6}>
               <Labeled label="Monitored Data" className="label-field-aside">
                 <BooleanField source="has_monitoring_data" looseValue />
               </Labeled>
             </Grid>
 
-            <Grid xs={6} item>
+            <Grid size={6}>
               <Labeled label="Status" className="label-field-aside">
                 <ReadableStatusField prop="status" />
               </Labeled>
             </Grid>
 
-            <Grid xs={4} item>
+            <Grid size={4}>
               <Labeled label="Change Request Status">
                 <ReadableStatusField prop="updateRequestStatus" />
               </Labeled>
             </Grid>
 
-            <Grid xs={6} item>
+            <Grid size={6}>
               <Labeled label="Planting Status" className="label-field-aside">
                 <ReadablePlantingStatusField prop="plantingStatus" />
               </Labeled>
             </Grid>
           </Grid>
 
-          <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
+          <Stack
+            direction="row"
+            sx={{
+              alignItems: "center",
+              gap: 2,
+              flexWrap: "wrap"
+            }}
+          >
             <Button
               className="button-aside-page-admin"
               disabled={

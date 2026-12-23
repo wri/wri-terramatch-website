@@ -19,6 +19,7 @@ import { showToast } from "@/redesignComponents/status/Toast/showToast";
 import { isPendingErrorState } from "@/store/apiSlice";
 import { PAGE_CONTEXT_TEAM_MEMBERS_INDEX } from "@/utils/analytics/pageContext";
 import { createTeamMembersIndexAnalytics } from "@/utils/analytics/teamMembersIndexAnalytics";
+import { sanitizeHtml } from "@/utils/sanitizeHtml";
 import { getTeamMemberSuggestions } from "@/utils/teamMemberSuggestions";
 
 import InviteMonitoringPartnerModal from "../components/InviteMonitoringPartnerModal";
@@ -379,12 +380,11 @@ const TeamMembersTab: FC<TeamMembersTabProps> = ({ project }) => {
             textStyle="400"
             color="neutral.900"
             dangerouslySetInnerHTML={{
-              __html: t(
-                "Are you sure you want to remove <b>{full_name}</b> as a Monitoring Partner to {project_name}?",
-                {
+              __html: sanitizeHtml(
+                t("Are you sure you want to remove <b>{full_name}</b> as a Monitoring Partner to {project_name}?", {
                   project_name: project?.name ?? "",
                   full_name: deletePartnerData?.fullName ?? ""
-                }
+                })
               )
             }}
           />

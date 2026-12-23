@@ -1,6 +1,7 @@
 import { Remove } from "@mui/icons-material";
 import { styled, ToggleButton } from "@mui/material";
-import HorizontalRule from "@tiptap/extension-horizontal-rule";
+// Loads the `setHorizontalRule` command typings; the extension itself is registered by StarterKit.
+import type {} from "@tiptap/extension-horizontal-rule";
 import {
   AlignmentButtons,
   DefaultEditorOptions,
@@ -16,8 +17,7 @@ import { LevelSelect } from "@/admin/components/RichTextInput/LevelSelect";
 
 export const MyEditorOptions = {
   ...DefaultEditorOptions,
-  injectCSS: true,
-  extensions: [...(DefaultEditorOptions?.extensions || []), HorizontalRule]
+  injectCSS: true
 };
 
 interface RichTextInputProps extends RaRichTextInputProps, RichTextToolbarProps {
