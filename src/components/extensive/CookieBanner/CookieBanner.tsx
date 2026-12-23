@@ -1,22 +1,25 @@
 import { useT } from "@transifex/react";
-import { useCookies } from "react-cookie";
+import { useCallback, useState } from "react";
 
 import Button from "@/components/elements/Button/Button";
 import Text from "@/components/elements/Text/Text";
 import { privacyPolicyLink } from "@/constants/links";
+import { browserCookies } from "@/utils/browserCookies";
+
+const CONSENT_COOKIE = "cookieConsent";
+// The consent cookie expires one year after it's given.
+const CONSENT_MAX_AGE_SECONDS = 31536000;
 
 const CookieBanner = () => {
-  const [cookies, setCookie] = useCookies();
   const t = useT();
+  const [hasConsent, setHasConsent] = useState(() => browserCookies.get(CONSENT_COOKIE) === true);
 
-  const acceptCookies = () => {
-    // ensure the cookie expires one year from now
-    const secondsInYear = 31536000;
-    setCookie("cookieConsent", true, { maxAge: secondsInYear });
-  };
+  const acceptCookies = useCallback(() => {
+    browserCookies.set(CONSENT_COOKIE, true, { maxAge: CONSENT_MAX_AGE_SECONDS });
+    setHasConsent(true);
+  }, []);
 
-  // don’t show if user has the cookie
-  if (cookies.cookieConsent) {
+  if (hasConsent) {
     return null;
   } else {
     return (
