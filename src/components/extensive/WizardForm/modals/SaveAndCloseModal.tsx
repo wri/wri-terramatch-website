@@ -31,7 +31,7 @@ const SaveAndCloseModal = (props: SaveAndCloseModalProps) => {
       return null;
     }
 
-    if (["projects", "sites", "nurseries", "projectReports", "siteReports", "nurseryReports"].includes(modelName)) {
+    if (["projects", "sites", "nurseries"].includes(modelName) || isReportModelName(modelName)) {
       return (
         <Box>
           <Text as="span" textStyle="400">
@@ -43,25 +43,6 @@ const SaveAndCloseModal = (props: SaveAndCloseModalProps) => {
               'Be sure to return to complete this form and press "Submit" on the last page of the form to send your {entityName} to an Admin for review.',
               {
                 entityName: getReadableEntityName(modelName as EntityName | SingularEntityName, true)
-              }
-            )}
-          </Text>
-        </Box>
-      );
-    }
-
-    if (isReportModelName(modelName)) {
-      return (
-        <Box>
-          <Text as="span" textStyle="400">
-            {t(
-              "Your progress will be saved as a draft. You can access this form again from the {section} section on your project page.",
-              {
-                section: (
-                  <Text as="span" textStyle="400-bold">
-                    {t("Reporting Tasks")}
-                  </Text>
-                )
               }
             )}
           </Text>
