@@ -28,19 +28,23 @@ const ApprovableSummary: FC<ApprovableSummaryProps> = ({ approvableTotals, selec
       <>
         {t(
           "None of the {total} selected polygons can be approved. Only polygons pending approval that passed or partially passed validation can be approved.",
-          { total: selectedCount }
+          { total: selectedCount.toLocaleString() }
         )}
       </>
     );
   }
   if (count >= selectedCount) {
-    return <>{t("You're about to approve all {count} selected polygons.", { count })}</>;
+    return <>{t("You're about to approve all {count} selected polygons.", { count: count.toLocaleString() })}</>;
   }
   return (
     <>
       {t(
         "You're about to approve {count} of the {total} selected polygons. {skipped} will be skipped because they aren't pending approval or didn't pass validation.",
-        { count, total: selectedCount, skipped: selectedCount - count }
+        {
+          count: count.toLocaleString(),
+          total: selectedCount.toLocaleString(),
+          skipped: (selectedCount - count).toLocaleString()
+        }
       )}
     </>
   );

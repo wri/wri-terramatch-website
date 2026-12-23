@@ -39,7 +39,7 @@ const SelectAllRequestInformationConfirmation: FC<SelectAllRequestInformationCon
         <Flex className="flex-col gap-4">
           <Text textStyle="400" color="neutral.900" px={4} pt={4}>
             {t("You're about to request additional information for the {count} selected polygons.", {
-              count: selectedCount
+              count: selectedCount.toLocaleString()
             })}
           </Text>
           <InformationRequestCommentBox comment={comment} onCommentChange={setComment} />

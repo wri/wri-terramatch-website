@@ -4,8 +4,6 @@ import { FC, useCallback, useMemo } from "react";
 
 import { PolygonEditDrawerDataSync } from "@/context/polygonEditDrawer.provider";
 import type { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
-import { InfoIcon } from "@/redesignComponents/foundations/Icons";
-import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
 import { trackPolygonsIndexBulkActionSubmitted } from "@/utils/analytics/polygonsIndexAnalytics";
 import type { BulkActionType } from "@/utils/polygonAnalytics";
 import { isSitePolygonApprovable, toReviewAvailabilityPolygon } from "@/utils/sitePolygonReview";
@@ -22,6 +20,7 @@ import type { PolygonTableRow } from "../../site/[uuid]/components/PolygonTableR
 import { isPolygonBackgroundJob } from "../../site/[uuid]/hooks/usePolygonBackgroundJob";
 import type { PolygonDownloadFormat } from "../../site/[uuid]/hooks/useSitePolygonBulkActions";
 import type { ProjectPolygonBulkActions } from "../hooks/useProjectPolygonBulkActions";
+import BackgroundJobMessage from "./BackgroundJobMessage";
 import SelectAllApproveConfirmation from "./SelectAllApproveConfirmation";
 import SelectAllDeleteEdit from "./SelectAllDeleteEdit";
 import SelectAllRequestInformationConfirmation from "./SelectAllRequestInformationConfirmation";
@@ -105,7 +104,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
       <PolygonBulkActionToolbar
         visible={visible}
         itemCount={selectedCount}
-        isBulkEditDrawerOpen={bulkActions.showBulkEditDrawer || actions.selectAllDeleteEdit.isEditOpen}
+        isBulkEditDrawerOpen={bulkActions.showBulkEditDrawer || actions.selectAllActions.isEditOpen}
         isAdminReview
         submitLabel={t("Approve")}
         polygons={selectedRows}
@@ -131,12 +130,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         width="35rem"
         footnote={
           isPolygonBackgroundJob(bulkActions.deletePayload?.sitePolygonUuids.length ?? 0) ? (
-            <InlineMessage
-              label={t("This runs in the background, you can leave this page.")}
-              variant="info-grey"
-              size="full-width"
-              icon={<InfoIcon />}
-            />
+            <BackgroundJobMessage />
           ) : undefined
         }
       />
@@ -161,7 +155,7 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         onRequestInformation={reviewActions.handleConfirmRequestInformation}
       />
       <SelectAllDeleteEdit
-        actions={actions.selectAllDeleteEdit}
+        actions={actions.selectAllActions}
         selectedRows={selectedRows}
         selectedCount={selectedCount}
       />
@@ -170,13 +164,13 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         approvableTotals={actions.approvableTotals}
         selectedCount={selectedCount}
         projectUuid={projectUuid}
-        onClose={actions.selectAllActions.closeStatusConfirmation}
+        onClose={actions.selectAllActions.closeDialog}
         onConfirm={actions.selectAllActions.approveSelection}
       />
       <SelectAllRequestInformationConfirmation
         open={actions.selectAllActions.isRequestInformationOpen}
         selectedCount={selectedCount}
-        onClose={actions.selectAllActions.closeStatusConfirmation}
+        onClose={actions.selectAllActions.closeDialog}
         onConfirm={actions.selectAllActions.requestInformationForSelection}
       />
       <PolygonApproved

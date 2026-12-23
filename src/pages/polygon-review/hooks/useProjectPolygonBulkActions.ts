@@ -34,7 +34,6 @@ import {
 import { showPolygonErrorToast } from "../../site/[uuid]/utils/polygonOperationToasts";
 import type { ApprovableTotals } from "./useApprovableSelectionTotals";
 import { usePolygonExport } from "./usePolygonExport";
-import { useSelectAllDeleteEditActions } from "./useSelectAllDeleteEditActions";
 import { useSelectAllPolygonActions } from "./useSelectAllPolygonActions";
 
 const NO_OVERLAP_FIX_SUMMARY: OverlapFixSelectionSummary = {
@@ -228,12 +227,6 @@ export const useProjectPolygonBulkActions = ({
     analyticsEntity,
     clearBulkTableSelection
   });
-  const selectAllDeleteEdit = useSelectAllDeleteEditActions({
-    polygonSelection,
-    selectedCount,
-    analyticsEntity,
-    clearBulkTableSelection
-  });
   const rowHandlers = {
     handleBulkRunValidation: bulkActions.handleBulkRunValidation,
     handleOpenDeletePolygonModal: bulkActions.handleOpenDeletePolygonModal,
@@ -243,8 +236,8 @@ export const useProjectPolygonBulkActions = ({
   };
   const selectAllHandlers: typeof rowHandlers = {
     handleBulkRunValidation: selectAllActions.runValidation,
-    handleOpenDeletePolygonModal: selectAllDeleteEdit.openDelete,
-    handleBulkEditDetails: selectAllDeleteEdit.openEdit,
+    handleOpenDeletePolygonModal: selectAllActions.openDelete,
+    handleBulkEditDetails: selectAllActions.openEdit,
     handleOpenApprovePolygonModal: selectAllActions.openApprove,
     handleOpenRequestInformationModal: selectAllActions.openRequestInformation
   };
@@ -267,7 +260,6 @@ export const useProjectPolygonBulkActions = ({
     handleBulkDownloadClick,
     ...(polygonSelection == null ? rowHandlers : selectAllHandlers),
     selectAllActions,
-    selectAllDeleteEdit,
     approvableTotals,
     isDownloading: bulkActions.isDownloadingSelectedPolygons || isExporting,
     polygonValidations,

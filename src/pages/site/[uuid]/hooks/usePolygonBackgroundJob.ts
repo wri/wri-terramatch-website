@@ -22,7 +22,7 @@ export const POLYGON_BACKGROUND_JOB_THRESHOLD = 50;
 
 export const isPolygonBackgroundJob = (polygonCount: number) => polygonCount > POLYGON_BACKGROUND_JOB_THRESHOLD;
 
-type RunPolygonBackgroundJobParams<Result> = {
+export type RunPolygonBackgroundJobParams<Result> = {
   job: PolygonBackgroundJob;
   polygonCount: number;
   completeLabel: string;

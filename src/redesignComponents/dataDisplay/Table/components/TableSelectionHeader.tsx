@@ -5,11 +5,11 @@ import { FC, useMemo } from "react";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 
 export type TableSelectionHeaderLabels = {
-  selected: (count: number) => string;
-  allSelected: (total: number) => string;
-  partiallySelected: (count: number, total: number) => string;
-  excluded: (count: number) => string;
-  selectAll: (total: number) => string;
+  selected: (count: string) => string;
+  allSelected: (total: string) => string;
+  partiallySelected: (count: string, total: string) => string;
+  excluded: (count: string) => string;
+  selectAll: (total: string) => string;
   undo: string;
 };
 
@@ -51,11 +51,14 @@ const TableSelectionHeader: FC<TableSelectionHeaderProps> = ({
   const hasExclusions = isAllSelected && excludedCount > 0;
   const isEverythingSelected = isAllSelected && excludedCount === 0;
 
+  const selected = selectedCount.toLocaleString();
+  const total = totalCount.toLocaleString();
+
   const label = isEverythingSelected
-    ? resolvedLabels.allSelected(totalCount)
+    ? resolvedLabels.allSelected(total)
     : isAllSelected
-    ? resolvedLabels.partiallySelected(selectedCount, totalCount)
-    : resolvedLabels.selected(selectedCount);
+    ? resolvedLabels.partiallySelected(selected, total)
+    : resolvedLabels.selected(selected);
 
   return (
     <Flex align="center" gap={3} minWidth={0}>
@@ -64,7 +67,7 @@ const TableSelectionHeader: FC<TableSelectionHeaderProps> = ({
       </Text>
       {hasExclusions && (
         <Text as="span" textStyle="400" color="neutral.700" whiteSpace="nowrap">
-          {resolvedLabels.excluded(excludedCount)}
+          {resolvedLabels.excluded(excludedCount.toLocaleString())}
         </Text>
       )}
       {isEverythingSelected ? (
@@ -74,7 +77,7 @@ const TableSelectionHeader: FC<TableSelectionHeaderProps> = ({
       ) : (
         (canSelectAll || hasExclusions) && (
           <Button variant="outline" size="small" onClick={onSelectAll}>
-            {resolvedLabels.selectAll(totalCount)}
+            {resolvedLabels.selectAll(total)}
           </Button>
         )
       )}

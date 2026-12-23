@@ -123,10 +123,16 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     sortField,
     sortDirection
   };
+  const sitePolygonsConnection = useSitePolygons(sitePolygonsProps);
   const [polygonsLoaded, { data: polygons, indexTotal }] = useRetainedWhileReloading(
-    useSitePolygons(sitePolygonsProps),
+    sitePolygonsConnection,
     sitePolygonsProps
   );
+  const [, { indexTotal: matchingPolygonCount }] = useRetainedWhileReloading(sitePolygonsConnection, {
+    selectedProjectUuid,
+    siteUuids,
+    sitePolygonFilter
+  });
   const lastPageNumber = Math.max(Math.ceil((indexTotal ?? 0) / pageSize), 1);
   useEffect(() => {
     if (polygonsLoaded && indexTotal != null && pageNumber > lastPageNumber) setPageNumber(lastPageNumber);
@@ -150,7 +156,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
   } = useTableSelectAll<PolygonTableRow>({
     pageRows: polygonRows,
-    totalCount: indexTotal ?? 0,
+    totalCount: matchingPolygonCount ?? 0,
     selectedRowIds,
     setSelectedRowIds,
     onRowSelected: handleRowSelected,
