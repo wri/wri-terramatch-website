@@ -406,7 +406,7 @@ export const logout = (router?: AppRouter) => {
   if (router == null) {
     ApiSlice.clearApiCache();
   } else {
-    router.push("/auth/login").then(() => {
+    return router.push("/auth/login").then(() => {
       ApiSlice.clearApiCache();
     });
   }
