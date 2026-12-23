@@ -15,7 +15,7 @@ const CookieBanner = () => {
   const [hasConsent, setHasConsent] = useState(() => browserCookies.get(CONSENT_COOKIE) === true);
 
   const acceptCookies = useCallback(() => {
-    browserCookies.set(CONSENT_COOKIE, true, { maxAge: CONSENT_MAX_AGE_SECONDS });
+    browserCookies.set(CONSENT_COOKIE, true, { maxAge: CONSENT_MAX_AGE_SECONDS, path: "/" });
     setHasConsent(true);
   }, []);
 
