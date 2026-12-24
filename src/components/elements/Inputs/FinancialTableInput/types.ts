@@ -72,7 +72,6 @@ export type DocumentationData = {
   year: number;
   documentation: UploadedFile[];
   description: string;
-  exchangeRate: number | null;
   [key: string]: string | number | null | UploadedFile[];
 };
 
@@ -122,7 +121,7 @@ const isFinancialQuestionGroup = (value: unknown): value is FinancialQuestionGro
 /**
  * A financial overview question owns a single group, stored as its collection. The legacy financial
  * indicators question stores a JSON array of the groups selected in the form builder, and always
- * includes documentation (with the exchange rate on each documentation row).
+ * includes documentation.
  */
 export const getFinancialQuestionGroups = (
   collection: string | null | undefined
@@ -143,7 +142,7 @@ export const PROFIT_ANALYSIS_COLUMNS = ["year", "revenue", "expenses", "profit"]
 export const NON_PROFILE_ANALYSIS_COLUMNS = ["year", "budget"];
 export const REVENUE_ANALYSIS_COLUMNS = ["year", "revenue"];
 export const CURRENT_RATIO_COLUMNS = ["year", "currentAssets", "currentLiabilities", "currentRatio"];
-export const DOCUMENTATION_COLUMNS = ["year", "description", "exchangeRate", "documentation"];
+export const DOCUMENTATION_COLUMNS = ["year", "description", "documentation"];
 export const EXCHANGE_RATE_COLUMNS = ["year", "exchangeRate"];
 
 export function useDebouncedChange<T>({ value, delay = 700, onDebouncedChange }: UseDebouncedChangeProps<T>) {
@@ -294,8 +293,7 @@ export function formatFinancialData(
           uuid: uuidv4(),
           year,
           documentation: [],
-          description: "",
-          exchangeRate: null
+          description: ""
         };
         if (row == null) {
           return emptyDoc;
@@ -304,8 +302,7 @@ export function formatFinancialData(
           uuid: row.uuid ?? uuidv4(),
           year,
           documentation: row.documentation ?? [],
-          description: row.description ?? "",
-          exchangeRate: row.exchangeRate ?? null
+          description: row.description ?? ""
         };
       }) ?? [],
     exchangeRateData:

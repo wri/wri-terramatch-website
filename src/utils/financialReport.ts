@@ -247,11 +247,6 @@ const getUsdDivisor = (collection: FinancialIndicatorDto[], currency: string | n
   if (currency == null || currency === USD) return () => 1;
 
   const rates = new Map<number, number | null>();
-  // Forms that still use the combined financial question save the rate on the documentation rows.
-  // TODO: remove when exchangeRate is removed from financial indicators in TM-4370
-  for (const { year, collection: name, exchangeRate } of collection) {
-    if (name === "description-documents" && exchangeRate != null) rates.set(year, exchangeRate);
-  }
   for (const { year, collection: name, amount } of collection) {
     if (name === "exchange-rate") rates.set(year, amount);
   }
