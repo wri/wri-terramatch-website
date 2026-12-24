@@ -171,8 +171,9 @@ const SELECTION_HEADER_PAGE_SIZE = 10;
 
 /**
  * Uses the shared select-all pieces (`useTableSelectAll` + `TableSelectionHeader`), like the Polygon Review table:
- * the header checkbox only ticks or unticks the page, "Select all" selects every row across pages, and unticking rows
- * in that state adds them to the exclusions. The "Sort by" menu replaces the sort buttons that the header covers.
+ * the header checkbox ticks or unticks the page, "Select all" selects every row across pages, and in that state
+ * unticking a row adds it to the exclusions and the header checkbox clears the selection. The "Sort by" menu replaces
+ * the sort buttons that the header covers.
  */
 const SelectionHeaderDemo = () => {
   const [currentPage, setCurrentPage] = useState(1);

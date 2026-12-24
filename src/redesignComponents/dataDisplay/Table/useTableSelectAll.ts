@@ -43,13 +43,19 @@ export const useTableSelectAll = <T extends BaseRow>({ pageRows, totalCount }: U
     (row: T, checked: boolean) => setRowsSelected([row], checked),
     [setRowsSelected]
   );
-  const handleAllItemsSelected = useCallback(
-    (checked: boolean, rows: T[]) => setRowsSelected(rows, checked),
-    [setRowsSelected]
-  );
   const replaceSelection = useCallback((ids: Set<RowId>) => setSelection({ isAllSelected: false, rowIds: ids }), []);
   const selectAll = useCallback(() => setSelection(ALL_SELECTED), []);
   const clearSelection = useCallback(() => setSelection(NO_SELECTION), []);
+  const handleAllItemsSelected = useCallback(
+    (checked: boolean, rows: T[]) => {
+      if (isAllSelected) {
+        clearSelection();
+      } else {
+        setRowsSelected(rows, checked);
+      }
+    },
+    [clearSelection, isAllSelected, setRowsSelected]
+  );
 
   // Only the current page's rows are known when everything is selected.
   const selectedRowIds = useMemo(
@@ -59,6 +65,8 @@ export const useTableSelectAll = <T extends BaseRow>({ pageRows, totalCount }: U
   const excludedRowIds = isAllSelected ? rowIds : NO_ROW_IDS;
   const excludedCount = excludedRowIds.size;
   const selectedCount = isAllSelected ? Math.max(totalCount - excludedCount, 0) : rowIds.size;
+  const isPageFullySelected = pageRows.length > 0 && pageRows.every(({ id }) => selectedRowIds.has(id));
+  const canSelectAll = selectedCount < totalCount && (isAllSelected || isPageFullySelected);
 
   const selectionHeaderProps = useMemo(
     () => ({
@@ -66,11 +74,11 @@ export const useTableSelectAll = <T extends BaseRow>({ pageRows, totalCount }: U
       totalCount,
       excludedCount,
       isAllSelected,
-      canSelectAll: selectedCount > 0 && selectedCount < totalCount,
+      canSelectAll,
       onSelectAll: selectAll,
       onUndo: clearSelection
     }),
-    [clearSelection, excludedCount, isAllSelected, selectAll, selectedCount, totalCount]
+    [canSelectAll, clearSelection, excludedCount, isAllSelected, selectAll, selectedCount, totalCount]
   );
 
   return {
