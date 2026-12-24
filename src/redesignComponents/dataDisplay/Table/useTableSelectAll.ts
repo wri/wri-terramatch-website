@@ -1,92 +1,64 @@
-import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { BaseRow } from "./tableUtils";
 
 type RowId = BaseRow["id"];
 
+type TableSelection = {
+  isAllSelected: boolean;
+  /** The ticked rows or, when `isAllSelected`, the unticked ones. */
+  rowIds: Set<RowId>;
+};
+
+const NO_SELECTION: TableSelection = { isAllSelected: false, rowIds: new Set() };
+const ALL_SELECTED: TableSelection = { isAllSelected: true, rowIds: new Set() };
 const NO_ROW_IDS: Set<RowId> = new Set();
 
 type UseTableSelectAllParams<T extends BaseRow> = {
   pageRows: T[];
   totalCount: number;
-  selectedRowIds: Set<RowId>;
-  setSelectedRowIds: Dispatch<SetStateAction<Set<RowId>>>;
-  onRowSelected: (row: T, checked: boolean) => void;
-  onAllItemsSelected: (checked: boolean, pageRows: T[]) => void;
 };
 
-export const useTableSelectAll = <T extends BaseRow>({
-  pageRows,
-  totalCount,
-  selectedRowIds,
-  setSelectedRowIds,
-  onRowSelected,
-  onAllItemsSelected
-}: UseTableSelectAllParams<T>) => {
-  const [isAllSelected, setIsAllSelected] = useState(false);
-  const [excludedRowIds, setExcludedRowIds] = useState<Set<RowId>>(NO_ROW_IDS);
+export const useTableSelectAll = <T extends BaseRow>({ pageRows, totalCount }: UseTableSelectAllParams<T>) => {
+  const [{ isAllSelected, rowIds }, setSelection] = useState(NO_SELECTION);
 
-  const exitSelectAll = useCallback(() => {
-    setIsAllSelected(false);
-    setExcludedRowIds(NO_ROW_IDS);
-  }, []);
-
-  useEffect(() => {
-    if (!isAllSelected) return;
-    setSelectedRowIds(current => {
-      const missingIds = pageRows.map(({ id }) => id).filter(id => !current.has(id) && !excludedRowIds.has(id));
-      return missingIds.length === 0 ? current : new Set([...current, ...missingIds]);
-    });
-  }, [excludedRowIds, isAllSelected, pageRows, setSelectedRowIds]);
-
-  const replaceSelection = useCallback(
-    (ids: Set<RowId>) => {
-      exitSelectAll();
-      setSelectedRowIds(ids);
-    },
-    [exitSelectAll, setSelectedRowIds]
+  const setRowsSelected = useCallback(
+    (rows: T[], selected: boolean) =>
+      setSelection(current => {
+        const nextIds = new Set(current.rowIds);
+        rows.forEach(({ id }) => {
+          if (selected === current.isAllSelected) {
+            nextIds.delete(id);
+          } else {
+            nextIds.add(id);
+          }
+        });
+        const isEverythingExcluded = current.isAllSelected && nextIds.size >= totalCount;
+        return isEverythingExcluded ? NO_SELECTION : { ...current, rowIds: nextIds };
+      }),
+    [totalCount]
   );
-
-  const selectAll = useCallback(() => {
-    setIsAllSelected(true);
-    setExcludedRowIds(NO_ROW_IDS);
-  }, []);
-
-  const clearSelection = useCallback(() => replaceSelection(new Set()), [replaceSelection]);
 
   const handleRowSelected = useCallback(
-    (row: T, checked: boolean) => {
-      if (isAllSelected) {
-        setExcludedRowIds(current => {
-          const next = new Set(current);
-          if (checked) {
-            next.delete(row.id);
-          } else {
-            next.add(row.id);
-          }
-          return next;
-        });
-      }
-      onRowSelected(row, checked);
-    },
-    [isAllSelected, onRowSelected]
+    (row: T, checked: boolean) => setRowsSelected([row], checked),
+    [setRowsSelected]
   );
-
   const handleAllItemsSelected = useCallback(
-    (checked: boolean, rows: T[]) => {
-      if (isAllSelected) {
-        clearSelection();
-        return;
-      }
-      onAllItemsSelected(checked, rows);
-    },
-    [clearSelection, isAllSelected, onAllItemsSelected]
+    (checked: boolean, rows: T[]) => setRowsSelected(rows, checked),
+    [setRowsSelected]
   );
+  const replaceSelection = useCallback((ids: Set<RowId>) => setSelection({ isAllSelected: false, rowIds: ids }), []);
+  const selectAll = useCallback(() => setSelection(ALL_SELECTED), []);
+  const clearSelection = useCallback(() => setSelection(NO_SELECTION), []);
 
-  const isPageFullySelected = pageRows.length > 0 && pageRows.every(({ id }) => selectedRowIds.has(id));
-  const canSelectAll = !isAllSelected && isPageFullySelected && totalCount > pageRows.length;
+  // Only the current page's rows are known when everything is selected.
+  const selectedRowIds = useMemo(
+    () => (isAllSelected ? new Set(pageRows.map(({ id }) => id).filter(id => !rowIds.has(id))) : rowIds),
+    [isAllSelected, pageRows, rowIds]
+  );
+  const excludedRowIds = isAllSelected ? rowIds : NO_ROW_IDS;
   const excludedCount = excludedRowIds.size;
-  const selectedCount = isAllSelected ? Math.max(totalCount - excludedCount, 0) : selectedRowIds.size;
+  const selectedCount = isAllSelected ? Math.max(totalCount - excludedCount, 0) : rowIds.size;
 
   const selectionHeaderProps = useMemo(
     () => ({
@@ -94,20 +66,20 @@ export const useTableSelectAll = <T extends BaseRow>({
       totalCount,
       excludedCount,
       isAllSelected,
-      canSelectAll,
+      canSelectAll: selectedCount > 0 && selectedCount < totalCount,
       onSelectAll: selectAll,
       onUndo: clearSelection
     }),
-    [canSelectAll, clearSelection, excludedCount, isAllSelected, selectAll, selectedCount, totalCount]
+    [clearSelection, excludedCount, isAllSelected, selectAll, selectedCount, totalCount]
   );
 
   return {
     isAllSelected,
+    selectedRowIds,
     excludedRowIds,
     selectedCount,
     selectionHeaderProps,
     replaceSelection,
-    clearSelection,
     handleRowSelected,
     handleAllItemsSelected
   };
