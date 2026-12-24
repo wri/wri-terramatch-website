@@ -1,13 +1,24 @@
 import { Flex, Link, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
-import { FC, useCallback, useMemo, useRef, useState } from "react";
+import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { guideNavigation, guideNavigationFr } from "@/constants/links";
+import { guideAddTreeSpecies } from "@/constants/links";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import Modal from "@/redesignComponents/containers/Modal/Modal";
 import { NewTabIcon } from "@/redesignComponents/foundations/Icons";
-import CarouselNavigation from "@/redesignComponents/navigation/CarouselNavigation/CarouselNavigation";
+import CarouselNavigation, {
+  CarouselNavigationAction
+} from "@/redesignComponents/navigation/CarouselNavigation/CarouselNavigation";
+import {
+  trackWhatsNewLinkClicked,
+  trackWhatsNewModalClosed,
+  trackWhatsNewModalOpened,
+  trackWhatsNewStepViewed,
+  useWhatsNewPageContext,
+  WhatsNewCloseMethod,
+  WhatsNewEventContext,
+  WhatsNewOpenMethod
+} from "@/utils/analytics/whatsNewAnalytics";
 
 const MODAL_HEIGHT = "min(45rem, 80vh)";
 
@@ -17,81 +28,106 @@ const VIDEO_CONTAINER_CSS = {
 };
 
 type WhatsNewUpdate = {
+  id: string;
   media: string;
   title: string;
   description: string;
-  link?: { label: string; href: string };
-};
-
-const GUIDE_NAVIGATION_BY_LOCALE: Record<string, string> = {
-  "fr-FR": guideNavigationFr
+  link?: { label: string; analyticsLabel: string; href: string };
 };
 
 const useWhatsNewUpdates = (): WhatsNewUpdate[] => {
   const t = useT();
-  const { locale } = useRouter();
-  const guideNavigationHref = GUIDE_NAVIGATION_BY_LOCALE[locale ?? ""] ?? guideNavigation;
   return useMemo(
     () => [
       {
-        media: "/images/whats-new/side-navigation.mp4",
-        title: t("A clear side navigation"),
+        id: "reports",
+        media: "/images/whats-new/reports.mp4",
+        title: t("All your reports in one place"),
         description: t(
-          "Open the panel with the arrow at the top of the left-hand menu to see every section by name: Dashboard, Organizations, Projects, Sites, Nurseries and Reports."
+          "Navigate to your Progress, additional and financial reports in dedicated tabs on the Reports Index page. Reports are grouped by reporting period, with due dates and status badges so you can see what needs attention."
         )
       },
       {
-        media: "/images/whats-new/progress-reports.mp4",
-        title: t("Progress reports are now easier to find"),
+        id: "account_organisation",
+        media: "/images/whats-new/account-organisation.mp4",
+        title: t("Your account and organisation at a glance"),
         description: t(
-          "Progress Report is now the first tab on the Reports page. Reports are grouped by reporting period, with status badges showing what is overdue or needs your attention, so you can find and finish them faster."
+          "You can now update your account details and review your organization and project affiliations on a single page. The “My Organization” page also gives you a one-click overview of your organization's details, Key Indicators & Insights for your projects, and your Organization Financials."
         )
       },
       {
-        media: "/images/whats-new/additional-reports.mp4",
-        title: t("A dedicated tab for additional reports"),
-        description: t(
-          "Financial reports and disturbance reports for TerraFund projects, and SRP reports for PPC projects, now live in a dedicated Additional Reports tab on the Reports page. Open the tab to see them grouped by report type, with due dates and status badges so you can spot what needs your attention."
-        )
-      },
-      {
-        media: "/images/whats-new/project-page.mp4",
+        id: "in_project_experience",
+        media: "/images/whats-new/in-project.mp4",
         title: t("A new in-project experience"),
         description: t(
-          "Your project profile now includes Sites and Nurseries tabs (PPC projects do not have a Nurseries tab), so you can open any site or nursery profile without leaving the project. Each profile has its own Reports tab, where you'll find that site's or nursery's reports."
+          "You can now see all your projects in one place, each with its status, planting status and progress. Within a project, use the Reports, Sites and Nurseries tabs to open any report, site or nursery profile without leaving the project."
         )
       },
       {
-        media: "/images/whats-new/filters.mp4",
-        title: t("Apply filters to find what you need easily"),
+        id: "report_tools",
+        media: "/images/whats-new/report-tools.mp4",
+        title: t("Easy ways to work through your reports"),
         description: t(
-          "You can use the filters to narrow reports by type, status or reporting period, so you can quickly find what you need."
+          "Use filters and the “Needs Action” button to quickly find what needs your attention. Then use the new “Add Tree Species” button on your Reports page to download a CSV, fill it in, and bulk upload tree species data to multiple reports."
         ),
-        link: { label: t("Learn more"), href: guideNavigationHref }
+        link: { label: t("Learn more"), analyticsLabel: "learn_more", href: guideAddTreeSpecies }
       }
     ],
-    [t, guideNavigationHref]
+    [t]
   );
 };
 
 interface WhatsNewModalProps {
+  openMethod: WhatsNewOpenMethod;
   onSkip: () => void;
   onFinish: () => void;
 }
 
-const WhatsNewModal: FC<WhatsNewModalProps> = ({ onSkip, onFinish }) => {
+const WhatsNewModal: FC<WhatsNewModalProps> = ({ openMethod, onSkip, onFinish }) => {
   const t = useT();
   const updates = useWhatsNewUpdates();
   const [current, setCurrent] = useState(0);
-  const { media, title, description, link } = updates[current];
+  const pageContext = useWhatsNewPageContext();
+  const eventContext = useMemo<WhatsNewEventContext>(
+    () => ({ totalSteps: updates.length, pageContext }),
+    [updates.length, pageContext]
+  );
+  const { id, media, title, description, link } = updates[current];
   const isLast = current === updates.length - 1;
   const contentRef = useRef<HTMLDivElement>(null);
   const getInitialFocusEl = useCallback(() => contentRef.current, []);
+  const openedTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (openedTrackedRef.current) return;
+    openedTrackedRef.current = true;
+
+    trackWhatsNewModalOpened({ openMethod, ...eventContext });
+    trackWhatsNewStepViewed({ stepNumber: 1, stepId: updates[0].id, navAction: "initial", ...eventContext });
+  }, [eventContext, openMethod, updates]);
+
+  const handleStepChange = useCallback(
+    (index: number, navAction: CarouselNavigationAction) => {
+      if (index === current) return;
+
+      setCurrent(index);
+      trackWhatsNewStepViewed({ stepNumber: index + 1, stepId: updates[index].id, navAction, ...eventContext });
+    },
+    [current, eventContext, updates]
+  );
+
+  const closeWith = useCallback(
+    (closeMethod: WhatsNewCloseMethod, onClose: () => void) => () => {
+      trackWhatsNewModalClosed({ closeMethod, lastStepViewed: current + 1, ...eventContext });
+      onClose();
+    },
+    [current, eventContext]
+  );
 
   return (
     <Modal
       open
-      onClose={onSkip}
+      onClose={closeWith("x", onSkip)}
       initialFocusEl={getInitialFocusEl}
       width="40rem"
       height={MODAL_HEIGHT}
@@ -118,7 +154,7 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ onSkip, onFinish }) => {
               key={media}
               src={media}
               aria-label={title}
-              className="max-h-full max-w-full rounded-lg border border-theme-neutral-300"
+              className="border-theme-neutral-300 max-h-full max-w-full rounded-lg border"
               autoPlay
               loop
               muted
@@ -135,6 +171,14 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ onSkip, onFinish }) => {
             {link != null ? (
               <Link
                 href={link.href}
+                onClick={() =>
+                  trackWhatsNewLinkClicked({
+                    stepId: id,
+                    linkUrl: link.href,
+                    linkLabel: link.analyticsLabel,
+                    pageContext
+                  })
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 color="primary.700"
@@ -153,13 +197,13 @@ const WhatsNewModal: FC<WhatsNewModalProps> = ({ onSkip, onFinish }) => {
       footer={
         <Flex direction="column" w="full">
           <Flex justify="center" py={4}>
-            <CarouselNavigation total={updates.length} current={current} onChange={setCurrent} />
+            <CarouselNavigation total={updates.length} current={current} onChange={handleStepChange} />
           </Flex>
           <Flex justify="flex-end" px={6} py={3}>
             {isLast ? (
-              <Button onClick={onFinish}>{t("Got it")}</Button>
+              <Button onClick={closeWith("got_it", onFinish)}>{t("Got it")}</Button>
             ) : (
-              <Button variant="secondary" onClick={onSkip}>
+              <Button variant="secondary" onClick={closeWith("skip", onSkip)}>
                 {t("Skip")}
               </Button>
             )}

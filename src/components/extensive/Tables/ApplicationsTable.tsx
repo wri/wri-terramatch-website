@@ -1,7 +1,6 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import { last } from "lodash";
-import Link from "next/link";
 import { useMemo } from "react";
 
 import { ConnectionTable } from "@/components/elements/ServerSideTable/ConnectionTable";
@@ -9,6 +8,7 @@ import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import ActionTableCell from "@/components/extensive/TableCells/ActionTableCell";
 import { applicationsConnection } from "@/connections/Application";
 import { ApplicationDto } from "@/generated/v3/entityService/entityServiceSchemas";
+import Link from "@/router/Link";
 
 const ApplicationsTable = () => {
   const t = useT();

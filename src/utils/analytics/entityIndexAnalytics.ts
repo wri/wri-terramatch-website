@@ -4,6 +4,7 @@ import {
   MetricsCardScope,
   trackMetricsCardAnalyticsEvent
 } from "@/utils/analytics/metricsCardAnalytics";
+import type { NeedsActionChange } from "@/utils/analytics/needsActionTracking";
 import { ACCORDION_CONTEXT_PROJECT_SUBGROUP, PageContext } from "@/utils/analytics/pageContext";
 import { Ga4EventParams, ReportsIndexEventName, trackReportEvent, trackReportsIndexEvent } from "@/utils/ga4";
 
@@ -45,27 +46,26 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
   };
 
   return {
-    /**
-     * Sends one `index_filter_applied` per filter field whose values changed, or a single `cleared_all` event when
-     * the user cleared every filter at once.
-     */
+    /** A preset or Clear all replaces all individual field events for that interaction. */
     trackFiltersChanged: ({
       previous,
       next,
-      clearedAll
+      clearedAll,
+      needsAction
     }: {
       previous: EntityIndexFilterValues;
       next: EntityIndexFilterValues;
       clearedAll: boolean;
+      needsAction?: NeedsActionChange;
     }) => {
       const activeFilterCount = countActiveFilters(next);
 
-      if (clearedAll) {
-        if (countActiveFilters(previous) === 0) return;
+      if (clearedAll || needsAction != null) {
+        if (clearedAll && countActiveFilters(previous) === 0) return;
 
         track("index_filter_applied", {
-          filter_field: "all",
-          filter_action: "cleared_all",
+          filter_field: clearedAll ? "all" : "needs_action",
+          filter_action: clearedAll ? "cleared_all" : needsAction,
           is_default_filter: false,
           active_filter_count: activeFilterCount
         });
@@ -84,6 +84,7 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
           filter_action: isActive ? "applied" : "removed",
           active_filter_count: activeFilterCount
         });
+        return;
       }
     },
 
@@ -95,8 +96,8 @@ export const createEntityIndexAnalytics = (pageContext: PageContext) => {
       track("index_sort_applied", { sort_field: sortField, sort_direction: order === "desc" ? "desc" : "asc" });
     },
 
-    trackSearchUsed: () => {
-      track("index_search_used", { search_scope: "profile_name" });
+    trackSearchUsed: (resultCount: number) => {
+      track("index_search_used", { search_scope: "profile_name", result_count: resultCount });
     },
 
     trackRowActionClicked: ({

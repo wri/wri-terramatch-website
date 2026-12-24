@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import { Dictionary, last } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback, useMemo } from "react";
 
 import WizardForm from "@/components/extensive/WizardForm";
@@ -15,6 +14,7 @@ import { FormQuestionDto } from "@/generated/v3/entityService/entityServiceSchem
 import { formDefaultValues, normalizedFormData } from "@/helpers/customForms";
 import { useSubmissionUpdate } from "@/hooks/useFormUpdate";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { useRouter } from "@/router/useRouter";
 
 const RequestMoreInformationPage = () => {
   const t = useT();

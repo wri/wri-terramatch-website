@@ -1,39 +1,27 @@
 import { Box, Flex, IconProps, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { ComponentType, FC, Fragment, useCallback, useMemo } from "react";
-import Twemoji from "react-twemoji";
 
 import { useMedia } from "@/connections/EntityAssociation";
-import { useGadmOptions } from "@/connections/Gadm";
-import { useReportingFramework } from "@/connections/ReportingFramework";
 import { shouldHideNurseries, useFramework } from "@/context/framework.provider";
 import { ProjectMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import ProgressTag from "@/redesignComponents/actions/Tags/ProgressTag/ProgressTag";
 import TagSubmission from "@/redesignComponents/actions/Tags/TagSubmission/TagSubmission";
-import {
-  countryCodeToFlag,
-  getPlantingProgressState
-} from "@/redesignComponents/content/headers/PageHeaders/ProjectHeader/projectHeader.utils";
-import {
-  ChevronRightIcon,
-  NurseryIcon,
-  OrganizationIcon,
-  ProgrammeIcon,
-  ReportsIcon,
-  SiteIcon
-} from "@/redesignComponents/foundations/Icons";
-import EllipsisDivider from "@/redesignComponents/miscellaneous/Dividers/EllipsisDivider";
+import { getPlantingProgressState } from "@/redesignComponents/content/headers/PageHeaders/ProjectHeader/projectHeader.utils";
+import { ChevronRightIcon, NurseryIcon, ReportsIcon, SiteIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
+import { useRouter } from "@/router/useRouter";
 import { isNotNull } from "@/utils/array";
-import { formatOptionsList } from "@/utils/options";
 
+import ProjectCardDetails from "./ProjectCardDetails";
 import ProjectCardImage from "./ProjectCardImage";
 import ProjectCardMetricRow from "./ProjectCardMetricRow";
 import { getProjectCardMetrics } from "./projectCardMetrics";
 
 export type ProjectCardProject = ProjectMetaDto;
+
+export type ProjectCardActionType = "open" | "open_sites" | "open_nurseries" | "open_reports";
 
 type CardAction = {
   key: string;
@@ -45,21 +33,22 @@ type CardAction = {
 
 export interface ProjectCardProps {
   project: ProjectCardProject;
+  onActionClick?: (actionType: ProjectCardActionType) => void;
 }
 
-const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
+const ProjectCard: FC<ProjectCardProps> = ({ project, onActionClick }) => {
   const t = useT();
   const router = useRouter();
   const framework = useFramework(project.frameworkKey);
-  const countryOptions = useGadmOptions({ level: 0 });
-  const [, { data: reportingFramework }] = useReportingFramework({ frameworkKey: project.frameworkKey ?? undefined });
   const [, { data: coverImage }] = useMedia({ entity: "projects", uuid: project.uuid, filter: { isCover: true } });
 
   const title = project.name ?? "-";
-  const countryFlag = countryCodeToFlag(project.level0Project);
   const projectPath = `/project/${project.uuid}`;
   const metrics = useMemo(() => getProjectCardMetrics(t, framework, project), [framework, project, t]);
-  const handleViewProjectClick = useCallback(() => void router.push(projectPath), [projectPath, router]);
+  const handleViewProjectClick = useCallback(() => {
+    onActionClick?.("open");
+    void router.push(projectPath);
+  }, [onActionClick, projectPath, router]);
 
   const actions = useMemo<CardAction[]>(
     () =>
@@ -69,7 +58,10 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
           Icon: SiteIcon,
           label: t("{count} Sites", { count: project.totalSites }),
           disabled: project.totalSites === 0,
-          onClick: () => void router.push(`${projectPath}?tab=sites`)
+          onClick: () => {
+            onActionClick?.("open_sites");
+            void router.push(`${projectPath}?tab=sites`);
+          }
         },
         shouldHideNurseries(framework)
           ? undefined
@@ -78,17 +70,32 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
               Icon: NurseryIcon,
               label: t("{count} Nurseries", { count: project.totalNurseries }),
               disabled: project.totalNurseries === 0,
-              onClick: () => void router.push(`${projectPath}?tab=nurseries`)
+              onClick: () => {
+                onActionClick?.("open_nurseries");
+                void router.push(`${projectPath}?tab=nurseries`);
+              }
             },
         {
           key: "reports",
           Icon: ReportsIcon,
           label: t("Reports"),
           disabled: project.totalProjectReports === 0,
-          onClick: () => void router.push(`${projectPath}?tab=reports`)
+          onClick: () => {
+            onActionClick?.("open_reports");
+            void router.push(`${projectPath}?tab=reports`);
+          }
         }
       ].filter(isNotNull),
-    [framework, project.totalNurseries, project.totalProjectReports, project.totalSites, projectPath, router, t]
+    [
+      framework,
+      onActionClick,
+      project.totalNurseries,
+      project.totalProjectReports,
+      project.totalSites,
+      projectPath,
+      router,
+      t
+    ]
   );
 
   return (
@@ -107,32 +114,9 @@ const ProjectCard: FC<ProjectCardProps> = ({ project }) => {
           <Text textStyle="400-bold" color="primary.900" maxWidth="full" truncate title={title}>
             {title}
           </Text>
-          <Flex alignItems="center" columnGap={2} paddingLeft={0.5} paddingBottom={1} flexWrap="wrap">
-            <Flex alignItems="flex-start" gap={1}>
-              <OrganizationIcon boxSize="0.75rem" flexShrink={0} marginTop={1} color="primary.900" />
-              <Text textStyle="300" color="primary.900">
-                {project.organisationName ?? "-"}
-              </Text>
-            </Flex>
-            <EllipsisDivider color="primary.900" />
-            <Flex alignItems="flex-start" gap={1}>
-              <ProgrammeIcon boxSize="0.75rem" flexShrink={0} marginTop={1} color="primary.900" />
-              <Text textStyle="300" color="primary.900">
-                {reportingFramework?.name ?? "-"}
-              </Text>
-            </Flex>
-            <EllipsisDivider color="primary.900" />
-            <Flex alignItems="flex-start" gap={1}>
-              {countryFlag !== "" && (
-                <Box flexShrink={0} marginTop={1}>
-                  <Twemoji options={{ className: "h-3 w-3" }}>{countryFlag}</Twemoji>
-                </Box>
-              )}
-              <Text textStyle="300" color="primary.900">
-                {formatOptionsList(countryOptions ?? [], project.level0Project ?? [])}
-              </Text>
-            </Flex>
-          </Flex>
+          <Box paddingLeft={0.5} paddingBottom={1}>
+            <ProjectCardDetails {...project} />
+          </Box>
           <Flex gap={2} paddingTop={0.5} flexWrap="wrap">
             <TagSubmission state={project.status} size="small" />
             <ProgressTag state={getPlantingProgressState(project.plantingStatus)} />

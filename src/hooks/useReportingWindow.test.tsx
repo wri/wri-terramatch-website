@@ -3,8 +3,6 @@ import { renderHook } from "@testing-library/react";
 import { Framework } from "@/context/framework.provider";
 import { useReportingWindow } from "@/hooks/useReportingWindow";
 
-jest.mock("next/router", () => require("next-router-mock"));
-
 describe("Test useGetReportingWindow hook", () => {
   test("Test `bi-annually` window", () => {
     const { result } = renderHook(() => {

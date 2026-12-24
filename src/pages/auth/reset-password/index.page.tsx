@@ -1,11 +1,11 @@
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useRouter } from "next/router";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
 import { sendRequestPasswordReset, useRequestPassword } from "@/connections/ResetPassword";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import RequestResetForm from "@/pages/auth/reset-password/components/RequestResetForm";
+import { useRouter } from "@/router/useRouter";
 
 import LoginLayout from "../layout";
 

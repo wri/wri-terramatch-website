@@ -2,6 +2,7 @@ import { Add as AddIcon, ArrowBack as ArrowBackIcon, Save as SaveIcon } from "@m
 import { Box, Button, IconButton, Paper, Stack, Toolbar, Typography } from "@mui/material";
 import type { FC } from "react";
 import { useCallback } from "react";
+import { useCreatePath } from "react-admin";
 import { useNavigate, useParams } from "react-router-dom";
 
 import modules from "@/admin/modules";
@@ -13,16 +14,18 @@ import { usePolygonOptionalAttributesEditor } from "./polygonOptionalAttributes/
 export const PolygonOptionalAttributes: FC = () => {
   const { frameworkKey } = useParams<{ frameworkKey: string }>();
   const navigate = useNavigate();
+  const createPath = useCreatePath();
   const [frameworkLoaded, { data: framework }] = useReportingFramework({ frameworkKey });
   const editor = usePolygonOptionalAttributesEditor(frameworkKey);
 
   const handleBack = useCallback(() => {
-    if (frameworkKey == null) {
-      navigate(`/${modules.reportingFramework.ResourceName}`);
-      return;
-    }
-    navigate(`/${modules.reportingFramework.ResourceName}/${frameworkKey}/show`);
-  }, [frameworkKey, navigate]);
+    const resource = modules.reportingFramework.ResourceName;
+    navigate(
+      frameworkKey == null
+        ? createPath({ resource, type: "list" })
+        : createPath({ resource, id: frameworkKey, type: "show" })
+    );
+  }, [createPath, frameworkKey, navigate]);
 
   return (
     <Box className="p-6">

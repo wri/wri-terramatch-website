@@ -1,11 +1,12 @@
 import { filesize } from "filesize";
-import { useRouter } from "next/router";
+
+import { useLocale } from "@/context/locale.provider";
 
 /**
  * @returns Human readable file size
  */
 export const useFileSize = () => {
-  const { locale } = useRouter();
+  const { locale } = useLocale();
 
   return {
     format: (fileSize: number) => {

@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 
 import { removeAccessToken } from "@/admin/apiProvider/utils/token";
 import { useOpenWhatsNewModal } from "@/components/extensive/WelcomeTour/useOpenWhatsNewModal";
@@ -7,8 +6,10 @@ import { getNavbarItems } from "@/components/generic/Navbar/navbarItems";
 import { useLogin } from "@/connections/Login";
 import { useMyOrg } from "@/connections/Organisation";
 import { useMyUser, ValidLocale } from "@/connections/User";
+import { useLocale } from "@/context/locale.provider";
 import { useNavbarContext } from "@/context/navbar.provider";
 import { UserDto } from "@/generated/v3/userService/userServiceSchemas";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import { isOrgPendingApproval } from "@/utils/userAccessUtils";
 
@@ -55,7 +56,8 @@ export const useNavbarData = (): NavbarData => {
   const t = useT();
   const router = useRouter();
   const [, { data: login }] = useLogin({});
-  const [loaded, { isAdmin, setLocale, user }] = useMyUser();
+  const [loaded, { isAdmin, isFunderOrGovernment, user }] = useMyUser();
+  const { locale, setLocale } = useLocale();
   const [, myOrg] = useMyOrg();
   const { linksDisabled } = useNavbarContext();
   const openWhatsNewModal = useOpenWhatsNewModal();
@@ -91,9 +93,11 @@ export const useNavbarData = (): NavbarData => {
 
   const accountActions = isLoggedIn
     ? [
-        ...(isOnDashboard
+        // Funders and government users only have access to the dashboard, so there is no other view to switch to.
+        ...(isOnDashboard && !isFunderOrGovernment
           ? [{ label: isAdmin ? t("Admin view") : t("Project Developer view"), onSelect: handleSwitchView }]
           : []),
+        { label: t("Account"), onSelect: () => router.push("/account") },
         { label: t("Logout"), onSelect: handleLogout }
       ]
     : [];
@@ -106,17 +110,13 @@ export const useNavbarData = (): NavbarData => {
   const languageItems: NavigationMenuItem[] = LANGUAGES.map(lang => ({ label: t(lang.label) }));
   const selectedLanguageIndex = Math.max(
     0,
-    LANGUAGES.findIndex(lang => lang.value === router.locale)
+    LANGUAGES.findIndex(lang => lang.value === locale)
   );
 
   const handleLanguageSelect = (index: number) => {
     const lang = LANGUAGES[index]?.value;
     if (lang == null) return;
-    if (setLocale != null) {
-      setLocale(lang);
-    } else {
-      router.push({ pathname: router.pathname, query: router.query }, router.asPath, { locale: lang });
-    }
+    setLocale(lang);
   };
 
   return {

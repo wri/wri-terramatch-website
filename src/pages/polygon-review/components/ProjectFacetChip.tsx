@@ -7,11 +7,10 @@ import { CloseIcon } from "@/redesignComponents/foundations/Icons";
 
 type ProjectFacetChipProps = {
   label: string;
-  disabled: boolean;
   onRemove: () => void;
 };
 
-const ProjectFacetChip: FC<ProjectFacetChipProps> = ({ label, disabled, onRemove }) => {
+const ProjectFacetChip: FC<ProjectFacetChipProps> = ({ label, onRemove }) => {
   const t = useT();
 
   return (
@@ -34,10 +33,9 @@ const ProjectFacetChip: FC<ProjectFacetChipProps> = ({ label, disabled, onRemove
         align="center"
         flexShrink={0}
         color="neutral.700"
-        cursor={disabled ? "not-allowed" : "pointer"}
+        cursor="pointer"
         aria-label={t("Remove {name}", { name: label })}
-        aria-disabled={disabled}
-        onClick={disabled ? undefined : onRemove}
+        onClick={onRemove}
       >
         <CloseIcon boxSize="0.625rem" />
       </Flex>

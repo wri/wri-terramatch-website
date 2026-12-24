@@ -1,7 +1,5 @@
 import { useT } from "@transifex/react";
 import DOMPurify from "isomorphic-dompurify";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import type { ParsedUrlQuery } from "querystring";
 import { useMemo } from "react";
 
@@ -24,7 +22,14 @@ import {
 } from "@/generated/v3/entityService/entityServiceSchemas";
 import { getEntityDetailPageLink, v3EntityName } from "@/helpers/entity";
 import { useEntityForm } from "@/hooks/useFormGet";
-import { getReportsIndexHrefFromQuery, getReportsIndexUrl } from "@/pages/reports/reportIndex.utils";
+import { getOrganisationFinancialReportsUrl } from "@/pages/organization/[id]/components/organisationUrls";
+import {
+  getReportsIndexHrefFromQuery,
+  getReportsIndexUrl,
+  REPORTS_INDEX_PATH
+} from "@/pages/reports/reportIndex.utils";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import { EntityName } from "@/types/common";
 
 const getCallToAction = (
@@ -111,7 +116,9 @@ const getCallToAction = (
       const report = entity as FinancialReportFullDto;
       const reportsIndexHref =
         getReportsIndexHrefFromQuery(from) ??
-        (report.organisationUuid != null ? `/organization/${report.organisationUuid}` : "/my-projects");
+        (report.organisationUuid != null
+          ? getOrganisationFinancialReportsUrl(report.organisationUuid)
+          : `${REPORTS_INDEX_PATH}?tab=financial-reports`);
       return [
         { children: t("View Report"), href: getEntityDetailPageLink("financial-reports", report.uuid) },
         {

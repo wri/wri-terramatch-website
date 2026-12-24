@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { SortColumn } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 import {
@@ -25,6 +25,7 @@ type UsePolygonReviewAnalyticsParams = {
   isResultsLoaded: boolean;
   resultCount: number;
   selectedRows: PolygonTableRow[];
+  selectAllCounts: { selected: number; approvable: number | undefined } | undefined;
 };
 
 export const usePolygonReviewAnalytics = ({
@@ -32,7 +33,8 @@ export const usePolygonReviewAnalytics = ({
   search,
   isResultsLoaded,
   resultCount,
-  selectedRows
+  selectedRows,
+  selectAllCounts
 }: UsePolygonReviewAnalyticsParams) => {
   const previousFiltersRef = useRef(polygonFilters);
   const nextFilterChangeSourceRef = useRef<PolygonFilterChangeSource>("user");
@@ -71,20 +73,28 @@ export const usePolygonReviewAnalytics = ({
     isUserSelectionPendingRef.current = true;
   }, []);
 
+  const selectedCount = selectAllCounts?.selected ?? selectedRows.length;
+  const eligibleCount = useMemo(
+    () =>
+      selectAllCounts != null
+        ? selectAllCounts.approvable
+        : selectedRows.filter(row => isSitePolygonApprovable(toReviewAvailabilityPolygon(row))).length,
+    [selectAllCounts, selectedRows]
+  );
   const previousSelectedCountRef = useRef(0);
   useEffect(() => {
-    const selectedCount = selectedRows.length;
+    if (eligibleCount == null) return;
+
     const hasCountChanged = previousSelectedCountRef.current !== selectedCount;
     previousSelectedCountRef.current = selectedCount;
     if (!hasCountChanged || !isUserSelectionPendingRef.current) return;
 
     isUserSelectionPendingRef.current = false;
-    const eligibleCount = selectedRows.filter(row => isSitePolygonApprovable(toReviewAvailabilityPolygon(row))).length;
     trackPolygonsIndexSelectionChanged({
       selectionCount: selectedCount,
       hasMixedEligibility: eligibleCount > 0 && eligibleCount < selectedCount
     });
-  }, [selectedRows]);
+  }, [eligibleCount, selectedCount]);
 
   const trackSortChange = useCallback((sortColumn: SortColumn) => {
     if (sortColumn.order === "") return;

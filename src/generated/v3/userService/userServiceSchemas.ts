@@ -52,7 +52,12 @@ export type ResetPasswordRequest = {
   callbackUrl: string;
 };
 
-export type ResetPasswordDto = {};
+export type ResetPasswordDto = {
+  /**
+   * Must contain at least 8 characters, including uppercase letters, lowercase letters and numbers.
+   */
+  newPassword: string;
+};
 
 export type VerificationUserResponseDto = {
   verified: boolean;
@@ -98,6 +103,29 @@ export type ResendVerificationBody = {
   data: ResendVerificationData;
 };
 
+export type EmbeddedMediaDto = {
+  uuid: string;
+  collectionName: string;
+  url: string | null;
+  thumbUrl: string | null;
+  name: string;
+  fileName: string;
+  mimeType: string | null;
+  size: number;
+  lat: number | null;
+  lng: number | null;
+  isPublic: boolean;
+  isCover: boolean;
+  /**
+   * @format date-time
+   */
+  createdAt: string;
+  description: string | null;
+  photographer: string | null;
+  profileImageScale: number | null;
+  profileImagePosition: Record<string, any> | null;
+};
+
 export type OrganisationLightDto = {
   /**
    * Indicates if this resource has the full resource definition.
@@ -107,6 +135,8 @@ export type OrganisationLightDto = {
   status: "draft" | "pending-approval" | "approved" | "rejected";
   name: string | null;
   type: string | null;
+  hqCountry: string | null;
+  logo: EmbeddedMediaDto;
   /**
    * @format date-time
    */
@@ -122,6 +152,8 @@ export type OrganisationFullDto = {
   status: "draft" | "pending-approval" | "approved" | "rejected";
   name: string | null;
   type: string | null;
+  hqCountry: string | null;
+  logo: EmbeddedMediaDto;
   /**
    * @format date-time
    */
@@ -138,7 +170,6 @@ export type OrganisationFullDto = {
   hqCity: string | null;
   hqState: string | null;
   hqZipcode: string | null;
-  hqCountry: string | null;
   leadershipTeamTxt: string | null;
   /**
    * @format date-time
@@ -304,29 +335,6 @@ export type DelayedJobDto = {
   entityType?: string | null;
 };
 
-export type EmbeddedMediaDto = {
-  uuid: string;
-  collectionName: string;
-  url: string | null;
-  thumbUrl: string | null;
-  name: string;
-  fileName: string;
-  mimeType: string | null;
-  size: number;
-  lat: number | null;
-  lng: number | null;
-  isPublic: boolean;
-  isCover: boolean;
-  /**
-   * @format date-time
-   */
-  createdAt: string;
-  description: string | null;
-  photographer: string | null;
-  profileImageScale: number | null;
-  profileImagePosition: Record<string, any> | null;
-};
-
 export type FinancialIndicatorDto = {
   /**
    * The entity type this resource is associated with.
@@ -349,6 +357,7 @@ export type FinancialIndicatorDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -384,6 +393,7 @@ export type FinancialReportLightDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -447,6 +457,7 @@ export type MediaDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -497,6 +508,7 @@ export type FundingTypeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -533,6 +545,7 @@ export type LeadershipDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -570,6 +583,7 @@ export type OwnershipStakeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -607,6 +621,7 @@ export type TreeSpeciesDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -703,6 +718,7 @@ export type UserDto = {
   frameworks: UserFramework[];
   directFrameworks: UserFramework[];
   monitoringPartnerProjects: UserMonitoringPartnerProjectLightDto[];
+  profileImage: EmbeddedMediaDto;
   canLogIn: boolean;
 };
 
@@ -868,9 +884,13 @@ export type UserUpdateAttributes = {
    */
   emailAddress?: string | null;
   /**
-   * Password
+   * New password. Must contain at least 8 characters, including uppercase letters, lowercase letters and numbers.
    */
-  password?: string | null;
+  password?: string;
+  /**
+   * The user's current password. Required when a user changes their own password.
+   */
+  currentPassword?: string;
   /**
    * Job role
    */

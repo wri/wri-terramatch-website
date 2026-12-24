@@ -40,11 +40,11 @@ export const TableInputField: FormFieldFactory = {
     }
   },
 
-  addFormEntries: addEntryWith(({ name }, formValues, { fieldsProvider: { childNames, fieldByName }, t }) =>
+  addFormEntries: addEntryWith(({ name }, formValues, { fieldsProvider: { childNames, fieldByName }, nullText, t }) =>
     childNames(name)
       .map(fieldByName)
       .filter(isNotNull)
-      .map(row => `${row.label}: ${formValues[name]?.[row.name ?? ""] ?? t("Answer Not Provided")}`)
+      .map(row => `${row.label}: ${formValues[name]?.[row.name ?? ""] ?? nullText ?? t("Answer Not Provided")}`)
       .join("<br/>")
   ),
 

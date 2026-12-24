@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { ChangeEvent, FC, useCallback, useMemo, useRef, useState } from "react";
 
 import { useGadmOptions } from "@/connections/Gadm";
@@ -10,6 +9,7 @@ import ModalUploadImage from "@/redesignComponents/containers/Modal/ModalUploadI
 import OrganisationBanner, {
   OrganisationBannerProps
 } from "@/redesignComponents/content/Banner/OrganisationBanner/OrganisationBanner";
+import { useRouter } from "@/router/useRouter";
 import { FileType } from "@/types/common";
 import { formatOptionsList } from "@/utils/options";
 
@@ -121,6 +121,7 @@ const OrganizationBanner: FC<OrganizationBannerProps> = ({ organization, gotoTea
         initialFile={pendingLogoFile}
         onUploadFile={uploadLogo}
         onRemoveFile={removeLogo}
+        isProjectCover={false}
       />
       {organization != null && (
         <InviteTeamMemberModal organisationUUID={organization.uuid} open={showInviteModal} onClose={closeInviteModal} />

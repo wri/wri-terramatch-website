@@ -1,5 +1,7 @@
 import { FieldErrors } from "react-hook-form";
 
+import { FormSectionEventName } from "@/utils/ga4";
+
 import { extractErrorType, resolveFormSectionEntityType, trackFormSectionAnalyticsEvent } from "./formSectionAnalytics";
 
 describe("formSectionAnalytics", () => {
@@ -9,12 +11,12 @@ describe("formSectionAnalytics", () => {
   beforeEach(() => {
     gtag.mockClear();
     dataLayer.length = 0;
-    window.gtag = gtag;
+    Object.assign(window, { gtag });
     window.dataLayer = dataLayer;
   });
 
   afterEach(() => {
-    delete window.gtag;
+    Reflect.deleteProperty(window, "gtag");
     delete window.dataLayer;
   });
 
@@ -45,33 +47,69 @@ describe("formSectionAnalytics", () => {
       expect(extractErrorType(errors)).toBe("required");
     });
 
-    it("falls back to the field name when no error metadata exists", () => {
+    it("never sends field names, messages or unrecognized codes", () => {
       expect(extractErrorType({})).toBeUndefined();
-      expect(extractErrorType({ siteName: {} })).toBe("siteName");
+      expect(extractErrorType({ siteName: {} })).toBeUndefined();
+      expect(extractErrorType({ siteName: { type: "", message: "Untrusted input" } })).toBeUndefined();
+      expect(extractErrorType({ siteName: { type: "Untrusted input" } })).toBeUndefined();
     });
   });
 
   describe("trackFormSectionAnalyticsEvent", () => {
-    it("sends GA4 events through gtag and dataLayer aligned with ga4.ts", () => {
+    const events: FormSectionEventName[] = ["section_started", "section_completed", "section_error_triggered"];
+
+    it.each(events)("forwards the report context once for %s", event => {
+      trackFormSectionAnalyticsEvent(event, {
+        entityType: "nursery-report",
+        entityId: "report",
+        entity: {
+          uuid: "report",
+          frameworkKey: null,
+          analyticsFrameworkKey: "terrafund-enterprises",
+          cohort: "terrafund-cohort-3"
+        },
+        sectionName: "Progress",
+        formStepId: "step"
+      });
+
+      expect(dataLayer).toHaveLength(1);
+      expect(dataLayer[0]).toMatchObject({
+        event,
+        form_type: "report",
+        framework: "terrafund-enterprises",
+        cohort: "terrafund-cohort-3"
+      });
+    });
+
+    it("uses the current profile's project key only when the entity key is missing", () => {
+      const section = { entityType: "site", entityId: "site", sectionName: "Overview", formStepId: "step" } as const;
+      const entity = { uuid: "site", analyticsFrameworkKey: "ppc", frameworkKey: null };
+      trackFormSectionAnalyticsEvent("section_started", { ...section, entity });
+      trackFormSectionAnalyticsEvent("section_completed", { ...section, entity: { ...entity, frameworkKey: "hbf" } });
+      trackFormSectionAnalyticsEvent("section_started", { ...section, entityId: "other", entity });
+      expect(dataLayer.map(({ framework }) => framework)).toEqual(["ppc", "hbf", undefined]);
+    });
+
+    it("pushes the GA4 event once even when gtag is available", () => {
       trackFormSectionAnalyticsEvent("section_started", {
         entityType: "project",
         entityId: "project-uuid",
         sectionName: "Project Overview",
-        formStepId: "step-123"
+        formStepId: "step-123",
+        entity: { uuid: "project-uuid", frameworkKey: "terrafund", cohort: "terrafund-landscapes" }
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "section_started", {
-        entity_type: "project",
-        entity_id: "project-uuid",
-        section_name: "Project Overview",
-        form_step_id: "step-123"
-      });
+      expect(gtag).not.toHaveBeenCalled();
+      expect(dataLayer).toHaveLength(1);
       expect(dataLayer).toContainEqual({
         event: "section_started",
+        form_type: "profile",
         entity_type: "project",
         entity_id: "project-uuid",
         section_name: "Project Overview",
-        form_step_id: "step-123"
+        form_step_id: "step-123",
+        framework: "terrafund",
+        cohort: "terrafund-landscapes"
       });
     });
 
@@ -84,7 +122,9 @@ describe("formSectionAnalytics", () => {
         errorType: "required"
       });
 
-      expect(gtag).toHaveBeenCalledWith("event", "section_error_triggered", {
+      expect(dataLayer[0]).toMatchObject({
+        event: "section_error_triggered",
+        form_type: "profile",
         entity_type: "site",
         entity_id: "site-uuid",
         section_name: "Site Overview",
@@ -93,8 +133,8 @@ describe("formSectionAnalytics", () => {
       });
     });
 
-    it("no-ops gtag when unavailable but still pushes to dataLayer", () => {
-      delete window.gtag;
+    it("pushes to dataLayer when gtag is unavailable", () => {
+      Reflect.deleteProperty(window, "gtag");
 
       trackFormSectionAnalyticsEvent("section_completed", {
         entityType: "nursery",
@@ -106,6 +146,7 @@ describe("formSectionAnalytics", () => {
       expect(gtag).not.toHaveBeenCalled();
       expect(dataLayer).toContainEqual({
         event: "section_completed",
+        form_type: "profile",
         entity_type: "nursery",
         entity_id: "nursery-uuid",
         section_name: "Nursery Details",

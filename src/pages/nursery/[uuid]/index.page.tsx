@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 
 import EntityGalleryTab from "@/components/extensive/EntityGallery/EntityGalleryTab";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
@@ -12,6 +11,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import NurseryBanner from "@/redesignComponents/content/Banner/NurseryBanner/NurseryBanner";
 import { NurseryIcon, ProjectIcon } from "@/redesignComponents/foundations/Icons";
 import { showToast } from "@/redesignComponents/status/Toast/showToast";
+import { useRouter } from "@/router/useRouter";
 import ProjectResponsiveTypography from "@/styles/ResponsiveTypography";
 import { PAGE_CONTEXT_NURSERY_OVERVIEW } from "@/utils/analytics/pageContext";
 import Log from "@/utils/log";

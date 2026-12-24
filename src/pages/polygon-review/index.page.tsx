@@ -1,7 +1,6 @@
 import { Flex } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { isEmpty, isEqual } from "lodash";
-import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
@@ -19,11 +18,15 @@ import { setPolygonTableHoveredUuid, useSyncPolygonTableSelectionStore } from "@
 import type { ProjectMapEntryDto, SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
+import TableSelectionHeader, {
+  type TableSelectionHeaderLabels
+} from "@/redesignComponents/dataDisplay/Table/components/TableSelectionHeader";
 import Table from "@/redesignComponents/dataDisplay/Table/Table";
-import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
+import { useTableSelectAll } from "@/redesignComponents/dataDisplay/Table/useTableSelectAll";
 import { PolygonsIcon } from "@/redesignComponents/foundations/Icons";
 import Layout from "@/redesignComponents/Layout/Layout";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
+import { useRouter } from "@/router/useRouter";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
 import { ProjectSelectionMethod, trackPolygonProjectSelected } from "@/utils/polygonAnalytics";
 
@@ -54,19 +57,16 @@ import PolygonReviewToolbar from "./components/PolygonReviewToolbar";
 import ProjectContextPicker from "./components/ProjectContextPicker";
 import { useInitialPolygonReviewState } from "./hooks/useInitialPolygonReviewState";
 import { usePolygonReviewAnalytics } from "./hooks/usePolygonReviewAnalytics";
+import { usePolygonSelection } from "./hooks/usePolygonSelection";
+import { useProjectContextFilters } from "./hooks/useProjectContextFilters";
 import { useProjectPolygonBulkActions } from "./hooks/useProjectPolygonBulkActions";
 import { useProjectPolygonIssues } from "./hooks/useProjectPolygonIssues";
 import { PolygonMetricTotals, useProjectPolygonMetrics } from "./hooks/useProjectPolygonMetrics";
 import { useSelectedProjectPolygons } from "./hooks/useSelectedProjectPolygons";
 import { toPolygonReviewTableRow } from "./utils/polygonReviewTableRow";
 import { POLYGON_REVIEW_PATH } from "./utils/polygonReviewUrl";
-import {
-  EMPTY_PROJECT_CONTEXT_FILTERS,
-  getProjectFacetFilters,
-  ProjectContextFilters,
-  sortProjectsByName,
-  toProjectFilterQuery
-} from "./utils/projectContextFilter";
+import { toSelectAllTotals } from "./utils/polygonSelection";
+import { sortProjectsByName, toProjectFilterQuery } from "./utils/projectContextFilter";
 
 const NO_POLYGONS: SitePolygonLightDto[] = [];
 
@@ -86,11 +86,8 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   const router = useRouter();
   const [isUserLoaded, { isAdmin }] = useMyUser();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [filters, setFilters] = useState<ProjectContextFilters>(EMPTY_PROJECT_CONTEXT_FILTERS);
-  const projectQuery = useMemo(
-    () => toProjectFilterQuery(selectedProject != null ? getProjectFacetFilters(selectedProject) : filters),
-    [filters, selectedProject]
-  );
+  const { filters, userSetFacets, setFacetValues, applyProjectFilters, clearFilters } = useProjectContextFilters();
+  const projectQuery = useMemo(() => toProjectFilterQuery(filters), [filters]);
   const [, { data: mapIndex }] = useProjectMapIndex({ enabled: isAdmin, filter: projectQuery });
   const [, { data: filterOptions }] = useProjectFilterOptions({ enabled: isAdmin, filter: projectQuery });
   const selectedProjectUuid = selectedProject?.uuid ?? null;
@@ -125,10 +122,20 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     sortField,
     sortDirection
   };
+  const sitePolygonsConnection = useSitePolygons(sitePolygonsProps);
   const [polygonsLoaded, { data: polygons, indexTotal }] = useRetainedWhileReloading(
-    useSitePolygons(sitePolygonsProps),
+    sitePolygonsConnection,
     sitePolygonsProps
   );
+  const [, { indexTotal: matchingPolygonCount }] = useRetainedWhileReloading(sitePolygonsConnection, {
+    selectedProjectUuid,
+    siteUuids,
+    sitePolygonFilter
+  });
+  const lastPageNumber = Math.max(Math.ceil((indexTotal ?? 0) / pageSize), 1);
+  useEffect(() => {
+    if (polygonsLoaded && indexTotal != null && pageNumber > lastPageNumber) setPageNumber(lastPageNumber);
+  }, [indexTotal, lastPageNumber, pageNumber, polygonsLoaded, setPageNumber]);
   const hasNoMatchingPolygons = polygonsLoaded && hasLevel2Filters && indexTotal === 0;
   const pagePolygons = polygons ?? NO_POLYGONS;
   const polygonRows = useMemo(
@@ -136,22 +143,44 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     [pagePolygons, t]
   );
 
-  const { selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } =
-    useTableSelection<PolygonTableRow>(true, polygonRows);
+  const {
+    isAllSelected,
+    selectedRowIds,
+    excludedRowIds,
+    selectedCount,
+    selectionHeaderProps,
+    replaceSelection,
+    handleRowSelected,
+    handleAllItemsSelected
+  } = useTableSelectAll<PolygonTableRow>({
+    pageRows: polygonRows,
+    totalCount: matchingPolygonCount ?? 0
+  });
   const { selectionPolygons, selectedRows, isSelectionLoading } = useSelectedProjectPolygons({
     projectUuid: selectedProjectUuid,
     pagePolygons,
-    selectedRowIds
+    selectedRowIds,
+    isAllSelected
   });
   useSyncPolygonTableSelectionStore(selectedRowIds);
   const selectedPolygonUuids = useMemo(() => Array.from(selectedRowIds, String), [selectedRowIds]);
+
+  const { polygonSelection, approvableTotals, excludedPolygons } = usePolygonSelection({
+    projectUuid: selectedProjectUuid,
+    siteUuids,
+    filter: sitePolygonFilter,
+    pagePolygons,
+    isAllSelected,
+    excludedRowIds
+  });
 
   const { markNextFilterChange, markUserSelection, trackSortChange } = usePolygonReviewAnalytics({
     polygonFilters,
     search: sitePolygonFilter.search,
     isResultsLoaded: polygonsLoaded,
     resultCount: indexTotal ?? 0,
-    selectedRows
+    selectedRows,
+    selectAllCounts: isAllSelected ? { selected: selectedCount, approvable: approvableTotals?.count } : undefined
   });
   const resetPolygonFilters = useCallback(
     (source: "cleared_all" | "silent") => {
@@ -162,6 +191,14 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     [handleClearPolygonFilters, markNextFilterChange, polygonFilters]
   );
   const clearPolygonFilters = useCallback(() => resetPolygonFilters("cleared_all"), [resetPolygonFilters]);
+  const selectionHeaderLabels = useMemo<Partial<TableSelectionHeaderLabels>>(
+    () => ({
+      allSelected: total => t("All {total} polygons that match the filters are selected", { total }),
+      partiallySelected: (count, total) => t("{count} of {total} polygons selected", { count, total }),
+      selectAll: total => t("Select all {total} polygons", { total })
+    }),
+    [t]
+  );
   const handleTrackedRowSelected = useCallback<typeof handleRowSelected>(
     (row, checked) => {
       markUserSelection();
@@ -169,13 +206,22 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     },
     [handleRowSelected, markUserSelection]
   );
-  const handleTrackedAllItemsSelected = useCallback<typeof onAllItemsSelected>(
+  const handleTrackedAllItemsSelected = useCallback<typeof handleAllItemsSelected>(
     (checked, dataByPage) => {
       markUserSelection();
-      onAllItemsSelected(checked, dataByPage);
+      handleAllItemsSelected(checked, dataByPage);
     },
-    [markUserSelection, onAllItemsSelected]
+    [handleAllItemsSelected, markUserSelection]
   );
+  const { onSelectAll, onUndo } = selectionHeaderProps;
+  const handleTrackedSelectAll = useCallback(() => {
+    markUserSelection();
+    onSelectAll();
+  }, [markUserSelection, onSelectAll]);
+  const handleTrackedUndo = useCallback(() => {
+    markUserSelection();
+    onUndo();
+  }, [markUserSelection, onUndo]);
   const handleTrackedSortChange = useCallback<typeof handleSortChange>(
     sortColumn => {
       trackSortChange(sortColumn);
@@ -187,9 +233,9 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   const pendingIssueSelectionRef = useRef<Set<string> | null>(null);
   // A selection only makes sense within the polygons currently in scope.
   useEffect(() => {
-    setSelectedRowIds(pendingIssueSelectionRef.current ?? new Set());
+    replaceSelection(pendingIssueSelectionRef.current ?? new Set());
     pendingIssueSelectionRef.current = null;
-  }, [selectedProjectUuid, sitePolygonFilter, siteUuids, setSelectedRowIds]);
+  }, [replaceSelection, selectedProjectUuid, sitePolygonFilter, siteUuids]);
 
   const metrics = useProjectPolygonMetrics({
     projectUuid: selectedProjectUuid,
@@ -206,13 +252,13 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     (issueFilter: "hasOverlap" | "hasDisturbance", polygonUuids: string[]) => {
       markUserSelection();
       if (polygonFilters[issueFilter]) {
-        setSelectedRowIds(new Set(polygonUuids));
+        replaceSelection(new Set(polygonUuids));
         return;
       }
       pendingIssueSelectionRef.current = new Set(polygonUuids);
       setPolygonFilters(current => ({ ...current, [issueFilter]: true }));
     },
-    [markUserSelection, polygonFilters, setPolygonFilters, setSelectedRowIds]
+    [markUserSelection, polygonFilters, replaceSelection, setPolygonFilters]
   );
   const selectOverlapPolygons = useCallback(
     () => filterToIssuePolygons("hasOverlap", overlapPolygonUuids),
@@ -224,7 +270,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   );
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
-  const clearTableSelection = useCallback(() => setSelectedRowIds(new Set()), [setSelectedRowIds]);
+  const clearTableSelection = useCallback(() => replaceSelection(new Set()), [replaceSelection]);
   const startDrawing = useStartSitePolygonDrawing({ onClearTableSelection: clearTableSelection });
   const startNewPolygonFlow = useCallback(() => {
     openPolygonEditDrawerForSitePolygon();
@@ -277,6 +323,14 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const projects = useMemo(() => sortProjectsByName(mapIndex?.projects ?? []), [mapIndex]);
 
+  const applyProject = useCallback(
+    (project: ProjectMapEntryDto) => {
+      setSelectedProject(project);
+      applyProjectFilters(project);
+    },
+    [applyProjectFilters, setSelectedProject]
+  );
+
   const { initialState, clearInitialStateQuery } = useInitialPolygonReviewState(isAdmin);
   // Not a ref: it must change in the same render as the scope, or the effect below clears the query params at once.
   const [hasAppliedInitialState, setHasAppliedInitialState] = useState(false);
@@ -286,10 +340,10 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     if (initialProject == null) return;
 
     setHasAppliedInitialState(true);
-    setSelectedProject(initialProject);
+    applyProject(initialProject);
     markNextFilterChange("silent");
     setPolygonFilters(initialState.polygonFilters);
-  }, [hasAppliedInitialState, initialState, markNextFilterChange, projects, setPolygonFilters, setSelectedProject]);
+  }, [applyProject, hasAppliedInitialState, initialState, markNextFilterChange, projects, setPolygonFilters]);
 
   useEffect(() => {
     if (initialState == null || !hasAppliedInitialState) return;
@@ -304,25 +358,28 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const selectProject = useCallback(
     (uuid: string, method: ProjectSelectionMethod) => {
-      setSelectedProject(projects.find(project => project.uuid === uuid) ?? null);
+      const project = projects.find(project => project.uuid === uuid);
+      if (project == null) return;
+
+      applyProject(project);
       setIsPickerOpen(false);
       resetPolygonFilters("silent");
       trackPolygonProjectSelected({
         projectUuid: uuid,
         selectionMethod: method,
-        frameworkFacetUsed: filters.frameworkKey.length > 0,
-        countryFacetUsed: filters.country.length > 0
+        frameworkFacetUsed: userSetFacets.includes("frameworkKey"),
+        countryFacetUsed: userSetFacets.includes("country")
       });
     },
-    [filters.country.length, filters.frameworkKey.length, projects, resetPolygonFilters, setSelectedProject]
+    [applyProject, projects, resetPolygonFilters, userSetFacets]
   );
   const selectProjectFromMap = useCallback((uuid: string) => selectProject(uuid, "map"), [selectProject]);
 
   const clearProjectContext = useCallback(() => {
-    setFilters(EMPTY_PROJECT_CONTEXT_FILTERS);
+    clearFilters();
     setSelectedProject(null);
     resetPolygonFilters("silent");
-  }, [resetPolygonFilters, setSelectedProject]);
+  }, [clearFilters, resetPolygonFilters, setSelectedProject]);
 
   const { setPolygonData, resetSiteMapInteractionState, editPhotoDetailsMediaUuid, setEditPhotoDetailsMediaUuid } =
     useMapAreaContext();
@@ -334,11 +391,13 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const polygonBulkActions = useProjectPolygonBulkActions({
     projectUuid: selectedProjectUuid,
-    pagePolygons,
     polygons: selectionPolygons,
     selectedRows,
     selectedRowIds,
-    setSelectedRowIds
+    setSelectedRowIds: replaceSelection,
+    polygonSelection,
+    approvableTotals,
+    selectedCount
   });
   const {
     validationZoomPolygonUuids,
@@ -347,7 +406,11 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     selectedRestorationAreaRounded
   } = polygonBulkActions;
   const selectedMetrics = useMemo<PolygonMetricTotals | null | undefined>(() => {
-    if (selectedRowIds.size === 0) return undefined;
+    if (selectedRowIds.size === 0 && !isAllSelected) return undefined;
+    if (isAllSelected) {
+      const matchingTotals = metrics.filtered ?? metrics.project;
+      return matchingTotals == null ? null : toSelectAllTotals(matchingTotals, excludedPolygons, selectedCount);
+    }
     if (isSelectionLoading) return null;
     return {
       polygonCount: selectedRows.length,
@@ -355,7 +418,12 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
       restorationAreaHa: selectedRestorationAreaRounded
     };
   }, [
+    excludedPolygons,
+    isAllSelected,
     isSelectionLoading,
+    metrics.filtered,
+    metrics.project,
+    selectedCount,
     selectedRestorationAreaRounded,
     selectedRowIds.size,
     selectedRows.length,
@@ -401,7 +469,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
             filters={filters}
             selectedProject={selectedProject}
             onOpenChange={setIsPickerOpen}
-            onFiltersChange={setFilters}
+            onFacetChange={setFacetValues}
             onSelectProject={selectProject}
             onClear={clearProjectContext}
           />
@@ -464,8 +532,9 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
               <PolygonReviewTableActions
                 projectUuid={selectedProject?.uuid}
                 projectPolygonCount={metrics.project?.polygonCount}
-                sitePolygonCount={metrics.sites?.polygonCount}
-                sites={polygonFilters.sites}
+                currentViewPolygonCount={indexTotal}
+                siteUuids={siteUuids}
+                filter={sitePolygonFilter}
                 isSingleSiteSelected={scopedSite != null}
                 isDeletedAuditView={polygonFilters.showDeleted}
                 onDrawPolygon={startNewPolygonFlow}
@@ -505,6 +574,16 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
                   onPageChange={setPageNumber}
                   onPageSizeChange={handlePageSizeChange}
                   onSortChange={handleTrackedSortChange}
+                  selectionHeader={
+                    selectedCount > 0 && !polygonFilters.showDeleted ? (
+                      <TableSelectionHeader
+                        {...selectionHeaderProps}
+                        onSelectAll={handleTrackedSelectAll}
+                        onUndo={handleTrackedUndo}
+                        labels={selectionHeaderLabels}
+                      />
+                    ) : undefined
+                  }
                 />
               )}
             </Flex>
@@ -515,7 +594,8 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
           projectUuid={selectedProject?.uuid ?? null}
           polygons={selectionPolygons}
           selectedRows={selectedRows}
-          visible={selectedRowIds.size > 0 && !isSelectionLoading && !polygonFilters.showDeleted}
+          selectedCount={selectedCount}
+          visible={selectedCount > 0 && !isSelectionLoading && !polygonFilters.showDeleted}
         />
         {editPhotoDetailsMediaUuid != null && (
           <MapEditPhotoDetails

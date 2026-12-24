@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { type JSX } from "react";
 
 import { buildReportTrail, ReportTrailEntities, ReportTrailRoot } from "@/pages/reports/reportBreadcrumbs.utils";
@@ -12,6 +11,7 @@ import {
   ReportsIcon,
   SiteIcon
 } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 type Breadcrumbs = BannerProps["breadcrumbs"];
 

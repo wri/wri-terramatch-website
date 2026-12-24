@@ -1,6 +1,5 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useCallback } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -8,6 +7,7 @@ import * as yup from "yup";
 import { usePasswordStrength } from "@/components/extensive/PasswordStrength/hooks/usePasswordStrength";
 import { useUserCreation } from "@/connections/User";
 import { useRequestComplete } from "@/hooks/useConnectionUpdate";
+import { useRouter } from "@/router/useRouter";
 
 import SignUpForm from "./components/SignupForm";
 

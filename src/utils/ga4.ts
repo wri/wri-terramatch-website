@@ -1,7 +1,6 @@
-import { pickBy } from "lodash";
-
 import { POLYGON_REVIEW_PATH } from "@/pages/polygon-review/utils/polygonReviewUrl";
 import { PAGE_CONTEXT_POLYGONS_INDEX } from "@/utils/analytics/pageContext";
+import { getAnalyticsUserRole } from "@/utils/analytics/userRole";
 
 type PolygonEventName =
   | "polygon_drawn"
@@ -78,6 +77,12 @@ export type SideNavigationEventName =
 
 export type BreadcrumbEventName = "breadcrumb_clicked";
 
+export type WhatsNewEventName =
+  | "whats_new_modal_opened"
+  | "whats_new_step_viewed"
+  | "whats_new_link_clicked"
+  | "whats_new_modal_closed";
+
 export type Ga4EntityType = "project" | "site" | "nursery";
 
 /** Every parameter key sent by any GA4 event. Keep this list alphabetical. */
@@ -89,6 +94,9 @@ const GA4_PARAM_KEYS = [
   "attention_count",
   "breadcrumb_level",
   "card_type",
+  "close_method",
+  "cohort",
+  "completed",
   "country_facet_used",
   "current_form_step_id",
   "current_section",
@@ -106,6 +114,7 @@ const GA4_PARAM_KEYS = [
   "filter_type",
   "filter_value",
   "form_step_id",
+  "form_type",
   "framework",
   "framework_facet_used",
   "from_status",
@@ -120,9 +129,15 @@ const GA4_PARAM_KEYS = [
   "metric_label",
   "metric_name",
   "metric_scope",
+  "modal_last_step_viewed",
+  "modal_step_id",
+  "modal_step_nav_action",
+  "modal_step_number",
+  "modal_total_steps",
   "nav_action",
   "nav_item",
   "nav_state",
+  "open_method",
   "open_mode",
   "outcome",
   "page_context",
@@ -131,6 +146,7 @@ const GA4_PARAM_KEYS = [
   "polygon_id",
   "polygon_source",
   "polygon_type",
+  "previous_validation_result",
   "result_count",
   "search_scope",
   "section_name",
@@ -139,6 +155,7 @@ const GA4_PARAM_KEYS = [
   "selected_count",
   "selection_count",
   "selection_method",
+  "shape_edited",
   "sort_direction",
   "sort_field",
   "source",
@@ -163,7 +180,6 @@ export type Ga4EventParams = Partial<Record<Ga4ParamKey, Ga4ParamValue | null>>;
 declare global {
   interface Window {
     dataLayer?: unknown[];
-    gtag?: (...args: unknown[]) => void;
   }
 }
 
@@ -192,12 +208,6 @@ const trackGa4Event = (eventName: string, params: Ga4EventParams): void => {
   if (typeof window === "undefined") return;
 
   pushToDataLayer(eventName, params);
-  // gtag keeps no state between events, so it only needs the parameters that have a value.
-  window.gtag?.(
-    "event",
-    eventName,
-    pickBy(params, value => toGa4Value(value) != null)
-  );
 };
 
 export const getPolygonAnalyticsContext = ({
@@ -210,6 +220,28 @@ export const getPolygonAnalyticsContext = ({
   entity_type: toPolygonEntityType(entityType),
   entity_id: entityId
 });
+
+export type Ga4FormType = "report" | "profile";
+
+export type FormAnalyticsEntity = {
+  uuid?: string | null;
+  analyticsFrameworkKey?: string | null;
+  frameworkKey?: string | null;
+  cohort?: string | null;
+};
+
+export const getFormAnalyticsContext = (
+  formType: Ga4FormType,
+  entityId: string | null | undefined,
+  entity?: FormAnalyticsEntity
+) => {
+  const current = entityId == null || entity?.uuid === entityId ? entity : undefined;
+  return {
+    form_type: formType,
+    framework: current?.frameworkKey ?? current?.analyticsFrameworkKey ?? undefined,
+    cohort: current?.cohort ?? undefined
+  };
+};
 
 export const getFormSectionAnalyticsContext = ({
   entityType,
@@ -239,6 +271,7 @@ export const trackPolygonEvent = (eventName: PolygonEventName, { source, ...para
 
   pushToDataLayer(eventName, {
     page_context: getPolygonsIndexPageContext(),
+    user_role: getAnalyticsUserRole(),
     ...params,
     polygon_source: source ?? params.polygon_source
   });
@@ -275,7 +308,7 @@ export const trackOnboardingCardEvent = (eventName: OnboardingCardEventName, par
 };
 
 export const trackReportsIndexEvent = (eventName: ReportsIndexEventName, params: Ga4EventParams): void => {
-  trackGa4Event(eventName, params);
+  trackGa4Event(eventName, { user_role: getAnalyticsUserRole(), ...params });
 };
 
 export const trackSideNavigationEvent = (eventName: SideNavigationEventName, params: Ga4EventParams): void => {
@@ -286,11 +319,19 @@ export const trackBreadcrumbEvent = (eventName: BreadcrumbEventName, params: Ga4
   trackGa4Event(eventName, params);
 };
 
+export const trackWhatsNewEvent = (eventName: WhatsNewEventName, params: Ga4EventParams): void => {
+  trackGa4Event(eventName, params);
+};
+
 export type PolygonIssueEventName = "polygon_issue_clicked";
 
 // Uses trackGa4Event (not trackPolygonEvent) so the `source` param keeps its name instead of being renamed to polygon_source.
 export const trackPolygonIssueEvent = (eventName: PolygonIssueEventName, params: Ga4EventParams): void => {
   if (typeof window === "undefined") return;
 
-  trackGa4Event(eventName, { page_context: getPolygonsIndexPageContext(), ...params });
+  trackGa4Event(eventName, {
+    page_context: getPolygonsIndexPageContext(),
+    user_role: getAnalyticsUserRole(),
+    ...params
+  });
 };

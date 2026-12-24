@@ -1,6 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, ReactNode } from "react";
 
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -8,6 +7,7 @@ import { LanguageIcon } from "@/redesignComponents/foundations/Icons";
 import { TMLogo } from "@/redesignComponents/foundations/Logos/TMLogo";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
 import { NavigationMenuItem } from "@/redesignComponents/navigation/NavBar/NavigationMenu/NavigationMenu";
+import { useRouter } from "@/router/useRouter";
 
 import Avatar from "../Avatar/Avatar";
 import { NAVBAR_HEIGHT, NAVBAR_Z_INDEX } from "./Navbar.constants";

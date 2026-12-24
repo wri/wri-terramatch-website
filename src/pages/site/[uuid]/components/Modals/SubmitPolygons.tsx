@@ -1,9 +1,9 @@
-import { Box, Text } from "@chakra-ui/react";
+import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback } from "react";
 
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { WarningIcon } from "@/redesignComponents/foundations/Icons";
+import ModalWarningContent from "@/redesignComponents/containers/Modal/ModalWarningContent";
 
 export interface SubmitPolygonsProps {
   open: boolean;
@@ -34,12 +34,11 @@ const SubmitPolygons: FC<SubmitPolygonsProps> = ({ open, onOpenChange, eligibleC
       title={t("Submit polygons?")}
       contentLayout="custom"
       content={
-        <Box px={4}>
-          <Text textStyle="400" color="neutral.900" display={"flex"} gap={0.5} mb={3} alignItems={"center"}>
-            <WarningIcon boxSize={4} color={"warning.500"} mr={1.5} />
-            <Text textStyle="400-bold" color="neutral.900" mr={0.5}>
+        <ModalWarningContent>
+          <Text textStyle="400" color="neutral.900">
+            <Text as="span" textStyle="400-bold" color="neutral.900">
               {t("{eligibleCount} of {totalCount}", { eligibleCount, totalCount })}
-            </Text>
+            </Text>{" "}
             {t("selected polygons are eligible for submission.")}
           </Text>
           {skippedCount > 0 && (
@@ -50,7 +49,7 @@ const SubmitPolygons: FC<SubmitPolygonsProps> = ({ open, onOpenChange, eligibleC
               )}
             </Text>
           )}
-        </Box>
+        </ModalWarningContent>
       }
       confirmButton={{
         id: "submit",

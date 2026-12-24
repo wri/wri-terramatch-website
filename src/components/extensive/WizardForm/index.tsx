@@ -3,7 +3,6 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
 import { cloneDeep, Dictionary } from "lodash";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FieldErrors, useForm, UseFormProps, UseFormReturn } from "react-hook-form";
 import { twMerge } from "tailwind-merge";
@@ -40,6 +39,7 @@ import { NurseryIcon, OrganizationIcon, ReportsIcon, SiteIcon } from "@/redesign
 import { ProjectIcon } from "@/redesignComponents/foundations/Icons/NavigationSections/ProjectIcon";
 import NextLinkAdapter from "@/redesignComponents/navigation/Breadcrumbs/NextLinkAdapter";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
+import { useRouter } from "@/router/useRouter";
 import { PageContext } from "@/utils/analytics/pageContext";
 import { toArray } from "@/utils/array";
 import Log from "@/utils/log";
@@ -57,6 +57,8 @@ export type WizardFormEntity = {
   siteUuid?: string | null;
   uuid?: string | null;
   frameworkKey?: string | null;
+  analyticsFrameworkKey?: string | null;
+  cohort?: string | null;
   dueAt?: string | null;
   status?: string | null;
   title?: string | null;
@@ -178,6 +180,7 @@ function WizardForm(props: WizardFormProps) {
     )
   );
   const { trackSectionCompleted, trackSectionError } = useFormSectionAnalytics({
+    entity,
     models,
     steps,
     selectedStepIndex,
@@ -231,6 +234,7 @@ function WizardForm(props: WizardFormProps) {
   );
 
   const reportAnalytics = useReportAnalytics({
+    entity,
     models: models,
     steps,
     selectedStepIndex,

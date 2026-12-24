@@ -1,5 +1,5 @@
 import { Dictionary } from "lodash";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Edit, useCreatePath, useEditContext, useResourceContext } from "react-admin";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -17,15 +17,9 @@ import { useDefaultValues, useEntityForm } from "@/hooks/useFormGet";
 import { useFormUpdate } from "@/hooks/useFormUpdate";
 import { useOnUnmount } from "@/hooks/useOnMount";
 import { useProjectOrgFormData } from "@/hooks/useProjectOrgFormData";
+import { useReportEditOpened } from "@/hooks/useReportEditOpened";
 import ApiSlice from "@/store/apiSlice";
 import { EntityName } from "@/types/common";
-import { PAGE_CONTEXT_REPORT_EDIT } from "@/utils/analytics/pageContext";
-import {
-  getAnalyticsUserRole,
-  isReportReopened,
-  resolveReportEntityTypeFromEntityName,
-  trackReportAnalyticsEvent
-} from "@/utils/analytics/reportAnalytics";
 import Log from "@/utils/log";
 
 const EntityEditDisplay = () => {
@@ -72,28 +66,7 @@ const EntityEditDisplay = () => {
   const [providerLoaded, fieldsProvider] = useApiFieldsProvider(form?.uuid);
   const framework = toFramework(form?.frameworkKey);
   const defaultValues = useDefaultValues(formData, fieldsProvider);
-  const reportOpenTracked = useRef(false);
-
-  const reportEntityType = useMemo(() => resolveReportEntityTypeFromEntityName(entityName), [entityName]);
-  const isTrackedReport = reportEntityType != null;
-
-  useEffect(() => {
-    if (!entityLoading || entity == null || !isTrackedReport || reportOpenTracked.current) return;
-
-    reportOpenTracked.current = true;
-    const analyticsContext = {
-      entityType: reportEntityType,
-      entityId: entityUUID,
-      userRole: getAnalyticsUserRole(),
-      page_context: PAGE_CONTEXT_REPORT_EDIT
-    };
-
-    trackReportAnalyticsEvent("report_opened", analyticsContext);
-
-    if (isReportReopened(entity)) {
-      trackReportAnalyticsEvent("report_reopened", analyticsContext);
-    }
-  }, [entity, entityLoading, entityUUID, isTrackedReport, reportEntityType]);
+  useReportEditOpened(entityName, entityUUID, entityLoading ? entity : null);
 
   const bannerTitle = useMemo(() => {
     if (entityName === "site-reports") {
@@ -139,8 +112,8 @@ const EntityEditDisplay = () => {
         hideSaveAndCloseButton
         orgDetails={orgDetails}
         projectDetails={projectDetails}
-        redirectEntityPage={"admin#" + createPath({ resource, id, type: "show" })}
-        adminListPath={"admin#" + createPath({ resource, type: "list" })}
+        redirectEntityPage={createPath({ resource, id, type: "show" })}
+        adminListPath={createPath({ resource, type: "list" })}
         cancelEditForm={() => navigate(createPath({ resource, id, type: "show" }))}
         entity={entity ?? undefined}
       />

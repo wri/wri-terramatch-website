@@ -1,4 +1,5 @@
 import { Typography } from "@mui/material";
+import { get } from "lodash";
 import { ArrayField, ArrayFieldProps, ChipField, FunctionField, SingleFieldList, useRecordContext } from "react-admin";
 
 import { Choice } from "@/admin/types/common";
@@ -8,13 +9,15 @@ interface SimpleChipFieldArrayProps extends Omit<ArrayFieldProps, "children"> {
   valueByPath?: Boolean;
 }
 
-const getValueByPath = (obj: any, path: string) => {
-  return path.split(".").reduce((acc, part) => acc && acc[part], obj);
-};
-
 const SimpleChipFieldArray = (props: SimpleChipFieldArrayProps) => {
   const recordContext = useRecordContext();
-  const sourceValue = props.valueByPath ? getValueByPath(recordContext, props.source!) : recordContext[props.source!];
+  // The record is undefined until it loads (e.g. in a show page's aside when the page is loaded directly).
+  const sourceValue =
+    recordContext == null
+      ? undefined
+      : props.valueByPath
+      ? get(recordContext, props.source!)
+      : recordContext[props.source!];
 
   //fix: RA crashes when null or undefined passed to an arrayField
   if (!Array.isArray(sourceValue)) {
