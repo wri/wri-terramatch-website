@@ -102,6 +102,8 @@ export interface WizardFormProps {
     onDownload?: () => void;
     /** Replaces the review step's Submit button with Save and Exit. */
     hideSubmitButton?: boolean;
+    /** Makes Save and Exit the review step's primary button, in place of Submit. */
+    primarySaveAndExit?: boolean;
   };
 
   header?: {
@@ -500,6 +502,7 @@ function WizardForm(props: WizardFormProps) {
             submitButtonText={props.submitButtonText}
             onCancel={props.onCancel}
             hideSubmitButton={props.summaryOptions?.hideSubmitButton}
+            primarySaveAndExit={props.summaryOptions?.primarySaveAndExit}
             models={models}
             enableSaveChangesButton={isEntityApproved}
             saveChanges={() => onClickSaveChanges()}
@@ -526,6 +529,7 @@ function WizardForm(props: WizardFormProps) {
       props.summaryOptions?.downloadButtonText,
       props.summaryOptions?.onDownload,
       props.summaryOptions?.hideSubmitButton,
+      props.summaryOptions?.primarySaveAndExit,
       props.submitButtonDisable,
       props.submitButtonText,
       props.onCancel,
