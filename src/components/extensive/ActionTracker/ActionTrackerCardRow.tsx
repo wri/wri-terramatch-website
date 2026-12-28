@@ -1,4 +1,5 @@
 import classnames from "classnames";
+import { ReactNode } from "react";
 
 import StatusTag from "@/components/elements/StatusTag/StatusTag";
 import Text from "@/components/elements/Text/Text";
@@ -14,6 +15,8 @@ export interface ActionTrackerCardRowProps {
   ctaLink: string;
   updatedAt?: string;
   updatedBy?: string;
+  /** Shown under the text of the card. */
+  details?: ReactNode;
   className?: string;
   onClick?: () => {};
 }
@@ -27,7 +30,8 @@ const ActionTrackerCardRow = ({
   ctaText,
   onClick,
   updatedAt,
-  updatedBy
+  updatedBy,
+  details
 }: ActionTrackerCardRowProps) => {
   return (
     <Link
@@ -52,6 +56,7 @@ const ActionTrackerCardRow = ({
         <Text variant="text-body-300" containHtml>
           {updatedBy}
         </Text>
+        {details}
       </div>
       <div className="flex w-full items-center justify-between rounded-b-md bg-primary-200 p-3 group-hover:bg-primary-400 group-hover:text-white wide:p-6">
         <Text variant="text-button-700" className="group-hover:text-white">

@@ -43,6 +43,7 @@ const taskConnection = v3Resource("tasks", taskGet)
   .buildConnection();
 
 export const loadTasks = connectionLoader(taskIndexConnection);
+export const useTasks = connectionHook(taskIndexConnection);
 
 export const loadTask = connectionLoader(taskConnection);
 export const useTask = connectionHook(taskConnection);

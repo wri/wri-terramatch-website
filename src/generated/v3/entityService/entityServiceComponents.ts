@@ -1058,6 +1058,10 @@ export type TaskIndexQueryParams = {
    */
   nurseryUuid?: string;
   /**
+   * Only tasks with at least one project, site or nursery report that needs action from the project developer: due, draft or information required, or approved with an information required change request.
+   */
+  needsAction?: boolean;
+  /**
    * sideloads to include
    */
   sideloads?: ("projectReports" | "siteReports" | "nurseryReports" | "srpReports")[];
