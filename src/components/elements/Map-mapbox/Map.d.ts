@@ -2,7 +2,7 @@ import MapboxDraw from "@mapbox/mapbox-gl-draw";
 import { GeoJSONFeature, Map as MapboxMap, Popup } from "mapbox-gl";
 import { MutableRefObject, RefObject } from "react";
 
-import { CountriesProps, DashboardFilters } from "@/context/dashboard.provider";
+import { OpenDashboardProject } from "@/context/dashboard.provider";
 import { SitePolygonLightDto, SitePolygonMapEntryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 
 import { MapStyle } from "./MapControls/types";
@@ -66,10 +66,9 @@ export type EditPolygonState = {
   status?: string;
 };
 
-/** Groups the three dashboard-specific props that always travel together. */
+/** Groups the dashboard-specific props that always travel together. */
 export type DashboardPopupContext = {
-  setFilters: DashboardFilters;
-  dashboardCountries?: CountriesProps[];
+  openProject: OpenDashboardProject;
   dashboardMode?: string;
 };
 
@@ -87,8 +86,7 @@ export type PopupComponentProps = {
   editPolygon: EditPolygonState;
   setEditPolygon: (value: EditPolygonState) => void;
   // Dashboard-specific (undefined in admin mode)
-  setFilters?: DashboardFilters;
-  dashboardCountries?: CountriesProps[];
+  openProject?: OpenDashboardProject;
   dashboardMode?: string;
   /** When true, map uses the champions (non-admin) layout and controls. */
   championsMap?: boolean;

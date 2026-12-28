@@ -12,6 +12,7 @@ import BlurContainer from "@/components/extensive/BlurContainer/BlurContainer";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import {
   CHART_TYPES,
+  DASHBOARD_PROJECT_LIST_PATH,
   DUMMY_DATA_FOR_CHART_DOUGHNUT_CHART_GENDER,
   DUMMY_DATA_FOR_CHART_GROUPED_BAR_CHART_GENDER,
   DUMMY_DATA_FOR_CHART_MULTI_LINE_CHART,
@@ -101,7 +102,7 @@ const SecDashboard: FC<SecDashboardProps> = ({
   ];
 
   const handleViewAllClick = () => {
-    router.push("/dashboard/project-list");
+    router.push({ pathname: DASHBOARD_PROJECT_LIST_PATH, query: router.query });
   };
 
   useOnMount(() => {

@@ -4,11 +4,9 @@ import { twMerge } from "tailwind-merge";
 
 import Text from "@/components/elements/Text/Text";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
-import { useGadmChoices } from "@/connections/Gadm";
 import { LAYERS_NAMES } from "@/constants/layers";
 import { useModalContext } from "@/context/modal.provider";
 import { usePopupData } from "@/pages/dashboard/hooks/usePopupsData";
-import { useRouter } from "@/router/useRouter";
 
 import type { MobilePopupData } from "../Map.d";
 
@@ -21,9 +19,7 @@ interface MobilePopupProps {
 export const PopupMobile: React.FC<MobilePopupProps> = ({ event, onClose, variant = "desktop" }) => {
   const t = useT();
   const { items, label, itemUuid, layerName, projectFullDto, popupType } = usePopupData(event);
-  const { setFilters, dashboardMode } = event;
-  const countryChoices = useGadmChoices({ level: 0 });
-  const router = useRouter();
+  const { openProject, dashboardMode } = event;
   const { closeModal } = useModalContext();
   if (!items?.length) return null;
 
@@ -38,26 +34,7 @@ export const PopupMobile: React.FC<MobilePopupProps> = ({ event, onClose, varian
 
   const handleLearnMore = () => {
     if (layerName === LAYERS_NAMES.CENTROIDS && itemUuid != null) {
-      const projectCountry = projectFullDto?.level0Project?.[0];
-      if (projectCountry != null) {
-        setFilters?.(prev => ({
-          ...prev,
-          uuid: itemUuid,
-          country: {
-            country_slug: projectCountry,
-            id: 0,
-            data: {
-              label: countryChoices?.find(choice => choice.id === projectCountry)?.name ?? projectCountry,
-              icon: `/flags/${projectCountry}.svg`
-            }
-          }
-        }));
-
-        router.push({
-          pathname: "/dashboard",
-          query: { country: projectCountry, uuid: itemUuid }
-        });
-      }
+      openProject?.(itemUuid, projectFullDto?.level0Project?.[0]);
     }
 
     onClose();

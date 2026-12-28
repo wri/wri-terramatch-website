@@ -185,8 +185,7 @@ export const openPolygonPopup = (
         feature,
         popup: newPopup,
         layerName,
-        setFilters: dashboard?.setFilters,
-        dashboardCountries: dashboard?.dashboardCountries,
+        openProject: dashboard?.openProject,
         dashboardMode: dashboard?.dashboardMode,
         setPolygonFromMap,
         setShouldRefetchPolygonData,
@@ -234,8 +233,7 @@ const handleLayerClick = (
       editPolygon: options.editPolygon,
       setEditPolygon: options.setEditPolygon,
       setLoader,
-      setFilters: dashboard.setFilters,
-      dashboardCountries: dashboard.dashboardCountries,
+      openProject: dashboard.openProject,
       dashboardMode: dashboard.dashboardMode
     });
     return;

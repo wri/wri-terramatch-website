@@ -2,6 +2,7 @@ import { useT } from "@transifex/react";
 import { useEffect, useState } from "react";
 
 import Text from "@/components/elements/Text/Text";
+import { DASHBOARD_PROJECT_LIST_PATH } from "@/constants/dashboardConsts";
 import { useRouter } from "@/router/useRouter";
 
 import { DashboardTableDataProps } from "../index.page";
@@ -29,7 +30,7 @@ const GraphicDashboard = ({ data, maxValue }: { data: DashboardTableDataProps[];
   }, [data, maxValue]);
 
   const handleViewAllClick = () => {
-    router.push("/dashboard/project-list");
+    router.push({ pathname: DASHBOARD_PROJECT_LIST_PATH, query: router.query });
   };
 
   return (
