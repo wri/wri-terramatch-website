@@ -73,6 +73,8 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
   const [, { user }] = useMyUser();
   const { draftPolygonGeometry, siteData } = useMapAreaContext();
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
+  // TabBar is uncontrolled, so each request remounts it to show the Edit tab as selected.
+  const [editTabRequests, setEditTabRequests] = useState(0);
   const [saveEditContent, setSaveEditContent] = useState<
     ((options?: SavePolygonFlowOptions) => Promise<SitePolygonLightDto | null>) | null
   >(null);
@@ -138,6 +140,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
       }
       preserveActiveTabOnNextPolygonSyncRef.current = null;
     }
+    setEditTabRequests(0);
     if (drawerTabIdentityKey === "") {
       setActiveTab("edit");
       return;
@@ -235,6 +238,11 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
     },
     [onOverlapFixed]
   );
+
+  const handleFixInEditor = useCallback(() => {
+    setActiveTab("edit");
+    setEditTabRequests(count => count + 1);
+  }, []);
 
   const closeDrawer = useCallback(() => {
     onOpenChange?.(false);
@@ -365,7 +373,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
                 <Flex className="h-full flex-col">
                   {polygon?.polygonUuid && (
                     <TabBar
-                      key={`${drawerTabIdentityKey}-${defaultTab}`}
+                      key={`${drawerTabIdentityKey}-${defaultTab}-${editTabRequests}`}
                       onTabClick={(tabValue: string) => {
                         setActiveTab(tabValue);
                         if (tabValue === "comments") {
@@ -391,7 +399,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
                           value: "comments"
                         }
                       ]}
-                      defaultValue={defaultTab}
+                      defaultValue={editTabRequests > 0 ? "edit" : defaultTab}
                       variant="panel"
                     />
                   )}
@@ -429,6 +437,7 @@ const PolygonEditDrawer: FC<PolygonEditDrawerProps> = ({
                       treatValidationAsNotStarted={hasUnsavedChangesInvalidatingValidation}
                       onOverlapFixed={handleOverlapFixed}
                       onRunValidation={onRunValidation}
+                      onFixInEditor={handleFixInEditor}
                     />
                   )}
                   {activeTab === "comments" && (
