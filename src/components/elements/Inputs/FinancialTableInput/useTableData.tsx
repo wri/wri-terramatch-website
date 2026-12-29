@@ -97,8 +97,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.revenueUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
 
           payload.push({
@@ -109,8 +108,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.expensesUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
 
           payload.push({
@@ -121,8 +119,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.profitUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
         });
       }
@@ -139,8 +136,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.budgetUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
         });
       }
@@ -155,8 +151,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.revenueUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
         });
       }
@@ -174,8 +169,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.currentAssetsUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
 
           payload.push({
@@ -186,8 +180,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.currentLiabilitiesUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
 
           payload.push({
@@ -198,8 +191,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.currentRatioUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
         });
       }
@@ -216,8 +208,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.uuid ?? undefined,
             description: item.description ?? null,
-            documentation: item.documentation ?? [],
-            exchangeRate: item.exchangeRate
+            documentation: item.documentation ?? []
           });
         });
       }
@@ -232,8 +223,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
             currency: selectCurrency as string,
             uuid: item.exchangeRateUuid ?? undefined,
             description: null,
-            documentation: [],
-            exchangeRate: null
+            documentation: []
           });
         });
       }

@@ -125,11 +125,6 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
     const { files, addFile, removeFile } = useFiles(true);
     const { collection, required, error } = props;
     const { groups, isLegacy } = useMemo(() => getFinancialQuestionGroups(collection), [collection]);
-    // The exchange rate has its own question now; only the legacy question keeps it on the documentation rows.
-    const documentationColumnKeys = useMemo(
-      () => (isLegacy ? DOCUMENTATION_COLUMNS : DOCUMENTATION_COLUMNS.filter(key => key !== "exchangeRate")),
-      [isLegacy]
-    );
     const orgDetails = useWizardOrgFormDetails();
     const showValidationErrors = useShowValidationErrors();
     const fieldsProvider = useFieldsProvider();
@@ -785,7 +780,7 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
             const columnOrderIndex = visibleCells.findIndex(
               (c: Cell<FinancialRow, unknown>) => c.column.id === cell.column.id
             );
-            const columnKey = documentationColumnKeys[columnOrderIndex];
+            const columnKey = DOCUMENTATION_COLUMNS[columnOrderIndex];
 
             const [tempValue, setTempValue] = useState<string>(
               (data.documentationData[row.index]?.[columnKey] as string) ?? ""
@@ -812,7 +807,7 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
                   "documentationData",
                   { value: tempValue, row: row.index, cell: columnOrderIndex },
                   updateData,
-                  documentationColumnKeys
+                  DOCUMENTATION_COLUMNS
                 );
               }
             };
@@ -833,69 +828,6 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
           }
         },
         {
-          header: t("USD Exchange Rate"),
-          accessorKey: "exchangeRate",
-          enableSorting: false,
-          cell: ({ cell, row }: { cell: Cell<FinancialRow, unknown>; row: Row<FinancialRow> }) => {
-            const visibleCells = row.getVisibleCells();
-            const columnOrderIndex = visibleCells.findIndex(
-              (c: Cell<FinancialRow, unknown>) => c.column.id === cell.column.id
-            );
-            const columnKey = documentationColumnKeys[columnOrderIndex];
-            const [tempValue, setTempValue] = useState(
-              (data.documentationData[row.index]?.[columnKey] as number | string) ?? ""
-            );
-            const hasFocus = useRef(false);
-
-            useEffect(() => {
-              if (!hasFocus.current) {
-                setTempValue((data.documentationData[row.index]?.[columnKey] as number) ?? "");
-              }
-              // eslint-disable-next-line react-hooks/exhaustive-deps
-            }, [data.documentationData, row.index, columnKey]);
-
-            const handleFocus = () => {
-              hasFocus.current = true;
-            };
-
-            const handleBlur = () => {
-              hasFocus.current = false;
-              const previousValue = data.documentationData[row.index]?.[columnKey] ?? "";
-              if (tempValue !== previousValue) {
-                if (tempValue === 0 || tempValue === null || tempValue === "") {
-                  handleChange(
-                    "documentationData",
-                    { value: null, row: row.index, cell: columnOrderIndex },
-                    updateData,
-                    documentationColumnKeys
-                  );
-                  return;
-                }
-                handleChange(
-                  "documentationData",
-                  { value: tempValue, row: row.index, cell: columnOrderIndex },
-                  updateData,
-                  documentationColumnKeys
-                );
-              }
-            };
-
-            return (
-              <Input
-                type="number"
-                name={`row-${row.index}-${columnKey}`}
-                className="h-fit min-h-min hover:border-primary hover:shadow-input"
-                placeholder="e.g. 6.97"
-                value={tempValue === null ? "" : tempValue}
-                onFocus={handleFocus}
-                onBlur={handleBlur}
-                onChange={e => setTempValue(e.target.value)}
-                data-sync-blur="documentation"
-              />
-            );
-          }
-        },
-        {
           header: t("Financial Documents"),
           accessorKey: "documentation",
           enableSorting: false,
@@ -904,7 +836,7 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
             const columnOrderIndex = visibleCells.findIndex(
               (c: Cell<FinancialRow, unknown>) => c.column.id === cell.column.id
             );
-            const columnKey = documentationColumnKeys[columnOrderIndex];
+            const columnKey = DOCUMENTATION_COLUMNS[columnOrderIndex];
             const rowIndex = row.index;
 
             const files = toArray(data.documentationData[rowIndex]?.[columnKey] as UploadedFile | UploadedFile[]);
@@ -957,21 +889,7 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
           }
         }
       ],
-      [
-        data.documentationData,
-        documentationColumnKeys,
-        handleDeleteFile,
-        onSelectFile,
-        required,
-        showValidationErrors,
-        t,
-        updateData
-      ]
-    );
-
-    const visibleDocumentationColumns = useMemo(
-      () => documentationColumns.filter(({ accessorKey }) => documentationColumnKeys.includes(accessorKey)),
-      [documentationColumns, documentationColumnKeys]
+      [data.documentationData, handleDeleteFile, onSelectFile, required, showValidationErrors, t, updateData]
     );
 
     const exchangeRateColumns = useMemo(
@@ -1065,7 +983,7 @@ const RHFFinancialIndicatorsDataTable = forwardRef(
       const tables: Record<FinancialQuestionGroup, Pick<FinancialTableInputProps, "tableColumns" | "value">> = {
         budget: { tableColumns: nonProfitAnalysisColumns, value: data.nonProfitAnalysisData },
         "current-ratio": { tableColumns: currentRatioColumns, value: data.currentRatioData },
-        documentation: { tableColumns: visibleDocumentationColumns, value: data.documentationData },
+        documentation: { tableColumns: documentationColumns, value: data.documentationData },
         "exchange-rate": { tableColumns: exchangeRateColumns, value: data.exchangeRateData },
         profit: { tableColumns: forProfitAnalysisColumns, value: data.forProfitAnalysisData },
         revenue: { tableColumns: revenueAnalysisColumns, value: data.revenueAnalysisData }
