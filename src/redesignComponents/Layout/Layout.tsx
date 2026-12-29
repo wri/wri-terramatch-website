@@ -8,6 +8,7 @@ import { useMyOrg } from "@/connections/Organisation";
 import { useReportingFrameworks } from "@/connections/ReportingFramework";
 import { useMyUser } from "@/connections/User";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useUserTasks } from "@/hooks/useUserTasks";
 import { useRouter } from "@/router/useRouter";
 import LayoutChromeScale from "@/styles/LayoutChromeScale";
 import { toSideNavState, trackSideNavDisplayedOnce } from "@/utils/analytics/sideNavigationAnalytics";
@@ -21,6 +22,7 @@ import { PolygonsIcon } from "../foundations/Icons/NavigationSections/PolygonsIc
 import { ProjectIcon } from "../foundations/Icons/NavigationSections/ProjectIcon";
 import { ReportsIcon } from "../foundations/Icons/NavigationSections/ReportsIcon";
 import { SiteIcon } from "../foundations/Icons/NavigationSections/SiteIcon";
+import { TasksIcon } from "../foundations/Icons/NavigationSections/TasksIcon";
 import Footer from "../navigation/Footer/Footer";
 import Navbar from "../navigation/NavBar/Navbar";
 import SideNavigation, {
@@ -59,6 +61,7 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
   const data = useNavbarData();
   const isAdmin = useIsAdmin();
   const userRole = useSideNavUserRole();
+  const { pendingCount: pendingTaskCount } = useUserTasks();
   const [reportingFrameworksLoaded, { data: reportingFrameworks }] = useReportingFrameworks({
     enabled: data.isLoggedIn && !isAdmin
   });
@@ -77,6 +80,17 @@ const LayoutContent: FC<PropsWithChildren> = ({ children }) => {
   const showSideNavigation = !ROUTES_WITHOUT_SIDE_NAVIGATION.includes(router.pathname);
 
   const managementLinks: SideNavigationLink[] = [
+    ...(isAdmin
+      ? []
+      : [
+          {
+            navItem: "tasks" as const,
+            href: "/tasks",
+            icon: <TasksIcon boxSize={4} />,
+            label: "Tasks",
+            notificationValue: pendingTaskCount > 0 ? pendingTaskCount : undefined
+          }
+        ]),
     {
       navItem: "organization",
       href: isAdmin

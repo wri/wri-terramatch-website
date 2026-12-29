@@ -1,10 +1,10 @@
 import { useT } from "@transifex/react";
-import { union, without } from "lodash";
+import { without } from "lodash";
 import { type FC, useCallback, useEffect, useMemo, useState } from "react";
 
 import FilterCard from "@/redesignComponents/containers/FilterPanel/FilterPanelElements/FilterCards";
+import FilterCheckboxGroup from "@/redesignComponents/containers/FilterPanel/FilterPanelElements/FilterCheckboxGroup";
 import IndexFilterDrawer from "@/redesignComponents/containers/FilterPanel/IndexFilterDrawer";
-import Checkbox from "@/redesignComponents/Forms/Actions/Checkbox/Checkbox";
 import SelectInput from "@/redesignComponents/Forms/Inputs/SelectInput";
 
 import {
@@ -18,30 +18,6 @@ import {
 } from "../myProjectsFilters";
 
 const TAG_SEPARATOR = ":";
-
-type FilterCheckboxGroupProps = {
-  label: string;
-  name: string;
-  options: MyProjectsFilterOption[];
-  values: string[];
-  onChange: (values: string[]) => void;
-};
-
-const FilterCheckboxGroup: FC<FilterCheckboxGroupProps> = ({ label, name, options, values, onChange }) => (
-  <FilterCard label={label}>
-    {options.map(({ value, title }) => (
-      <Checkbox
-        key={value}
-        name={`${name}-${value}`}
-        value={value}
-        checked={values.includes(value)}
-        onCheckedChange={({ checked }) => onChange(checked === true ? union(values, [value]) : without(values, value))}
-      >
-        {title}
-      </Checkbox>
-    ))}
-  </FilterCard>
-);
 
 type FilterSelectProps = {
   label: string;

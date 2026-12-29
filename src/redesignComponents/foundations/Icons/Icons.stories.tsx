@@ -103,6 +103,7 @@ import {
   SpeciesIcon,
   SpeciesNativeIcon,
   SurvivalRateIcon,
+  TasksIcon,
   TreeCircleIcon,
   TreeIcon,
   TreePlantingIcon,
@@ -255,7 +256,8 @@ const NAVIGATION_SECTIONS_ICONS: IconEntry[] = [
   { name: "Programme", Icon: ProgrammeIcon },
   { name: "Project", Icon: ProjectIcon },
   { name: "Report", Icon: ReportsIcon },
-  { name: "Site", Icon: SiteIcon }
+  { name: "Site", Icon: SiteIcon },
+  { name: "Tasks", Icon: TasksIcon }
 ];
 
 const STATUS_ICONS: IconEntry[] = [

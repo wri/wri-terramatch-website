@@ -103,6 +103,7 @@ export { SiteIcon } from "./NavigationSections/SiteIcon";
 export { SpeciesIcon } from "./DataVisualisation/SpeciesIcon";
 export { SpeciesNativeIcon } from "./DataVisualisation/SpeciesNativeIcon";
 export { SurvivalRateIcon } from "./DataVisualisation/SurvivalRateIcon";
+export { TasksIcon } from "./NavigationSections/TasksIcon";
 export { TreeIcon } from "./DataVisualisation/TreeIcon";
 export { TreePlantingIcon } from "./RestorationAndLand/TreePlantingIcon";
 export { TreeCircleIcon } from "./DataVisualisation/TreeCircleIcon";
