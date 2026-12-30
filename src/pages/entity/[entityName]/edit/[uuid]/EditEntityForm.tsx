@@ -271,6 +271,7 @@ const EditEntityForm = ({ entityName, entityUUID }: EditEntityFormProps) => {
             redirectEntityPage={entityDetailHref}
             entity={entity}
             deferValidation={shouldDeferReportValidation(entityName, entity?.status)}
+            hideErrorsUntilVisited={router.query.mode === "create"}
             pageContext={isReport ? PAGE_CONTEXT_REPORT_EDIT : ENTITY_EDIT_PAGE_CONTEXTS[entityName]}
           />
         )}

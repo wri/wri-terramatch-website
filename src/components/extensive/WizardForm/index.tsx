@@ -14,6 +14,7 @@ import { useFormNavigation } from "@/components/extensive/WizardForm/useFormNavi
 import { useFormSectionAnalytics } from "@/components/extensive/WizardForm/useFormSectionAnalytics";
 import { useFormStepsWithValidation } from "@/components/extensive/WizardForm/useFormStepsWithValidation";
 import { useReportAnalytics } from "@/components/extensive/WizardForm/useReportAnalytics";
+import { useStepErrorVisibility } from "@/components/extensive/WizardForm/useStepErrorVisibility";
 import FrameworkProvider, { ALL_TF, Framework, toFramework } from "@/context/framework.provider";
 import { useModalContext } from "@/context/modal.provider";
 import WizardFormProvider, {
@@ -139,6 +140,9 @@ export interface WizardFormProps {
   /** When true, step errors and field validation messages are hidden until the user submits a step or reopens the form. */
   deferValidation?: boolean;
 
+  /** When true (create forms), a step's errors are hidden until the user has visited it or reached the review step. */
+  hideErrorsUntilVisited?: boolean;
+
   optionalSteps?: boolean;
   /** The GA4 page_context of the page, sent with breadcrumb clicks. */
   pageContext?: PageContext;
@@ -157,6 +161,10 @@ function WizardForm(props: WizardFormProps) {
   const taskTitle = t("Reporting Task {window}", { window: reportingWindow });
 
   const [showValidationErrors, setShowValidationErrors] = useState(!(props.deferValidation ?? false));
+  const stepIds = useMemo(() => steps.map(({ id }) => id), [steps]);
+  const canShowStepErrors = useStepErrorVisibility(stepIds, selectedStepIndex, props.hideErrorsUntilVisited ?? false);
+  const showSelectedStepErrors =
+    showValidationErrors && (selectedSection == null || canShowStepErrors(selectedSection.id));
 
   useHotjarAboveStickyFooter();
 
@@ -200,7 +208,7 @@ function WizardForm(props: WizardFormProps) {
   const formValues = formHook.watch();
 
   const formHasError = useRef(false);
-  formHasError.current = showValidationErrors && Object.values(formHook.formState.errors ?? {}).length > 0;
+  formHasError.current = showSelectedStepErrors && Object.values(formHook.formState.errors ?? {}).length > 0;
 
   const stepHasValidationIssues = useCallback(
     (stepId: string, validation: (typeof steps)[number]["validation"]) =>
@@ -381,8 +389,8 @@ function WizardForm(props: WizardFormProps) {
   // Surface the opened step's required-field errors right away instead of waiting for each field to be touched.
   // Runs after FormStep clears the previous step's errors (child effects run first).
   useEffect(() => {
-    if (showValidationErrors && selectedSection != null) void formHook.trigger();
-  }, [formHook, selectedSection, showValidationErrors]);
+    if (showSelectedStepErrors && selectedSection != null) void formHook.trigger();
+  }, [formHook, selectedSection, showSelectedStepErrors]);
 
   const isEntityApproved = entity?.status == "approved";
   const renderStep = useCallback(
@@ -463,11 +471,11 @@ function WizardForm(props: WizardFormProps) {
       if (props.optionalSteps === true) {
         return isFormStepStarted(props.fieldsProvider, stepId, formValues) ? "complete" : "unstarted";
       }
-      if (stepIsIncomplete(validation) || stepHasFeedbackIssues(stepId)) return "error";
-      if (validation.isValidSync(formValues)) return "complete";
-      return "unstarted";
+      if (stepHasFeedbackIssues(stepId)) return "error";
+      if (stepIsIncomplete(validation)) return canShowStepErrors(stepId) ? "error" : "unstarted";
+      return "complete";
     },
-    [formValues, props.fieldsProvider, props.optionalSteps, stepHasFeedbackIssues, stepIsIncomplete]
+    [canShowStepErrors, formValues, props.fieldsProvider, props.optionalSteps, stepHasFeedbackIssues, stepIsIncomplete]
   );
 
   const stepTabItems = useMemo(
@@ -730,7 +738,7 @@ function WizardForm(props: WizardFormProps) {
           fieldsProvider={props.fieldsProvider}
           orgDetails={orgDetails}
           projectDetails={props.projectDetails}
-          showValidationErrors={showValidationErrors}
+          showValidationErrors={showSelectedStepErrors}
           submissionUuid={props.submissionUuid}
         >
           <div className={twMerge("flex h-full w-full flex-col", props.className)}>
@@ -744,7 +752,7 @@ function WizardForm(props: WizardFormProps) {
                         <Flex gap={1.5} alignItems="center">
                           {suffixButtons.map((button, index) => (
                             <Flex key={button.key} alignItems="center" gap={1.5}>
-                              {index > 0 && <span className="text-sm text-theme-neutral-300">|</span>}
+                              {index > 0 && <span className="text-theme-neutral-300 text-sm">|</span>}
                               <Button
                                 variant="borderless"
                                 size="small"

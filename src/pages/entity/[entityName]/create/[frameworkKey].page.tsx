@@ -98,7 +98,10 @@ const EntityIntroPage = () => {
     useCallback(
       ({ uuid }) => {
         ApiSlice.pruneIndex(v3EntityName(entityName) as FormEntity);
-        const editHref = appendQueryParams(`/entity/${entityName}/edit/${uuid}`, { [STEP_QUERY_PARAM]: firstStepId });
+        const editHref = appendQueryParams(`/entity/${entityName}/edit/${uuid}`, {
+          mode: "create",
+          [STEP_QUERY_PARAM]: firstStepId
+        });
         router.replace(withReportsIndexReturn(editHref, from));
       },
       [entityName, firstStepId, from, router]

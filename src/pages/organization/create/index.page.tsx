@@ -135,6 +135,7 @@ const CreateOrganisationForm = () => {
             downloadButtonText: t("Download")
           }}
           roundedCorners
+          hideErrorsUntilVisited
           entity={orgData ?? undefined}
         />
       </LoadingContainer>
