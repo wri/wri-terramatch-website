@@ -26,7 +26,7 @@ const ProjectIntroPage = () => {
     {},
     useCallback(
       ({ uuid }) => {
-        router.replace(`/entity/projects/edit/${uuid}`);
+        router.replace(`/entity/projects/edit/${uuid}?mode=create`);
       },
       [router]
     ),
