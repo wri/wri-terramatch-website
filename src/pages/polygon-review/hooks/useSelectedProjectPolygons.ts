@@ -14,12 +14,14 @@ type UseSelectedProjectPolygonsParams = {
   projectUuid: string | null;
   pagePolygons: SitePolygonLightDto[];
   selectedRowIds: Set<string | number>;
+  isAllSelected: boolean;
 };
 
 export const useSelectedProjectPolygons = ({
   projectUuid,
   pagePolygons,
-  selectedRowIds
+  selectedRowIds,
+  isAllSelected
 }: UseSelectedProjectPolygonsParams) => {
   const t = useT();
   const [offPagePolygons, setOffPagePolygons] = useState<SitePolygonLightDto[]>(NO_POLYGONS);
@@ -34,7 +36,7 @@ export const useSelectedProjectPolygons = ({
       setOffPagePolygons(NO_POLYGONS);
       return;
     }
-    if (projectUuid == null) return;
+    if (projectUuid == null || isAllSelected) return;
 
     const requestedIds = requestedIdsRef.current;
     const idsToLoad = Array.from(selectedRowIds, String).filter(id => !pagePolygonIds.has(id) && !requestedIds.has(id));
@@ -55,7 +57,7 @@ export const useSelectedProjectPolygons = ({
       })
       .catch(error => Log.error("Failed to load selected polygons outside the current page", error))
       .finally(() => setPendingLoads(count => count - 1));
-  }, [pagePolygonIds, projectUuid, selectedRowIds]);
+  }, [isAllSelected, pagePolygonIds, projectUuid, selectedRowIds]);
 
   const selectionPolygons = useMemo(
     () => uniqBy([...pagePolygons, ...offPagePolygons], getPolygonRowId),

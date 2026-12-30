@@ -1,12 +1,12 @@
 import { useT } from "@transifex/react";
 import { isEmpty } from "lodash";
-import Link from "next/link";
 import { FC } from "react";
 import { UseFormReturn } from "react-hook-form";
 
 import Input from "@/components/elements/Inputs/Input/Input";
 import Text from "@/components/elements/Text/Text";
 import Form from "@/components/extensive/Form/Form";
+import Link from "@/router/Link";
 import { PendingError } from "@/store/apiSlice";
 
 import { RequestResetData } from "../index.page";

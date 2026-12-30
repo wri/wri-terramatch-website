@@ -34,37 +34,14 @@ const DashboardBreadcrumbs = ({
         {
           title: cohortDisplayName,
           onClick: () => {
-            setFilters(prevValues => ({
-              ...prevValues,
-              cohort: cohort && cohort.length > 0 ? [cohort[0]] : [],
-              country: {
-                country_slug: "",
-                id: 0,
-                data: {
-                  label: "",
-                  icon: ""
-                }
-              },
-              uuid: ""
-            }));
+            setFilters({ cohort: cohort?.slice(0, 1) ?? [], country: "", uuid: "" });
           }
         },
         countryData
           ? {
               title: countryData?.data?.label,
               onClick: () => {
-                setFilters(prevValues => ({
-                  ...prevValues,
-                  country: {
-                    country_slug: countryData?.country_slug,
-                    id: countryData?.id ?? 0,
-                    data: {
-                      label: countryData?.data?.label,
-                      icon: countryData?.data?.icon
-                    }
-                  },
-                  uuid: ""
-                }));
+                setFilters({ country: countryData.country_slug, uuid: "" });
               }
             }
           : null,

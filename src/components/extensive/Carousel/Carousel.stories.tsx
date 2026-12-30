@@ -1,5 +1,5 @@
 import { Meta, StoryObj } from "@storybook/react";
-import { Navigation, Pagination } from "swiper";
+import { Navigation, Pagination } from "swiper/modules";
 
 import Component, { CarouselProps } from "./Carousel";
 

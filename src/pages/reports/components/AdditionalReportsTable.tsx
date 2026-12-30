@@ -8,7 +8,6 @@ import DownloadActionCell from "@/components/extensive/EntityIndex/DownloadActio
 import EntityUpdateStatus from "@/components/extensive/EntityIndex/EntityUpdateStatus";
 import { stopInteractiveClick, stopRowClick } from "@/components/extensive/EntityIndex/stopRowClick";
 import { getCurrencyOptions } from "@/constants/options/localCurrency";
-import { getMonthOptions } from "@/constants/options/months";
 import { useDate } from "@/hooks/useDate";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useReportsIndexAnalytics } from "@/hooks/useReportsIndexAnalytics";
@@ -43,8 +42,7 @@ const getColumns = (type: AdditionalReportType, t: ReturnType<typeof useT>): Tab
     return [
       { key: "name", label: t("Report Name"), fluid: true },
       { key: "dueAt", label: t("Due Date"), sortable: true, width: "8.75rem" },
-      { key: "currency", label: t("Local Currency"), width: "11.25rem" },
-      { key: "financialYearStart", label: t("Financial Year Start"), sortable: true, width: "12.1875rem" },
+      { key: "currency", label: t("Local Currency"), sortable: true, width: "11.25rem" },
       {
         key: "status",
         label: t("Status"),
@@ -117,7 +115,6 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
   const isMobile = useIsMobile();
   const columns = useMemo(() => withMobileActionsWidth(getColumns(type, t), isMobile), [isMobile, t, type]);
   const currencyLabels = useMemo(() => getCurrencyOptions(t), [t]);
-  const monthLabels = useMemo(() => getMonthOptions(t), [t]);
 
   const renderDateTag = useCallback(
     (date: string | null, dueAt: boolean) =>
@@ -143,7 +140,14 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
     (report: AdditionalReport, context?: TableRenderRowContext) => {
       const isSelected = isReportSelected(report);
       const reportDate = report.type === "disturbance-report" ? report.dateOfDisturbance : report.dueAt;
-      const reportName = reportDate == null ? report.name : `${report.name} - ${format(reportDate, "MMM yyyy")}`;
+      const reportName =
+        report.type === "financial-report"
+          ? report.year == null
+            ? t("Financial Report")
+            : t("Financial Report {year}", { year: report.year })
+          : reportDate == null
+          ? report.name
+          : `${report.name} - ${format(reportDate, "MMM yyyy")}`;
 
       return (
         <TableRow
@@ -182,11 +186,6 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
               <ChakraTableCell {...context?.getCellProps("currency")}>
                 <Text color="neutral.800" textStyle="400">
                   {currencyLabels.find(option => option.value === report.currency)?.title ?? report.currency ?? "—"}
-                </Text>
-              </ChakraTableCell>
-              <ChakraTableCell {...context?.getCellProps("financialYearStart")}>
-                <Text color="neutral.800" textStyle="400">
-                  {monthLabels.find(option => option.value === report.financialYearStart)?.title ?? "—"}
                 </Text>
               </ChakraTableCell>
             </>
@@ -258,7 +257,6 @@ const AdditionalReportsTable: FC<AdditionalReportsTableProps> = ({
       indexHref,
       isMobile,
       isReportSelected,
-      monthLabels,
       profileOrigin,
       renderDateTag,
       t,

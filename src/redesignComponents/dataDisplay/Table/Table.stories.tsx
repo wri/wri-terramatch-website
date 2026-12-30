@@ -9,10 +9,12 @@ import Avatar from "@/redesignComponents/navigation/Avatar/Avatar";
 
 import ActionCell from "./components/ActionCell";
 import CustomTableCell from "./components/TableCell";
+import TableSelectionHeader from "./components/TableSelectionHeader";
 import TitleCell from "./components/TitleCell";
 import Table, { type TableRenderRowContext, CHECKBOX_COLUMN_KEY } from "./Table";
 import { FULL_WIDTH_TABLE_HEADER_STYLES, NO_HEADER_TABLE_WRAPPER_STYLES } from "./tableStyles";
 import { type BaseRow, type RowData, hasCustomCellContent } from "./tableUtils";
+import { useTableSelectAll } from "./useTableSelectAll";
 import { useTableSelection } from "./useTableSelection";
 
 // Local story row type — extends only BaseRow so story objects don't need
@@ -126,9 +128,9 @@ const generateSampleData = (count: number): StoryRowData[] => {
 };
 
 const defaultColumns = [
-  { key: "name", label: "Label", sortable: true },
-  { key: "email", label: "Label", sortable: true },
-  { key: "age", label: "Label", sortable: true }
+  { key: "name", label: "Name", sortable: true },
+  { key: "email", label: "Email", sortable: true },
+  { key: "age", label: "Age", sortable: true }
 ];
 
 const defaultData = generateSampleData(25);
@@ -154,6 +156,56 @@ const SelectableDemo = () => {
 export const Selectable: Story = {
   name: "Selectable (sortable)",
   render: () => <SelectableDemo />
+};
+
+// Sticky first column, like the Polygon Review table: the selection header must sit above sticky header cells.
+const selectionHeaderColumns = [
+  { key: "name", label: "Name", sortable: true, width: "16rem", sticky: true },
+  { key: "email", label: "Email", sortable: true, width: "16rem" },
+  { key: "department", label: "Department", sortable: true, width: "16rem" },
+  { key: "location", label: "Location", sortable: true, width: "16rem" },
+  { key: "age", label: "Age", sortable: true, width: "16rem" }
+];
+
+const SELECTION_HEADER_PAGE_SIZE = 10;
+
+/**
+ * Uses the shared select-all pieces (`useTableSelectAll` + `TableSelectionHeader`), like the Polygon Review table:
+ * the header checkbox ticks or unticks the page, "Select all" selects every row across pages, and in that state
+ * unticking a row adds it to the exclusions and the header checkbox clears the selection. The "Sort by" menu replaces
+ * the sort buttons that the header covers.
+ */
+const SelectionHeaderDemo = () => {
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageRows = useMemo(
+    () => defaultData.slice((currentPage - 1) * SELECTION_HEADER_PAGE_SIZE, currentPage * SELECTION_HEADER_PAGE_SIZE),
+    [currentPage]
+  );
+  const { selectedRowIds, selectedCount, selectionHeaderProps, handleRowSelected, handleAllItemsSelected } =
+    useTableSelectAll<StoryRowData>({ pageRows, totalCount: defaultData.length });
+  const selectedRows = useMemo(() => defaultData.filter(({ id }) => selectedRowIds.has(id)), [selectedRowIds]);
+
+  return (
+    <Table<StoryRowData>
+      data={defaultData}
+      columns={selectionHeaderColumns}
+      selectable
+      selectedRows={selectedRows}
+      onRowSelected={handleRowSelected}
+      onAllItemsSelected={handleAllItemsSelected}
+      renderDataCell={defaultRenderDataCell}
+      pageSize={SELECTION_HEADER_PAGE_SIZE}
+      currentPage={currentPage}
+      onPageChange={setCurrentPage}
+      showPagination
+      selectionHeader={selectedCount > 0 ? <TableSelectionHeader {...selectionHeaderProps} /> : undefined}
+    />
+  );
+};
+
+export const WithSelectionHeader: Story = {
+  name: "Selectable with selection header",
+  render: () => <SelectionHeaderDemo />
 };
 
 const SelectableCustomRenderRowDemo = () => {
@@ -541,11 +593,11 @@ export const WithManyColumns: Story = {
     height: "500px",
     stickyHeader: true,
     columns: [
-      { key: "name", label: "Label", sortable: true },
-      { key: "email", label: "Label", sortable: true },
-      { key: "age", label: "Label", sortable: true },
-      { key: "department", label: "Label", sortable: true },
-      { key: "location", label: "Label", sortable: true },
+      { key: "name", label: "Name", sortable: true },
+      { key: "email", label: "Email", sortable: true },
+      { key: "age", label: "Age", sortable: true },
+      { key: "department", label: "Department", sortable: true },
+      { key: "location", label: "Location", sortable: true },
       { key: "status", label: "Label", sortable: true },
       { key: "startDate", label: "Label", sortable: true },
       { key: "budget", label: "Label", sortable: true },

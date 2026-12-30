@@ -1,6 +1,5 @@
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { FC, useEffect, useState } from "react";
 
 import Table from "@/components/elements/Table/Table";
@@ -13,6 +12,7 @@ import BlurContainer from "@/components/extensive/BlurContainer/BlurContainer";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import {
   CHART_TYPES,
+  DASHBOARD_PROJECT_LIST_PATH,
   DUMMY_DATA_FOR_CHART_DOUGHNUT_CHART_GENDER,
   DUMMY_DATA_FOR_CHART_GROUPED_BAR_CHART_GENDER,
   DUMMY_DATA_FOR_CHART_MULTI_LINE_CHART,
@@ -22,6 +22,7 @@ import {
 } from "@/constants/dashboardConsts";
 import { useOnMount } from "@/hooks/useOnMount";
 import { TranslatedText } from "@/i18n/types";
+import { useRouter } from "@/router/useRouter";
 import { TextVariants } from "@/types/common";
 import { getRestorationGoalDataForChart, getRestorationGoalResumeData, isEmptyChartData } from "@/utils/dashboardUtils";
 
@@ -101,7 +102,7 @@ const SecDashboard: FC<SecDashboardProps> = ({
   ];
 
   const handleViewAllClick = () => {
-    router.push("/dashboard/project-list");
+    router.push({ pathname: DASHBOARD_PROJECT_LIST_PATH, query: router.query });
   };
 
   useOnMount(() => {

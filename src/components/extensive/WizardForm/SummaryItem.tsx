@@ -5,6 +5,7 @@ import { UseFormReturn } from "react-hook-form";
 
 import FormStepHeader from "@/components/extensive/WizardForm/FormStepHeader";
 import FormSummary, { ReportSummaryAnalyticsProps } from "@/components/extensive/WizardForm/FormSummary";
+import { EMPTY_ANSWER_TEXT } from "@/components/extensive/WizardForm/FormSummaryRow/types";
 import { useActions } from "@/connections/Action";
 import { FormModel, FormModelsDefinition, useFieldsProvider } from "@/context/wizardForm.provider";
 import { useDownloadFormAnswers } from "@/hooks/useDownloadFormAnswers";
@@ -98,6 +99,7 @@ const SummaryItem: FC<SummaryItemProps> = ({
           feedbackFieldsOptions={feedbackFields}
           initialValues={initialValues}
           reportSummaryAnalytics={reportSummaryAnalytics}
+          nullText={EMPTY_ANSWER_TEXT}
         />
       </FormStepHeader>
       <FormFooter

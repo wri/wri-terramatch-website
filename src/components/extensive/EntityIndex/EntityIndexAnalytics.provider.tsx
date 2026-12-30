@@ -1,6 +1,6 @@
 import { createContext, FC, PropsWithChildren, useContext, useState } from "react";
 
-import { useSearchTracking } from "@/hooks/useSearchTracking";
+import { SearchResults, useSearchTracking } from "@/hooks/useSearchTracking";
 import { createEntityIndexAnalytics, EntityIndexAnalytics } from "@/utils/analytics/entityIndexAnalytics";
 import { PageContext } from "@/utils/analytics/pageContext";
 
@@ -20,9 +20,9 @@ const EntityIndexAnalyticsProvider: FC<PropsWithChildren<{ pageContext: PageCont
 /** Null outside a provider, where nothing is tracked (the project Nurseries tab has no agreed page_context). */
 export const useEntityIndexAnalytics = (): EntityIndexAnalytics | null => useContext(EntityIndexAnalyticsContext);
 
-export const useEntityIndexSearchTracking = () => {
+export const useEntityIndexSearchTracking = (results: SearchResults) => {
   const analytics = useEntityIndexAnalytics();
-  return useSearchTracking(analytics?.trackSearchUsed);
+  return useSearchTracking(analytics?.trackSearchUsed, results);
 };
 
 export default EntityIndexAnalyticsProvider;

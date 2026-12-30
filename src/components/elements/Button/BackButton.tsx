@@ -1,9 +1,9 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 
 import Button from "@/components/elements/Button/Button";
 import { IconNames } from "@/components/extensive/Icon/Icon";
 import { History, useRouteHistoryContext } from "@/context/routeHistory.provider";
+import Link from "@/router/Link";
 
 const BackButton = (props: { fallback?: History }) => {
   const t = useT();

@@ -1,6 +1,5 @@
 import { Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
@@ -9,6 +8,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import GalleryImage from "@/redesignComponents/content/Images/GalleryImage/GalleryImage";
 import { MediaType } from "@/redesignComponents/content/Images/Image";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 import { EntityName, SingularEntityName } from "@/types/common";
 
 type GalleryEntryItemProps = {

@@ -87,7 +87,7 @@ export const buildReportTrail = ({
     const organisationLink = organisation?.uuid != null ? `/organization/${organisation.uuid}` : "/my-projects";
     return {
       root: "organisations",
-      crumbs: [{ label: organisation?.name ?? t("Organisation"), link: organisationLink }, reportCrumb]
+      crumbs: [{ label: organisation?.name ?? t("Organization"), link: organisationLink }, reportCrumb]
     };
   }
 

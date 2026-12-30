@@ -29,11 +29,17 @@ export const useReportEditHandler = (report: ReportIndexItem, indexHref?: string
     entityStatus: report.status,
     updateRequestStatus: report.updateRequestStatus,
     feedback: report.feedback ?? null,
-    entityTitle: report.name ?? "",
-    ...{
-      reportTitle:
-        report.type === "nursery-report" && "reportTitle" in report ? report.reportTitle ?? undefined : undefined
-    },
+    ...(report.type === "financial-report"
+      ? {
+          entityTitle: "",
+          reportTitle:
+            report.year == null ? t("Financial Report") : t("Financial Report - {year}", { year: report.year })
+        }
+      : {
+          entityTitle: report.name ?? "",
+          reportTitle:
+            report.type === "nursery-report" && "reportTitle" in report ? report.reportTitle ?? undefined : undefined
+        }),
     useStatusModal: true,
     useInformationRequiredModal: report.nothingToReport !== true,
     originQuery

@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import { FC } from "react";
 import { Layout, LayoutProps } from "react-admin";
+import { useLocation } from "react-router-dom";
 
 import { BackButton } from "@/admin/components/BackButton";
 import AdminEntityScopeBridge from "@/admin/components/EntityScope/AdminEntityScopeBridge";
@@ -15,7 +16,8 @@ const IS_DETAIL_PAGE = new RegExp("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 const AppLayout: FC<LayoutProps> = props => {
   const { loading } = useLoading();
-  const isDetailPage = IS_DETAIL_PAGE.test(window.location.hash);
+  const { pathname } = useLocation();
+  const isDetailPage = IS_DETAIL_PAGE.test(pathname);
 
   return (
     <ExportProvider>

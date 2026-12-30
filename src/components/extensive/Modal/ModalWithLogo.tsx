@@ -11,7 +11,7 @@ import { formatCommentaryDate } from "@/components/elements/Map-mapbox/utils";
 import StepProgressbar from "@/components/elements/ProgressBar/StepProgressbar/StepProgressbar";
 import { StatusEnum } from "@/components/elements/Status/constants/statusMap";
 import Text from "@/components/elements/Text/Text";
-import { useAuditStatuses } from "@/connections/AuditStatus";
+import { isPolygonComment, useAuditStatuses } from "@/connections/AuditStatus";
 import { useMyUser } from "@/connections/User";
 import { AuditStatusDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useStatusActionsMap } from "@/hooks/AuditStatus/useStatusActionsMap";
@@ -63,9 +63,10 @@ const ModalWithLogo: FC<ModalWithLogoProps> = ({
     const restAuditLog: AuditStatusDto[] = [];
 
     auditStatusesData.forEach((auditLog: AuditStatusDto) => {
-      if (auditLog.type === "comment") {
+      if (isPolygonComment(auditLog)) {
         commentsAuditLog.push(auditLog);
-      } else {
+      }
+      if (auditLog.type !== "comment") {
         restAuditLog.push(auditLog);
       }
     });

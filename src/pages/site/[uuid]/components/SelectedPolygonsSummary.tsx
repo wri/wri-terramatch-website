@@ -9,6 +9,7 @@ import { PolygonTableRow } from "./PolygonTableRow";
 
 export type SelectedPolygonsSummaryProps = {
   selectedPolygons: PolygonTableRow[];
+  totalCount: number;
   open?: boolean;
 };
 
@@ -42,7 +43,7 @@ const computeHiddenPolygonCount = (polygons: PolygonTableRow[], measureEl: HTMLE
   return polygons.length - visibleCount;
 };
 
-const SelectedPolygonsSummary: FC<SelectedPolygonsSummaryProps> = ({ selectedPolygons, open }) => {
+const SelectedPolygonsSummary: FC<SelectedPolygonsSummaryProps> = ({ selectedPolygons, totalCount, open }) => {
   const t = useT();
   const [isExpanded, setIsExpanded] = useState(false);
   const [hiddenCount, setHiddenCount] = useState(0);
@@ -80,6 +81,7 @@ const SelectedPolygonsSummary: FC<SelectedPolygonsSummaryProps> = ({ selectedPol
   }, [isExpanded, selectedPolygons]);
 
   const showMoreButton = !isExpanded && hiddenCount > 0;
+  const unlistedCount = totalCount - selectedPolygons.length;
 
   return (
     <Box className="relative w-full">
@@ -89,7 +91,12 @@ const SelectedPolygonsSummary: FC<SelectedPolygonsSummaryProps> = ({ selectedPol
         color="primary.900"
         className={`relative break-all ${isExpanded ? "line-clamp-none" : "line-clamp-2"}`}
       >
-        {polygonNamesText}
+        {selectedPolygons.length === 0
+          ? t("{count} polygons", { count: totalCount.toLocaleString() })
+          : polygonNamesText}
+        {!showMoreButton && unlistedCount > 0 && selectedPolygons.length > 0 && (
+          <> {t("and {count} more polygons", { count: unlistedCount.toLocaleString() })}</>
+        )}
         {showMoreButton && (
           <Button
             className="absolute right-0 top-full !h-6 -translate-y-full !bg-theme-neutral-100 !py-0 hover:!bg-[#e4f4fb]"
@@ -98,7 +105,7 @@ const SelectedPolygonsSummary: FC<SelectedPolygonsSummaryProps> = ({ selectedPol
             variant="borderless"
             onClick={() => setIsExpanded(true)}
           >
-            {t("+{count} More", { count: hiddenCount })}
+            {t("+{count} More", { count: (hiddenCount + unlistedCount).toLocaleString() })}
           </Button>
         )}
       </Text>

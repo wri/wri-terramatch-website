@@ -105,6 +105,7 @@ const ToolbarTable: FC<ToolbarTableProps> = ({
                         isLoading: search.isLoading,
                         displayResults: search.displayResults ?? "none",
                         value: search.value,
+                        defaultValue: search.defaultValue,
                         onChange: handleSearchChange,
                         size: "default"
                       } as SearchProps)}

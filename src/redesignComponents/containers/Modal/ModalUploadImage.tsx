@@ -47,6 +47,12 @@ interface ModalUploadImageProps {
   ) => Promise<void> | void;
   onUpdateExistingScale?: (scale: number) => void;
   onUpdateExistingPosition?: (position: ImagePosition) => void;
+  /**
+   * Whether saving changes to an existing image makes it the project's cover image. Defaults to `true`; pass
+   * `false` for images that don't belong to a project (an organisation logo or a user's profile image), which the
+   * API can't make a project cover.
+   */
+  isProjectCover?: boolean;
 }
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -66,7 +72,8 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
   selectedGalleryImage,
   onConfirmGalleryImage,
   onUpdateExistingScale,
-  onUpdateExistingPosition
+  onUpdateExistingPosition,
+  isProjectCover = true
 }) => {
   const t = useT();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -219,7 +226,11 @@ const ModalUploadImage: FC<ModalUploadImageProps> = ({
       await onConfirmGalleryImage(selectedGalleryImage, zoom, clampedPosition);
     } else if (mediaUuid != null) {
       await updateMedia(
-        { isCover: true, profileImageScale: zoom, profileImagePosition: toStoredImagePosition(clampedPosition) },
+        {
+          ...(isProjectCover ? { isCover: true } : {}),
+          profileImageScale: zoom,
+          profileImagePosition: toStoredImagePosition(clampedPosition)
+        },
         { id: mediaUuid }
       );
       onUpdateExistingScale?.(zoom);

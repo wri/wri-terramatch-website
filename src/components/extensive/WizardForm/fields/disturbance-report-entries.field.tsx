@@ -8,7 +8,8 @@ export const DisturbanceReportEntriesField: FormFieldFactory = {
 
   renderInput: ({ name }, sharedProps) => <RHFDisturbanceReportEntries inputId={name} {...sharedProps} />,
 
-  addFormEntries: (entries, field, formValues, { t }) => {
+  addFormEntries: (entries, field, formValues, { nullText, t }) => {
+    const emptyText = nullText ?? t("Answer Not Provided");
     const rawValue = formValues?.[field.name];
     const modValue = rawValue?.map((v: any) => {
       const parsedValue =
@@ -19,7 +20,7 @@ export const DisturbanceReportEntriesField: FormFieldFactory = {
           const sitesAffectedArray = valueArray.map((site: any) => `-${site?.siteName ?? ""}.`);
           return `${v.title}:<br/> ${sitesAffectedArray.join("<br/>")}`;
         }
-        return `${v.title}: ${t("Answer Not Provided")}`;
+        return `${v.title}: ${emptyText}`;
       } else if (v.name == "polygon-affected") {
         const valueArray = parsedValue;
         if (Array.isArray(valueArray) && valueArray.length > 0) {
@@ -30,14 +31,14 @@ export const DisturbanceReportEntriesField: FormFieldFactory = {
             })
             .join("<br/>")}`;
         }
-        return `${v.title}: ${t("Answer Not Provided")}`;
+        return `${v.title}: ${emptyText}`;
       } else if (v.name == "nursery-affected") {
         const valueArray = parsedValue;
         if (Array.isArray(valueArray) && valueArray.length > 0) {
           const nurseriesAffectedArray = valueArray.map((nursery: any) => `-${nursery?.nurseryName ?? ""}.`);
           return `${v.title}:<br/> ${nurseriesAffectedArray.join("<br/>")}`;
         }
-        return `${v.title}: ${t("Answer Not Provided")}`;
+        return `${v.title}: ${emptyText}`;
       }
 
       if (v.name === "disturbance-subtype" || v.name === "property-affected") {
@@ -51,17 +52,17 @@ export const DisturbanceReportEntriesField: FormFieldFactory = {
       }
 
       if (v.name === "financial-loss") {
-        return `${v.title}: ${v.value ? `$${Number(v.value)}` : t("Answer Not Provided")}`;
+        return `${v.title}: ${v.value ? `$${Number(v.value)}` : emptyText}`;
       }
 
-      return `${v.title}: ${v.value ?? t("Answer Not Provided")}`;
+      return `${v.title}: ${v.value ?? emptyText}`;
     });
 
     entries.push({
       name: field.name,
       title: field.label,
       inputType: field.inputType,
-      value: modValue?.join("<br/>") ?? t("Answer Not Provided")
+      value: modValue?.join("<br/>") ?? emptyText
     });
   }
 };

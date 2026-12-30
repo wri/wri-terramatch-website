@@ -127,7 +127,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setPolygonSearch,
     setPolygonFilters,
     handleClearPolygonFilters
-  } = useSitePolygonFilters({ t });
+  } = useSitePolygonFilters({ t, inUrl: true });
 
   const {
     pageNumber: tablePageNumber,
@@ -193,6 +193,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setPendingValidationPolygonUuids,
     setValidationZoomPolygonUuids,
     priorValidationStatusRef,
+    validationShapeEditedRef,
     pendingValidationTrackBulkRef,
     validationRunStartedAtRef,
     validationAfterCriteriaClearRef,
@@ -469,6 +470,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     setSupplementalValidations,
     setValidationZoomPolygonUuids,
     priorValidationStatusRef,
+    validationShapeEditedRef,
     pendingValidationTrackBulkRef,
     validationRunStartedAtRef,
     validationAfterCriteriaClearRef,

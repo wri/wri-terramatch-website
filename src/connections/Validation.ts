@@ -10,7 +10,11 @@ import {
   GetPolygonValidationPathParams,
   getSiteValidation
 } from "@/generated/v3/researchService/researchServiceComponents";
-import { ValidationDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import type {
+  SitePolygonSelectionAttributes,
+  ValidationDto,
+  ValidationSummaryDto
+} from "@/generated/v3/researchService/researchServiceSchemas";
 import { useConnection } from "@/hooks/useConnection";
 import { useStableProps } from "@/hooks/useStableProps";
 import ApiSlice from "@/store/apiSlice";
@@ -189,6 +193,21 @@ const createPolygonValidationConnection = v3Resource("validations", createPolygo
   .buildConnection();
 
 export const createPolygonValidation = resourceCreator(createPolygonValidationConnection);
+
+type PolygonValidationSummaryResponse = Extract<
+  Awaited<ReturnType<typeof createPolygonValidations.fetchAwait>>,
+  { data?: { attributes?: ValidationSummaryDto } }
+>;
+
+export const validatePolygonSelection = async (
+  selection: SitePolygonSelectionAttributes
+): Promise<ValidationSummaryDto | undefined> => {
+  const response = (await createPolygonValidations.fetchAwait({
+    body: { data: { type: "validations", attributes: { selection } } }
+  })) as PolygonValidationSummaryResponse;
+  ApiSlice.pruneCache("validations");
+  return response.data?.attributes;
+};
 
 const createSiteValidationConnection = v3Resource("validations", createSiteValidation)
   .create<ValidationDto, { siteUuid: string }>(({ siteUuid }) => ({ pathParams: { siteUuid } }))

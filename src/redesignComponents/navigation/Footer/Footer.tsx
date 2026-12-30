@@ -1,10 +1,10 @@
 import { Box, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Footer as WriFooter } from "@worldresources/wri-design-systems";
-import Link from "next/link";
 import type { ComponentProps, FC } from "react";
 
 import { privacyPolicyLink, termsAndConditionsLink } from "@/constants/links";
+import Link from "@/router/Link";
 
 export interface FooterProps {
   maxWidth?: ComponentProps<typeof WriFooter>["maxWidth"];

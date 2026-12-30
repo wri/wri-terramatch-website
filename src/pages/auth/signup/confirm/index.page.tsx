@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useTimer } from "use-timer";
 
 import Button from "@/components/elements/Button/Button";
@@ -12,6 +11,7 @@ import { useResendVerification } from "@/connections/VerificationUser";
 import { zendeskSupportLink } from "@/constants/links";
 import { useOnMount } from "@/hooks/useOnMount";
 import { useQueryString } from "@/hooks/useQueryString";
+import { useRouter } from "@/router/useRouter";
 
 const SignupConfirmPage = () => {
   const t = useT();

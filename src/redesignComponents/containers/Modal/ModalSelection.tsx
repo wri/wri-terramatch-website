@@ -30,6 +30,7 @@ export interface ModalSelectionProps
     "open" | "onOpenChange" | "modal" | "trapFocus" | "restoreFocus" | "blocking" | "size" | "width"
   > {
   items: ModalSelectionItem[];
+  totalCount?: number;
   singular: SelectionCopy;
   plural: SelectionCopy;
   onConfirm: () => void;
@@ -76,6 +77,7 @@ const toTableRow = ({ id, label, cells }: ModalSelectionItem): SelectionTableRow
 
 const ModalSelection: FC<Props> = ({
   items,
+  totalCount = items.length,
   singular,
   plural,
   onConfirm,
@@ -89,7 +91,7 @@ const ModalSelection: FC<Props> = ({
   ...modalProps
 }) => {
   const t = useT();
-  const isSingle = items.length === 1;
+  const isSingle = totalCount === 1 && items.length === 1;
   const isDelete = action === "delete";
   const copy = isSingle ? singular : plural;
   const notice = isDelete ? t("You can’t undo this.") : null;
@@ -150,7 +152,7 @@ const ModalSelection: FC<Props> = ({
                   </>
                 )}
               </Text>
-              {tableColumns != null ? (
+              {items.length === 0 ? null : tableColumns != null ? (
                 <Table
                   css={SELECTION_TABLE_CSS}
                   variant="full-width"
@@ -183,7 +185,7 @@ const ModalSelection: FC<Props> = ({
         id: action,
         variant: isDelete ? "negative" : "primary",
         children: confirmLabel ?? (isDelete ? (isLoading ? t("Deleting...") : t("Delete")) : t("Yes, submit")),
-        disabled: isLoading || items.length === 0,
+        disabled: isLoading || totalCount === 0,
         loading: isLoading,
         onClick: onConfirm
       }}

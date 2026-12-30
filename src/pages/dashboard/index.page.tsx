@@ -2,7 +2,6 @@ import { useMediaQuery } from "@mui/material";
 import { ColumnDef } from "@tanstack/react-table";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 
 import CountryFlag from "@/components/dashboard/CountryFlag";
@@ -16,13 +15,7 @@ import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import PageCard from "@/components/extensive/PageElements/Card/PageCard";
 import { useGadmChoices } from "@/connections/Gadm";
 import { useMyUser } from "@/connections/User";
-import {
-  CHART_TYPES,
-  DASHBOARD_RETURN_PATH_STORAGE_KEY,
-  ORGANIZATIONS_TYPES,
-  TERRAFUND_MRV_LINK,
-  TEXT_TYPES
-} from "@/constants/dashboardConsts";
+import { CHART_TYPES, ORGANIZATIONS_TYPES, TERRAFUND_MRV_LINK, TEXT_TYPES } from "@/constants/dashboardConsts";
 import { CountriesProps, useDashboardContext } from "@/context/dashboard.provider";
 import { DashboardProjectsLightDto } from "@/generated/v3/dashboardService/dashboardServiceSchemas";
 import { logout } from "@/generated/v3/utils";
@@ -103,7 +96,6 @@ const getOrganizationByUuid = (projects: any[], uuid: string, unknownOrganizatio
 
 const Dashboard = () => {
   const t = useT();
-  const router = useRouter();
   const [, { user }] = useMyUser();
   const [currentBbox, setCurrentBbox] = useState<BBox | undefined>(undefined);
   const { filters, setFilters } = useDashboardContext();
@@ -236,18 +228,7 @@ const Dashboard = () => {
               cell: ({ row }: { row: { original: { uuid: string } } }) => {
                 const uuid = row.original.uuid;
                 const handleClick = () => {
-                  setFilters(prevValues => ({
-                    ...prevValues,
-                    uuid: uuid,
-                    country: {
-                      country_slug: uuid,
-                      id: 1,
-                      data: {
-                        label: countryChoices?.find(choice => choice.id === uuid)?.name ?? uuid,
-                        icon: `/flags/${uuid.toLowerCase()}.svg`
-                      }
-                    }
-                  }));
+                  setFilters({ uuid: "", country: uuid });
                 };
 
                 return (
@@ -262,7 +243,7 @@ const Dashboard = () => {
             }
           ])
     ],
-    [isMobile, setFilters, countryChoices, t]
+    [isMobile, setFilters, t]
   );
 
   const COLUMN_ACTIVE_COUNTRY = useMemo(
@@ -304,10 +285,7 @@ const Dashboard = () => {
         cell: ({ row }: { row: { original: { uuid: string } } }) => {
           const uuid = row.original.uuid;
           const handleClick = () => {
-            setFilters(prevValues => ({
-              ...prevValues,
-              uuid: uuid
-            }));
+            setFilters({ uuid });
           };
 
           return (
@@ -387,7 +365,7 @@ const Dashboard = () => {
     [totalSectionHeader]
   );
 
-  const hasCountrySelection = filters.country?.country_slug != null && filters.country.country_slug !== "";
+  const hasCountrySelection = filters.country.country_slug !== "";
 
   const tooltipText = useMemo(() => {
     if (!hasCountrySelection) {
@@ -419,42 +397,10 @@ const Dashboard = () => {
   }, [singleDashboardProject?.level0Project, countryChoices]);
 
   useEffect(() => {
-    if (filters.uuid == null || filters.uuid === "") return;
+    if (filters.uuid === "" || countryData == null || filters.country.country_slug === countryData.country_slug) return;
 
-    router.beforePopState(() => {
-      const returnPath = sessionStorage.getItem(DASHBOARD_RETURN_PATH_STORAGE_KEY);
-      if (returnPath == null) return true;
-
-      sessionStorage.removeItem(DASHBOARD_RETURN_PATH_STORAGE_KEY);
-      void router.replace(returnPath);
-      return false;
-    });
-
-    return () => {
-      router.beforePopState(() => true);
-    };
-  }, [filters.uuid, router]);
-
-  useEffect(() => {
-    if (filters.uuid == null || filters.uuid === "" || countryData == null) return;
-
-    setFilters(prevValues => {
-      const previousCountrySlug = prevValues.country?.country_slug ?? "";
-      const hasSameCountry =
-        previousCountrySlug === countryData.country_slug &&
-        prevValues.country?.id === countryData.id &&
-        prevValues.country?.data?.label === countryData.data.label;
-
-      if (hasSameCountry) {
-        return prevValues;
-      }
-
-      return {
-        ...prevValues,
-        country: countryData
-      };
-    });
-  }, [countryData, filters.uuid, setFilters]);
+    setFilters({ country: countryData.country_slug });
+  }, [countryData, filters.country.country_slug, filters.uuid, setFilters]);
 
   const safeBbox = (bbox: number[] | undefined): BBox | undefined => {
     return bbox?.length === 4 ? (bbox as [number, number, number, number]) : undefined;

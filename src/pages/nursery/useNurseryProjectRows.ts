@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
+import { getNeedsActionStatuses, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexNurseryConnection } from "@/connections/Entity";
 import type { ProjectNurseriesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import { useInfinitePages } from "@/hooks/useConnection";
@@ -25,17 +25,18 @@ export const useNurseryProjectRows = (
   enabled: boolean
 ) => {
   const { search, statuses, updates } = filters;
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statuses, updates);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statuses, updates) : statuses;
+    return {
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
-      status: statuses.length > 0 ? statuses : undefined,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updates.length > 0 ? updates : undefined,
       // While "Needs Action" is on, its update status only applies to the approved nurseries.
-      needsAction: isEntityNeedsActionSelection(statuses, updates) ? true : undefined
-    }),
-    [meta.uuid, search, statuses, updates]
-  );
+      needsAction: needsAction ? true : undefined
+    };
+  }, [meta.uuid, search, statuses, updates]);
 
   const nurseries = useInfinitePages(indexNurseryConnection, { enabled, filter }, NURSERY_PAGE_SIZE);
 

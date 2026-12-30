@@ -2000,7 +2000,8 @@ export type UploadFilePathParams = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
-    | "disturbanceReports";
+    | "disturbanceReports"
+    | "users";
   /**
    * Media collection to retrieve
    */

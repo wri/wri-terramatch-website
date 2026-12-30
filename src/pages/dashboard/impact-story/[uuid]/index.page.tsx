@@ -1,12 +1,12 @@
 import { useMediaQuery } from "@mui/material";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 
 import Text from "@/components/elements/Text/Text";
 import Icon from "@/components/extensive/Icon/Icon";
 import { IconNames } from "@/components/extensive/Icon/Icon";
 import { useImpactStory } from "@/connections/ImpactStory";
+import { useRouter } from "@/router/useRouter";
 import { parseImpactStoryContent } from "@/utils/impactStory";
 
 import SectionShare from "../components/SectionShare";

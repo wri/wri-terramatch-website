@@ -74,7 +74,7 @@ export const ShapePropertiesModal = ({
     ...additionalPolygonProperties
   };
 
-  const { register, control, handleSubmit, formState } = useForm({
+  const { register, control, handleSubmit, formState } = useForm<IPropertiesValues>({
     resolver: yupResolver(shapePropertiesValidationSchema),
     defaultValues
   });

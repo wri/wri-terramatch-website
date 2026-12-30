@@ -1,12 +1,13 @@
 import { Card, Grid, Stack, Typography } from "@mui/material";
 import classNames from "classnames";
 import { camelCase } from "lodash";
-import { FC, useMemo } from "react";
+import { FC, Fragment, useMemo } from "react";
 import { TabbedShowLayout, TabProps, useShowContext } from "react-admin";
 
 import MonitoringPartnersTable from "@/admin/components/ResourceTabs/InformationTab/components/ProjectInformationAside/MonitoringPartners";
 import ProjectManagersTable from "@/admin/components/ResourceTabs/InformationTab/components/ProjectInformationAside/ProjectManagersTable";
 import Accordion from "@/components/elements/Accordion/Accordion";
+import { getFinancialQuestionGroups } from "@/components/elements/Inputs/FinancialTableInput/types";
 import Text from "@/components/elements/Text/Text";
 import List from "@/components/extensive/List/List";
 import TreeSpeciesTable from "@/components/extensive/Tables/TreeSpeciesTable";
@@ -110,6 +111,16 @@ const InformationTab: FC<IProps> = props => {
     [fieldsProvider]
   );
 
+  const firstMetricsField = useMemo(
+    () =>
+      fields.find(({ inputType, collection }) => {
+        if (inputType !== "financialIndicators") return false;
+        const { groups, isLegacy } = getFinancialQuestionGroups(collection);
+        return isLegacy || !groups.includes("documentation");
+      }),
+    [fields]
+  );
+
   const [orgDetailsLoaded, orgDetails] = useOrgFormDetails(record?.organisationUuid ?? undefined);
 
   const tabTitle = useMemo(() => {
@@ -152,42 +163,65 @@ const InformationTab: FC<IProps> = props => {
             </Card>
           ) : props.type === "financial-reports" ? (
             <div className="flex flex-col gap-8 p-2">
-              {fields.map(field =>
-                field.inputType === "financialIndicators" ? (
-                  <>
-                    <FinancialMetrics
-                      data={values[field.name]}
-                      years={field.years ?? undefined}
-                      fieldsProvider={fieldsProvider}
-                      model={model}
-                      orgDetails={orgDetails}
-                      values={values}
-                    />
+              {fields.map(field => {
+                if (field.inputType === "fundingType") {
+                  return (
                     <Accordion
-                      title="Financial Documents per Year"
+                      key={field.name}
+                      title={field.label}
                       variant="drawer"
                       className="rounded-lg bg-white px-6 py-4 shadow-all"
                     >
-                      <FinancialDocumentsSection files={formatDocumentData(values[field.name])} />
+                      <FundingSourcesSection data={values[field.name]} currency={record.currency} />
                     </Accordion>
-                    <Accordion
-                      title="Descriptions of Financials per Year"
-                      variant="drawer"
-                      className="rounded-lg bg-white px-6 py-4 shadow-all"
-                    >
-                      <FinancialDescriptionsSection items={formatDescriptionData(values[field.name])} />
-                    </Accordion>
-                  </>
-                ) : field.inputType === "fundingType" ? (
-                  <Accordion
-                    title="Major Funding Sources by Year"
-                    variant="drawer"
-                    className="rounded-lg bg-white px-6 py-4 shadow-all"
-                  >
-                    <FundingSourcesSection data={values[field.name]} currency={record.currency} />
-                  </Accordion>
-                ) : null
-              )}
+                  );
+                }
+                if (field.inputType !== "financialIndicators") return null;
+
+                const { groups, isLegacy } = getFinancialQuestionGroups(field.collection);
+                return (
+                  <Fragment key={field.name}>
+                    {isLegacy || !groups.includes("documentation") ? (
+                      <FinancialMetrics
+                        title={isLegacy ? undefined : field.label}
+                        data={values[field.name]}
+                        years={field.years ?? undefined}
+                        // The currency and start month apply to the whole report, so they are only shown once.
+                        {...(field === firstMetricsField ? { fieldsProvider, model, orgDetails, values } : {})}
+                      />
+                    ) : null}
+                    {isLegacy ? (
+                      <>
+                        <Accordion
+                          title="Financial Documents per Year"
+                          variant="drawer"
+                          className="rounded-lg bg-white px-6 py-4 shadow-all"
+                        >
+                          <FinancialDocumentsSection files={formatDocumentData(values[field.name])} />
+                        </Accordion>
+                        <Accordion
+                          title="Descriptions of Financials per Year"
+                          variant="drawer"
+                          className="rounded-lg bg-white px-6 py-4 shadow-all"
+                        >
+                          <FinancialDescriptionsSection items={formatDescriptionData(values[field.name])} />
+                        </Accordion>
+                      </>
+                    ) : groups.includes("documentation") ? (
+                      <Accordion
+                        title={field.label}
+                        variant="drawer"
+                        className="rounded-lg bg-white px-6 py-4 shadow-all"
+                      >
+                        <div className="flex flex-col gap-4">
+                          <FinancialDocumentsSection files={formatDocumentData(values[field.name])} />
+                          <FinancialDescriptionsSection items={formatDescriptionData(values[field.name])} />
+                        </div>
+                      </Accordion>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
             </div>
           ) : (
             <Stack gap={4}>

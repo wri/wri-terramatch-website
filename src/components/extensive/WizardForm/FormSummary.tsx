@@ -13,6 +13,7 @@ export interface FormSummaryProps {
   feedbackFieldsOptions?: string[] | null;
   initialValues?: Record<string, unknown>;
   reportSummaryAnalytics?: ReportSummaryAnalyticsProps;
+  nullText?: string;
 }
 
 export type FormSummaryOptions = {

@@ -2,7 +2,13 @@ import { Flex, Spinner } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { deleteAuditStatusAsync, updateAuditStatusAsync, useAuditStatuses } from "@/connections/AuditStatus";
+import {
+  deleteAuditStatusAsync,
+  isPolygonComment,
+  isStatusChangeComment,
+  updateAuditStatusAsync,
+  useAuditStatuses
+} from "@/connections/AuditStatus";
 import { deleteMedia, prepareFileForUpload } from "@/connections/Media";
 import { useMyUser } from "@/connections/User";
 import { uploadFile } from "@/generated/v3/entityService/entityServiceComponents";
@@ -103,7 +109,7 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
       return [];
     }
 
-    return auditStatusesData.filter(audit => audit.type === "comment");
+    return auditStatusesData.filter(isPolygonComment);
   }, [auditStatusesData]);
 
   const getPendingEditFileUrl = useCallback((file: File): string => {
@@ -252,7 +258,7 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
   }, []);
 
   const handleSaveEditing = useCallback(
-    async (commentUuid: string) => {
+    async (comment: AuditStatusDto) => {
       if (!hasValidPolygonUuid || isSavingEdit) {
         return;
       }
@@ -271,10 +277,10 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
       setIsSavingEdit(true);
 
       try {
-        await updateAuditStatusAsync(commentUuid, "sitePolygons", polygonUuid, {
-          type: "comment",
+        await updateAuditStatusAsync(comment.uuid, "sitePolygons", polygonUuid, {
           comment: trimmedMessage,
-          status: polygonStatus ?? null
+          // The status of a status change is part of the polygon's history, so only its comment can be edited.
+          ...(isStatusChangeComment(comment) ? {} : { type: "comment", status: polygonStatus ?? null })
         });
 
         const removedAttachments = originalAttachments.filter(
@@ -282,7 +288,7 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
         );
         await Promise.all(removedAttachments.map(attachment => deleteMedia(attachment.uuid)));
 
-        await uploadCommentAttachments(commentUuid, pendingEditFiles);
+        await uploadCommentAttachments(comment.uuid, pendingEditFiles);
 
         refetch?.();
         resetEditingState();
@@ -327,10 +333,7 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
       }
 
       try {
-        await updateAuditStatusAsync(commentUuid, "sitePolygons", polygonUuid, {
-          type: "comment",
-          isRead: true
-        });
+        await updateAuditStatusAsync(commentUuid, "sitePolygons", polygonUuid, { isRead: true });
         refetch?.();
       } catch (error) {
         Log.error("Failed to mark comment as read", error);
@@ -346,17 +349,22 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
   );
 
   const handleDeleteComment = useCallback(
-    async (auditUuid: string) => {
+    async (comment: AuditStatusDto) => {
       if (!hasValidPolygonUuid) {
         return;
       }
 
-      if (editingCommentUuid === auditUuid) {
+      if (editingCommentUuid === comment.uuid) {
         resetEditingState();
       }
 
       try {
-        await deleteAuditStatusAsync(auditUuid, "sitePolygons", polygonUuid);
+        if (isStatusChangeComment(comment)) {
+          // Deleting the audit would also remove the status change from the polygon's history.
+          await updateAuditStatusAsync(comment.uuid, "sitePolygons", polygonUuid, { comment: null });
+        } else {
+          await deleteAuditStatusAsync(comment.uuid, "sitePolygons", polygonUuid);
+        }
         ApiSlice.pruneCache("auditStatuses");
         refetch?.();
         showToast({
@@ -423,9 +431,9 @@ const PolygonCommentContent: FC<PolygonCommentContentProps> = ({ siteUuid, polyg
                 onMarkRead={() => void handleMarkCommentRead(comment.uuid)}
                 onEdit={isCurrentUser ? () => handleStartEditing(comment) : undefined}
                 onCancelEditing={isEditing ? resetEditingState : undefined}
-                onSaveEditing={isEditing ? () => void handleSaveEditing(comment.uuid) : undefined}
+                onSaveEditing={isEditing ? () => void handleSaveEditing(comment) : undefined}
                 onAttachFile={isEditing ? () => editFileInputRef.current?.click() : undefined}
-                onDelete={() => void handleDeleteComment(comment.uuid)}
+                onDelete={() => void handleDeleteComment(comment)}
               />
             );
           })}

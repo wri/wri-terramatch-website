@@ -1,9 +1,9 @@
-import { Flex, Text } from "@chakra-ui/react";
+import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback } from "react";
 
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { WarningIcon } from "@/redesignComponents/foundations/Icons/Function/WarningIcon";
+import ModalWarningContent from "@/redesignComponents/containers/Modal/ModalWarningContent";
 
 type DeleteAnrMonitoringPlotsProps = {
   isDeleting?: boolean;
@@ -36,19 +36,14 @@ const DeleteAnrMonitoringPlots: FC<DeleteAnrMonitoringPlotsProps> = ({
       title={t("Delete monitoring plots?")}
       contentLayout="custom"
       content={
-        <Flex justifyContent="center" alignItems="center" flexDirection="column" pt={2} width="100%">
-          <WarningIcon boxSize={8} color={"warning.500"} mb={2} />
-          <Text textStyle="400" color="neutral.900" textAlign="center">
-            {t("Are you sure you want to delete")}
+        <ModalWarningContent>
+          <Text textStyle="400" color="neutral.900">
+            {t("Are you sure you want to delete these ANR monitoring plots?")}
           </Text>
-          <Text textStyle="500-bold" color="neutral.900" textAlign="center">
-            {t("these ANR monitoring plots?")}
-          </Text>
-
-          <Text textStyle="400-bold" color="warning.900" mt={2} textAlign="center">
+          <Text textStyle="400-bold" color="neutral.900">
             {t("This action cannot be undone.")}
           </Text>
-        </Flex>
+        </ModalWarningContent>
       }
       confirmButton={{
         id: "delete",

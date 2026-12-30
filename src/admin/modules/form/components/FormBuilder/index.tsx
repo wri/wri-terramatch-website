@@ -15,6 +15,7 @@ import {
 import { FormSectionPreviewDialog } from "@/admin/components/Dialogs/FormSectionPreviewDialog";
 import { FileUploadInput } from "@/admin/components/Inputs/FileUploadInput";
 import { RichTextInput } from "@/admin/components/RichTextInput/RichTextInput";
+import { validateProfitAndRevenue } from "@/admin/modules/form/components/FormBuilder/AdditionalOptions/FinancialIndicatorsAdditionalOptions";
 import {
   appendAdditionalFormQuestionFields,
   QuestionArrayInput
@@ -148,7 +149,12 @@ export const FormBuilderForm = () => {
               </AccordionDetails>
             </Accordion>
           </div>
-          <ArrayInput source="steps" label="Form Sections" validate={minLength(1, "At least one section is required")}>
+          <ArrayInput
+            source="steps"
+            label="Form Sections"
+            // Validated here too, so the form can't be saved while the question accordions are closed.
+            validate={[minLength(1, "At least one section is required"), validateProfitAndRevenue]}
+          >
             <AccordionFormIterator
               accordionSummaryTitle={(index, fields) =>
                 `Section ${index + 1} of ${fields.length} ${fields[index].title && `(${fields[index].title})`}`

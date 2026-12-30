@@ -1,13 +1,14 @@
-import { type SystemStyleObject, Box } from "@chakra-ui/react";
+import { type SystemStyleObject, Box, Flex } from "@chakra-ui/react";
 import { Table as WriTable } from "@worldresources/wri-design-systems";
 import React, { Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import LoadingTable from "@/redesignComponents/dataDisplay/Table/components/LoadingTable";
 import PaginationTable from "@/redesignComponents/navigation/Pagination/PaginationTable";
 
+import TableSortMenu from "./components/TableSortMenu";
 import { findHorizontalScrollContainer } from "./findHorizontalScrollContainer";
 import { scrollToElementTop, TABLE_SCROLL_ANCHOR_ATTRIBUTE } from "./scrollToElementTop";
-import { getTableWrapperStyles } from "./tableStyles";
+import { getTableWrapperStyles, SELECTION_HEADER_HIDDEN_LABEL_STYLES } from "./tableStyles";
 import { type BaseRow, type SortColumn, DEFAULT_CURRENT_PAGE, MIN_PAGE_SIZE_OPTION } from "./tableUtils";
 import { useHeightTransition } from "./useHeightTransition";
 import { useTablePagination, useTablePaginationState } from "./useTablePagination";
@@ -61,7 +62,12 @@ interface TableProps<T extends BaseRow> {
   onPageSizeChange?: (pageSize: number) => void;
   onSortChange?: (sortColumn: SortColumn) => void;
   currentPage?: number;
+  selectionHeader?: React.ReactNode;
 }
+
+type SelectionHeaderBox = { top: number; left: number; height: number };
+
+const SELECTION_HEADER_Z_INDEX = 3;
 
 const Table = <T extends BaseRow>({
   data,
@@ -91,7 +97,8 @@ const Table = <T extends BaseRow>({
   onSortChange,
   currentPage: controlledCurrentPage,
   restoreRowId,
-  onRowRestored
+  onRowRestored,
+  selectionHeader
 }: TableProps<T>) => {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const didScrollRestoreRef = useRef(false);
@@ -159,6 +166,11 @@ const Table = <T extends BaseRow>({
     () => (isServerPaginated ? data : sortedData.slice(startRange, endRange)),
     [data, endRange, isServerPaginated, sortedData, startRange]
   );
+
+  const pageSelectedRows = useMemo(() => {
+    const pageRowIds = new Set(dataByPage.map(({ id }) => id));
+    return selectedRows.filter(({ id }) => pageRowIds.has(id));
+  }, [dataByPage, selectedRows]);
 
   const handlePageChange = useCallback(
     (page: number) => {
@@ -290,6 +302,31 @@ const Table = <T extends BaseRow>({
     [controlledOnAllItemsSelected, internalOnAllItemsSelected, dataByPage]
   );
 
+  const showSelectionHeader = selectable && selectionHeader != null;
+  const sortableColumns = useMemo(() => columns.filter(({ sortable }) => sortable === true), [columns]);
+  const [selectionHeaderBox, setSelectionHeaderBox] = useState<SelectionHeaderBox | null>(null);
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current;
+    const headerRow = wrapper?.querySelector<HTMLElement>("table thead tr");
+    const checkboxCell = headerRow?.querySelector<HTMLElement>("th");
+    if (!showSelectionHeader || wrapper == null || headerRow == null || checkboxCell == null) return;
+
+    const measure = () => {
+      const wrapperRect = wrapper.getBoundingClientRect();
+      const headerRect = headerRow.getBoundingClientRect();
+      setSelectionHeaderBox({
+        top: headerRect.top - wrapperRect.top,
+        left: checkboxCell.getBoundingClientRect().right - wrapperRect.left,
+        height: headerRect.height
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrapper);
+    observer.observe(headerRow);
+    return () => observer.disconnect();
+  }, [paginationResetKey, showSelectionHeader]);
+
   const customRenderRowRef = useRef(customRenderRow);
   customRenderRowRef.current = customRenderRow;
 
@@ -321,7 +358,13 @@ const Table = <T extends BaseRow>({
   return (
     <Box
       ref={setWrapperRef}
-      css={getTableWrapperStyles(selectable, dataByPage, actualTotalItems, css, fluidColumnIndexes)}
+      css={getTableWrapperStyles(
+        selectable,
+        dataByPage,
+        actualTotalItems,
+        showSelectionHeader ? { ...SELECTION_HEADER_HIDDEN_LABEL_STYLES, ...css } : css,
+        fluidColumnIndexes
+      )}
       className={className}
       {...(height != null ? { height } : {})}
     >
@@ -350,12 +393,32 @@ const Table = <T extends BaseRow>({
         }
         onAllItemsSelected={selectable ? handleAllItemsSelected : undefined}
         onRowSelected={selectable ? handleRowSelected : undefined}
-        selectedRows={selectedRows}
+        selectedRows={pageSelectedRows}
         selectable={selectable}
         variant={variant}
         stickyHeader={stickyHeader}
         loading={loading && !showLoadingAbovePagination}
       />
+      {showSelectionHeader && selectionHeaderBox != null ? (
+        <Flex
+          position="absolute"
+          zIndex={SELECTION_HEADER_Z_INDEX}
+          top={`${selectionHeaderBox.top}px`}
+          left={`${selectionHeaderBox.left}px`}
+          right={0}
+          height={`${selectionHeaderBox.height}px`}
+          align="center"
+          gap={3}
+          paddingX={3}
+          overflow="hidden"
+          bg="neutral.200"
+        >
+          {selectionHeader}
+          {sortableColumns.length > 0 ? (
+            <TableSortMenu columns={sortableColumns} onSortColumn={handleSortColumn} />
+          ) : null}
+        </Flex>
+      ) : null}
       {showLoadingAbovePagination && loadingText != null ? (
         <Box py={20}>
           <LoadingTable text={loadingText} />

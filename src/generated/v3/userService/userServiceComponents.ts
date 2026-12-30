@@ -140,7 +140,7 @@ export type ResetPasswordResponse = {
 };
 
 export type ResetPasswordVariables = {
-  body?: Schemas.ResetPasswordDto;
+  body: Schemas.ResetPasswordDto;
   pathParams: ResetPasswordPathParams;
 };
 

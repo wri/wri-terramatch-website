@@ -3,6 +3,7 @@ import { AuthProvider, UserIdentity } from "react-admin";
 import { selectLogin } from "@/connections/Login";
 import { loadMyUser } from "@/connections/User";
 import { logout } from "@/generated/v3/utils";
+import { router } from "@/router/useRouter";
 import Log from "@/utils/log";
 
 export type TMUserIdentity = UserIdentity & { roles: string[] };
@@ -25,7 +26,13 @@ export const authProvider: AuthProvider = {
   // remove local credentials
   logout: async () => {
     const { data } = selectLogin({});
-    if (data != null) logout();
+    if (data == null) return;
+
+    // Leave the admin page before the user is cleared. Otherwise, Bootstrap sees a signed-out user on an
+    // admin page, and sets the login page to return there, even if the next user is not an admin.
+    await logout(router);
+    // Already on the login page, so react-admin should not redirect.
+    return false;
   },
 
   getIdentity: async () => {

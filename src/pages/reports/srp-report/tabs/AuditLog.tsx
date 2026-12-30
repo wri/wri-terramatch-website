@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { FC, useState } from "react";
 
 import AuditLogSiteTabSelection from "@/admin/components/ResourceTabs/AuditLogTab/components/AuditLogSiteTabSelection";
@@ -15,6 +14,7 @@ import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { SrpReportFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
 import useAuditLogActions from "@/hooks/AuditStatus/useAuditLogActions";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import Link from "@/router/Link";
 
 type AuditLogProps = {
   srpReport: SrpReportFullDto;

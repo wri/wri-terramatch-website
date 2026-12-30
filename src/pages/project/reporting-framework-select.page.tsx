@@ -1,6 +1,5 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
@@ -10,6 +9,7 @@ import Form from "@/components/extensive/Form/Form";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import { loadReportingFramework } from "@/connections/ReportingFramework";
+import { useRouter } from "@/router/useRouter";
 
 const schema = yup.object({
   accessCode: yup.string().label("Access Code").required()

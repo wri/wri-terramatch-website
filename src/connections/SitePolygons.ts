@@ -28,6 +28,7 @@ import type {
   SitePolygonBulkDeleteBodyDto,
   SitePolygonLightDto,
   SitePolygonMapIndexDto,
+  SitePolygonSelectionAttributes,
   SitePolygonStatusBulkUpdateBodyDto,
   SitePolygonSummaryDto
 } from "@/generated/v3/researchService/researchServiceSchemas";
@@ -199,6 +200,15 @@ export const bulkUpdateSitePolygonAttributes = async (
   pruneBoundingBoxesCache();
 };
 
+export const updateSitePolygonAttributesForSelection = async (
+  selection: SitePolygonSelectionAttributes,
+  attributeChanges: BulkSitePolygonAttributeChanges
+): Promise<void> => {
+  await bulkUpdateSitePolygonAttributesEndpoint.fetchAwait({ body: { selection, attributeChanges } });
+  pruneSitePolygonsCache();
+  pruneBoundingBoxesCache();
+};
+
 export const bulkUpdateSitePolygonStatus = async (
   uuids: string[],
   status: PolygonStatus,
@@ -221,6 +231,16 @@ export const bulkUpdateSitePolygonStatus = async (
   return (await updateSitePolygonStatus.fetchAwait(variables)) as SitePolygonStatusUpdateResponse;
 };
 
+export const updateSitePolygonStatusForSelection = async (
+  selection: SitePolygonSelectionAttributes,
+  status: PolygonStatus,
+  comment: string
+): Promise<void> => {
+  await updateSitePolygonStatus.fetchAwait({ body: { selection, comment }, pathParams: { status } });
+  pruneSitePolygonsCache();
+  pruneBoundingBoxesCache();
+};
+
 export const bulkDeleteSitePolygons = async (uuids: string[]): Promise<void> => {
   const deleteResources: SitePolygonResourceIdentifier[] = uuids.map(uuid => ({
     type: "sitePolygons",
@@ -228,6 +248,12 @@ export const bulkDeleteSitePolygons = async (uuids: string[]): Promise<void> => 
   }));
 
   await bulkDeleteSitePolygonsEndpoint.fetchAwait({ body: createBulkDeleteBody(deleteResources) });
+  pruneSitePolygonsCache();
+  pruneBoundingBoxesCache();
+};
+
+export const deleteSitePolygonsForSelection = async (selection: SitePolygonSelectionAttributes): Promise<void> => {
+  await bulkDeleteSitePolygonsEndpoint.fetchAwait({ body: { selection } });
   pruneSitePolygonsCache();
   pruneBoundingBoxesCache();
 };

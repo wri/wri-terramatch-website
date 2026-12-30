@@ -1,6 +1,8 @@
 import { ArrowBack } from "@mui/icons-material";
 import { Link } from "react-admin";
-import { Link as RouterLink, useLocation } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
+
+import { ADMIN_BASENAME, useAdminPathname } from "@/admin/hooks/useAdminPathname";
 
 export const getBackLink = (pathname: string) => {
   const pathArr = pathname.split("/")?.filter(path => !!path);
@@ -18,10 +20,10 @@ export const getBackLink = (pathname: string) => {
 };
 
 export const BackButton = () => {
-  const { pathname } = useLocation();
+  const pathname = useAdminPathname();
 
   return (
-    <Link component={RouterLink} variant="button" to={getBackLink(pathname)} aria-label="Go back">
+    <Link component={RouterLink} variant="button" to={`${ADMIN_BASENAME}${getBackLink(pathname)}`} aria-label="Go back">
       <ArrowBack />
     </Link>
   );

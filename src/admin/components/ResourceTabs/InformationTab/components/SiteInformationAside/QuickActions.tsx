@@ -1,12 +1,13 @@
 import { Box, Card, Stack, SxProps, Theme } from "@mui/material";
 import { FC } from "react";
-import { Button, Labeled, Link, NumberField, useCreatePath, useShowContext } from "react-admin";
+import { Button, Labeled, Link, NumberField, useBasename, useCreatePath, useShowContext } from "react-admin";
 
 import modules from "@/admin/modules";
 import Text from "@/components/elements/Text/Text";
 
 const SiteQuickActions: FC = () => {
   const { record } = useShowContext();
+  const basename = useBasename();
   const createPath = useCreatePath();
 
   const getNavigationPath = (view: string) => {
@@ -21,7 +22,7 @@ const SiteQuickActions: FC = () => {
       sort: "id"
     }).toString();
 
-    return `/${view}?${queryParams}`;
+    return `${basename}/${view}?${queryParams}`;
   };
 
   const inlineLabelSx: SxProps<Theme> = {

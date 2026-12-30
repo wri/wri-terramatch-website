@@ -96,6 +96,8 @@ const PolygonToolbar: FC<PolygonToolbarProps> = ({
           placeholder: t("Search polygons"),
           options: [],
           resetKey: searchResetKey,
+          // The input is only made again to clear it, so only the first one shows the term in effect.
+          defaultValue: searchResetKey === 0 ? polygonSearch : "",
           displayResults: "none",
           onSearchSubmit: handleOnSearchSubmit,
           count: resultCount

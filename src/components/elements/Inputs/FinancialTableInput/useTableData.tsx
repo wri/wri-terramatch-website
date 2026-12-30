@@ -11,6 +11,7 @@ import {
   FinancialIndicator,
   FinancialIndicatorTableData,
   formatFinancialData,
+  getFinancialQuestionGroups,
   RHFFinancialIndicatorsDataTableProps
 } from "./types";
 
@@ -46,6 +47,8 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
   const { collection, years, formHook, name, onChangeCapture } = props;
   const { field } = useController(props);
 
+  const { groups } = useMemo(() => getFinancialQuestionGroups(collection), [collection]);
+
   const orgDetails = useWizardOrgFormDetails();
   const { setCurrency } = useCurrencyContext();
 
@@ -71,12 +74,18 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
 
   const updateData = useCallback(
     (mutator: DataMutationCallback) => {
-      const { forProfitAnalysisData, nonProfitAnalysisData, revenueAnalysisData, currentRatioData, documentationData } =
-        mutator(dataRef.current);
+      const {
+        forProfitAnalysisData,
+        nonProfitAnalysisData,
+        revenueAnalysisData,
+        currentRatioData,
+        documentationData,
+        exchangeRateData
+      } = mutator(dataRef.current);
 
       const payload: FinancialIndicator[] = [];
 
-      if (collection?.includes("profit") && forProfitAnalysisData?.length > 0) {
+      if (groups.includes("profit") && forProfitAnalysisData?.length > 0) {
         forProfitAnalysisData.forEach(item => {
           const year = Number(item.year);
 
@@ -118,7 +127,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
         });
       }
 
-      if (collection?.includes("budget") && nonProfitAnalysisData?.length > 0) {
+      if (groups.includes("budget") && nonProfitAnalysisData?.length > 0) {
         nonProfitAnalysisData.forEach(item => {
           const year = Number(item.year);
 
@@ -136,7 +145,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
         });
       }
 
-      if (collection?.includes("revenue") && revenueAnalysisData?.length > 0) {
+      if (groups.includes("revenue") && revenueAnalysisData?.length > 0) {
         revenueAnalysisData.forEach(item => {
           payload.push({
             collection: "revenue",
@@ -152,7 +161,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
         });
       }
 
-      if (collection?.includes("current-ratio") && currentRatioData?.length > 0) {
+      if (groups.includes("current-ratio") && currentRatioData?.length > 0) {
         currentRatioData.forEach(item => {
           const year = Number(item.year);
           if (isNaN(year)) return;
@@ -195,7 +204,7 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
         });
       }
 
-      if (documentationData?.length > 0) {
+      if (groups.includes("documentation") && documentationData?.length > 0) {
         documentationData.forEach(item => {
           const year = Number(item.year);
 
@@ -213,13 +222,29 @@ export const useTableData = (props: RHFFinancialIndicatorsDataTableProps) => {
         });
       }
 
+      if (groups.includes("exchange-rate") && exchangeRateData?.length > 0) {
+        exchangeRateData.forEach(item => {
+          payload.push({
+            collection: "exchange-rate",
+            amount: item.exchangeRate,
+            year: Number(item.year),
+            startMonth: selectFinancialMonth as number,
+            currency: selectCurrency as string,
+            uuid: item.exchangeRateUuid ?? undefined,
+            description: null,
+            documentation: [],
+            exchangeRate: null
+          });
+        });
+      }
+
       if (!indicatorsEqual(valueRef.current, payload)) {
         field.onChange(payload);
         onChangeCapture?.();
         formHook?.clearErrors(name);
       }
     },
-    [collection, field, formHook, name, onChangeCapture, selectCurrency, selectFinancialMonth]
+    [field, formHook, groups, name, onChangeCapture, selectCurrency, selectFinancialMonth]
   );
 
   return {

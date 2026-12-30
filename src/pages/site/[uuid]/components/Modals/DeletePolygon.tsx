@@ -14,6 +14,7 @@ export interface DeletePolygonProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   polygons: PolygonTableRow[];
+  totalCount?: number;
   onDelete?: () => void | Promise<void>;
   modal?: boolean;
   restoreFocus?: boolean;
@@ -26,6 +27,7 @@ const DeletePolygon: FC<DeletePolygonProps> = ({
   open,
   onOpenChange,
   polygons,
+  totalCount = polygons.length,
   onDelete,
   modal = true,
   restoreFocus = true,
@@ -41,10 +43,11 @@ const DeletePolygon: FC<DeletePolygonProps> = ({
   }, [onDelete, onOpenChange]);
 
   const visiblePolygons = useMemo(
-    () => (polygons.length > MAX_LISTED_POLYGONS ? polygons.slice(0, COLLAPSED_POLYGON_COUNT) : polygons),
-    [polygons]
+    () => (totalCount > MAX_LISTED_POLYGONS ? polygons.slice(0, COLLAPSED_POLYGON_COUNT) : polygons),
+    [polygons, totalCount]
   );
-  const hiddenPolygonCount = polygons.length - visiblePolygons.length;
+  const hiddenPolygonCount = visiblePolygons.length === 0 ? 0 : totalCount - visiblePolygons.length;
+  const isPartialList = totalCount > polygons.length;
 
   const items = useMemo(
     () =>
@@ -74,6 +77,7 @@ const DeletePolygon: FC<DeletePolygonProps> = ({
       open={open}
       onOpenChange={onOpenChange}
       items={items}
+      totalCount={totalCount}
       view={view}
       columns={columns}
       width={width}
@@ -86,7 +90,9 @@ const DeletePolygon: FC<DeletePolygonProps> = ({
       }}
       plural={{
         title: t("Delete polygons?"),
-        description: t("The following polygons will be permanently removed.")
+        description: isPartialList
+          ? t("The {count} selected polygons will be permanently removed.", { count: totalCount.toLocaleString() })
+          : t("The following polygons will be permanently removed.")
       }}
       footnote={
         hiddenPolygonCount > 0 || footnote != null ? (

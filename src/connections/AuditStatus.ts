@@ -92,6 +92,16 @@ export const deleteAuditStatusAsync = async (
   await deleter(auditUuid);
 };
 
+/**
+ * A polygon status change holds the comment written with it. Status audits without a newStatus predate that, and have
+ * their comment duplicated on a "comment" audit.
+ */
+export const isStatusChangeComment = ({ type, newStatus, comment }: AuditStatusDto): boolean =>
+  type === "status" && newStatus != null && comment != null && comment !== "";
+
+export const isPolygonComment = (audit: AuditStatusDto): boolean =>
+  audit.type === "comment" || isStatusChangeComment(audit);
+
 type AuditStatusUser = { firstName?: string | null; lastName?: string | null };
 
 const isCommentByUser = (comment: AuditStatusDto, user?: AuditStatusUser): boolean => {
@@ -103,8 +113,7 @@ const isCommentByUser = (comment: AuditStatusDto, user?: AuditStatusUser): boole
 };
 
 export const getUnreadCommentCount = (auditStatuses?: AuditStatusDto[], currentUser?: AuditStatusUser): number =>
-  auditStatuses?.filter(a => a.type === "comment" && a.isRead === false && !isCommentByUser(a, currentUser)).length ??
-  0;
+  auditStatuses?.filter(a => isPolygonComment(a) && a.isRead === false && !isCommentByUser(a, currentUser)).length ?? 0;
 
 export const v3EntityToAuditLogEntity = (entityType: AuditStatusEntityType): string => {
   const mapping: Record<AuditStatusEntityType, string> = {

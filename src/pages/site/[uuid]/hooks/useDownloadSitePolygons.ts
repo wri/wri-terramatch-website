@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { pick } from "lodash";
 import { useCallback, useMemo, useState } from "react";
 
 import {
@@ -12,6 +11,7 @@ import type { GeoJsonExportAttributes } from "@/generated/v3/researchService/res
 import Log from "@/utils/log";
 import { trackPolygonDownloaded } from "@/utils/polygonAnalytics";
 
+import { toPolygonExportFilter } from "../utils/polygonExportFilters";
 import {
   closePolygonProgressToast,
   completePolygonProgressToast,
@@ -22,22 +22,6 @@ import {
   showPolygonProgressToast
 } from "../utils/polygonOperationToasts";
 import type { PolygonDownloadFormat } from "./useSitePolygonBulkActions";
-
-// The table filters the export endpoints accept, so a download matches what the table shows.
-const EXPORT_FILTER_KEYS = [
-  "polygonStatus",
-  "validationStatus",
-  "practice",
-  "targetSys",
-  "submissionCycle",
-  "plantStartFrom",
-  "plantStartTo",
-  "hasOverlap",
-  "hasDisturbance",
-  "deletedOnly",
-  "search",
-  "searchFields"
-] as const satisfies readonly (keyof GeoJsonExportAttributes)[];
 
 type UseDownloadSitePolygonsParams = {
   siteUuid: string | null | undefined;
@@ -83,7 +67,7 @@ export const useDownloadSitePolygons = ({ siteUuid, siteName }: UseDownloadSiteP
     (format: PolygonDownloadFormat, filter: Partial<GeoJsonExportAttributes>, polygonCount: number) =>
       runDownload(format, polygonCount, async () => {
         if (siteUuid == null || siteUuid === "") return;
-        const filters = pick(filter, EXPORT_FILTER_KEYS);
+        const filters = toPolygonExportFilter(filter);
         const hasFilters = Object.keys(filters).length > 0;
         if (format === "csv") {
           await exportPolygonsCsv({ siteUuids: [siteUuid], ...filters });

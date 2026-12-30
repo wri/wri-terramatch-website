@@ -33,7 +33,7 @@ const loadScopesMedia = async (scopes: MediaScope[]) => {
 };
 
 export const useProjectMapMedia = ({ projectUuid, siteUuids }: UseProjectMapMediaParams) => {
-  const { shouldRefetchMediaData, setShouldRefetchMediaData, setMediaFiles } = useMapAreaContext();
+  const { shouldRefetchMediaData, setShouldRefetchMediaData } = useMapAreaContext();
 
   const scopes = useMemo<MediaScope[]>(() => {
     if (projectUuid == null) return [];
@@ -61,10 +61,6 @@ export const useProjectMapMedia = ({ projectUuid, siteUuids }: UseProjectMapMedi
   }, [scopes, reloadCount]);
 
   const media = scopes.length === 0 ? NO_MEDIA : loaded?.key === scopesKey ? loaded.media : undefined;
-
-  useEffect(() => {
-    setMediaFiles(media ?? NO_MEDIA);
-  }, [media, setMediaFiles]);
 
   useValueChanged(shouldRefetchMediaData, () => {
     if (!shouldRefetchMediaData) return;

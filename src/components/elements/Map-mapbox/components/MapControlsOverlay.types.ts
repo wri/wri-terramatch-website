@@ -2,6 +2,7 @@ import type { Map as MapboxMap } from "mapbox-gl";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 
 import type { BBox } from "../GeoJSON";
+import type { GeotaggedPhotos } from "../hooks/useGeotaggedPhotos";
 import type { PolygonFromMapState } from "../Map.d";
 import type { MapStyle } from "../MapControls/types";
 
@@ -80,5 +81,6 @@ export interface MapControlsOverlayProps {
   gallery: GalleryProps;
   download: DownloadProps;
   fullscreen: FullscreenProps;
+  geotaggedPhotos: GeotaggedPhotos;
   showBaseMapControl: boolean;
 }

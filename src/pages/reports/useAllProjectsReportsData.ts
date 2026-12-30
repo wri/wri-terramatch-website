@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
+import { getNeedsActionStatuses, NeedsActionSummary } from "@/components/extensive/EntityIndex/needsAction";
 import { projectReportsMetaIndexConnection, useReportCounts } from "@/connections/Entity";
 import { ReportsFilterValues } from "@/context/reports.provider";
 import { ReportCountsGetQueryParams } from "@/generated/v3/entityService/entityServiceComponents";
@@ -45,18 +45,22 @@ const toReportsQuery = ({
   dueDateTo,
   dueMonth,
   dueYear
-}: ReportsFilterValues): ReportCountsGetQueryParams => ({
-  reportTypes: reportTypes.some(isProgressReportType)
-    ? reportTypes.filter(isProgressReportType).map(type => REPORT_INDEX_TYPE_TO_ENTITY[type])
-    : PROGRESS_REPORT_TYPES,
-  statuses: statuses.length === 0 ? undefined : statuses.filter(isReportStatus),
-  // While "Needs Action" is on, its update status only applies to the approved reports.
-  needsAction: isReportsNeedsActionSelection(statuses, updateStatuses) ? true : undefined,
-  updateRequestStatuses: updateStatuses.length === 0 ? undefined : updateStatuses.filter(isUpdateRequestStatus),
-  dueDateFrom: dueDateFrom === "" ? undefined : dueDateFrom,
-  dueDateTo: dueDateTo === "" ? undefined : dueDateTo,
-  ...getDueDateQuery(dueMonth, dueYear)
-});
+}: ReportsFilterValues): ReportCountsGetQueryParams => {
+  const needsAction = isReportsNeedsActionSelection(statuses, updateStatuses);
+  const selectedStatuses = needsAction ? getNeedsActionStatuses(statuses, updateStatuses) : statuses;
+  return {
+    reportTypes: reportTypes.some(isProgressReportType)
+      ? reportTypes.filter(isProgressReportType).map(type => REPORT_INDEX_TYPE_TO_ENTITY[type])
+      : PROGRESS_REPORT_TYPES,
+    statuses: selectedStatuses.length === 0 ? undefined : selectedStatuses.filter(isReportStatus),
+    // While "Needs Action" is on, its update status only applies to the approved reports.
+    needsAction: needsAction ? true : undefined,
+    updateRequestStatuses: updateStatuses.length === 0 ? undefined : updateStatuses.filter(isUpdateRequestStatus),
+    dueDateFrom: dueDateFrom === "" ? undefined : dueDateFrom,
+    dueDateTo: dueDateTo === "" ? undefined : dueDateTo,
+    ...getDueDateQuery(dueMonth, dueYear)
+  };
+};
 
 type AllProjectsReportsDataArgs = {
   query: string;
@@ -86,7 +90,7 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadingMore,
     loadMore
   } = useInfinitePages(projectReportsMetaIndexConnection, { filter: reportsQuery, enabled }, PROJECTS_PAGE_SIZE);
-  const [, { data: loadedReportCounts }] = useReportCounts(reportsQuery, enabled);
+  const [reportCountsLoaded, { data: loadedReportCounts }] = useReportCounts(reportsQuery, enabled);
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
   const needsActionQuery = useMemo(
     () => ({ ...reportsQuery, statuses: undefined, updateRequestStatuses: undefined, needsAction: true }),
@@ -125,6 +129,9 @@ export const useAllProjectsReportsData = ({ query, filters, enabled }: AllProjec
     loadingMore,
     loadMore,
     reportCount: reportCounts?.totalReports ?? 0,
+    // The last count stays in reportCount while the count for the current search and filters loads, including while
+    // the typed search waits to reach the request.
+    reportCountLoading: !reportCountsLoaded || search !== query.trim(),
     needsAction,
     reportingPeriods
   };

@@ -7,6 +7,7 @@ import {
   EditButton,
   Link,
   TopToolbar,
+  useCreatePath,
   useGetRecordRepresentation,
   useRecordContext,
   useResourceContext
@@ -37,6 +38,7 @@ const ShowActions: FC<ShowActionsProps> = ({
   const record = useRecordContext<any>();
   const resource = useResourceContext();
   const title = useGetRecordRepresentation(resource)(record);
+  const createPath = useCreatePath();
 
   if (resourceName != null) {
     deleteProps.confirmTitle = `Delete ${resourceName} ${title ?? ""}`;
@@ -48,7 +50,7 @@ const ShowActions: FC<ShowActionsProps> = ({
   return (
     <Box sx={{ display: "flex", alignItems: "center" }}>
       {(resource === "siteReport" || resource === "nurseryReport") && (
-        <Link to={`/${resource}`}>
+        <Link to={createPath({ resource, type: "list" })}>
           <Icon name={IconNames.CHEVRON_LEFT_PA} className="mr-2 h-10 w-9" />
         </Link>
       )}

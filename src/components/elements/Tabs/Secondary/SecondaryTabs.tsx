@@ -1,7 +1,6 @@
 import { Tab as HTab } from "@headlessui/react";
 import { useMediaQuery } from "@mui/material";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { DetailedHTMLProps, Fragment, HTMLAttributes, ReactElement, useRef, useState } from "react";
 
 import Text from "@/components/elements/Text/Text";
@@ -9,6 +8,7 @@ import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import List from "@/components/extensive/List/List";
 import { Framework, useFrameworkContext } from "@/context/framework.provider";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { useRouter } from "@/router/useRouter";
 
 import Button from "../../Button/Button";
 import { SecundaryTabsVariants, VARIANT_TABS_PRIMARY } from "./SecuandaryTabsVariants";

@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
 import { FC } from "react";
 
 import ButtonField from "@/components/elements/Field/ButtonField";
@@ -7,6 +6,7 @@ import Paper from "@/components/elements/Paper/Paper";
 import PageBody from "@/components/extensive/PageElements/Body/PageBody";
 import PageColumn from "@/components/extensive/PageElements/Column/PageColumn";
 import PageRow from "@/components/extensive/PageElements/Row/PageRow";
+import Link from "@/router/Link";
 
 import EntityGalleryCard, { EntityGalleryAssetDownload, EntityGalleryCardProps } from "./EntityGalleryCard";
 

@@ -1,11 +1,9 @@
 import { Box, Flex, TableCell, TableRow, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { Checkbox } from "@worldresources/wri-design-systems";
-import Link from "next/link";
 import { FC, memo, ReactNode, useCallback, useMemo } from "react";
 
 import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
-import { getEntityDetailPageLink } from "@/helpers/entity";
 import { useTargetLandUseLabels } from "@/hooks/translation/useTargetLandUseLabels";
 import { TreeDistributionType, useTreeDistributionOptions } from "@/hooks/translation/useTreeDistributionOptions";
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
@@ -32,6 +30,7 @@ import {
   WetlandIcon,
   WoodlotIcon
 } from "@/redesignComponents/foundations/Icons";
+import Link from "@/router/Link";
 import { trackPolygonsIndexRowActionClicked } from "@/utils/analytics/polygonsIndexAnalytics";
 import { formatNumberLocaleString } from "@/utils/dashboardUtils";
 
@@ -150,7 +149,7 @@ const renderTreeDistribution = (
 };
 
 const renderEntityLink = (
-  entityName: "projects" | "sites",
+  resourceName: "project" | "site",
   uuid: string | null,
   name: string | null,
   onClick: () => void
@@ -160,7 +159,7 @@ const renderEntityLink = (
   }
 
   return (
-    <Link href={getEntityDetailPageLink(entityName, uuid)} className="block max-w-full truncate" onClick={onClick}>
+    <Link href={`/admin/${resourceName}/${uuid}/show`} className="block max-w-full truncate" onClick={onClick}>
       <Text
         as="span"
         textStyle="400-bold"
@@ -279,10 +278,10 @@ const PolygonRowComponent: FC<PolygonRowProps> = ({
       {row.entity != null && (
         <>
           <TableCell {...context?.getCellProps("siteName")}>
-            {renderEntityLink("sites", row.entity.siteUuid, row.entity.siteName, handleSiteLinkClick)}
+            {renderEntityLink("site", row.entity.siteUuid, row.entity.siteName, handleSiteLinkClick)}
           </TableCell>
           <TableCell {...context?.getCellProps("projectName")}>
-            {renderEntityLink("projects", row.entity.projectUuid, row.entity.projectName, handleProjectLinkClick)}
+            {renderEntityLink("project", row.entity.projectUuid, row.entity.projectName, handleProjectLinkClick)}
           </TableCell>
         </>
       )}

@@ -1,7 +1,5 @@
 import { useT } from "@transifex/react";
 import DOMPurify from "isomorphic-dompurify";
-import Link from "next/link";
-import { useRouter } from "next/router";
 
 import Button from "@/components/elements/Button/Button";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
@@ -9,6 +7,8 @@ import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import LoadingContainer from "@/components/generic/Loading/LoadingContainer";
 import { useFormSubmission } from "@/hooks/useFormGet";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 
 const ConfirmPage = () => {
   const t = useT();

@@ -40,9 +40,8 @@ export const resolveEntityScopeFromNextRouter = (
   return null;
 };
 
-export const resolveEntityScopeFromAdminLocation = (location: string): ResolvedEntityScope | null => {
-  const path = location.replace(/^#/, "").split("?")[0] ?? "";
-  const match = path.match(/\/([^/]+)\/([^/]+)/);
+export const resolveEntityScopeFromAdminLocation = (pathname: string): ResolvedEntityScope | null => {
+  const match = pathname.match(/\/([^/]+)\/([^/]+)/);
 
   return match == null ? null : toScope(match[1]!, match[2]!);
 };

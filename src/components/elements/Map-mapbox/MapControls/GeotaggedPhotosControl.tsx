@@ -1,26 +1,21 @@
 import { useT } from "@transifex/react";
 import type { FC } from "react";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 
-import { useMapAreaContext } from "@/context/mapArea.provider";
 import { NoPhotosIcon, PhotosIcon } from "@/redesignComponents/foundations/Icons";
 import MapControls from "@/redesignComponents/geospatial/MapControls/MapControls";
 import Badge from "@/redesignComponents/status/Badge/Badge";
 
-export const GeotaggedPhotosControl: FC = () => {
+import type { GeotaggedPhotos } from "../hooks/useGeotaggedPhotos";
+
+type GeotaggedPhotosControlProps = Pick<GeotaggedPhotos, "isVisible" | "count" | "toggle">;
+
+export const GeotaggedPhotosControl: FC<GeotaggedPhotosControlProps> = ({ isVisible, count, toggle }) => {
   const t = useT();
-  const { geotaggedPhotosMapVisible, setGeotaggedPhotosMapVisible, mediaFiles } = useMapAreaContext();
 
-  const geotaggedPhotosCount = mediaFiles.length;
-
-  const hasGeotaggedPhotos = geotaggedPhotosCount > 0;
-  const isActive = hasGeotaggedPhotos && geotaggedPhotosMapVisible;
+  const hasGeotaggedPhotos = count > 0;
+  const isActive = hasGeotaggedPhotos && isVisible;
   const tooltipText = isActive ? t("Hide geotagged photos") : t("Show geotagged photos");
-
-  const handleToggle = useCallback((): void => {
-    if (!hasGeotaggedPhotos) return;
-    setGeotaggedPhotosMapVisible(!geotaggedPhotosMapVisible);
-  }, [geotaggedPhotosMapVisible, hasGeotaggedPhotos, setGeotaggedPhotosMapVisible]);
 
   const items = useMemo(
     () => [
@@ -30,18 +25,18 @@ export const GeotaggedPhotosControl: FC = () => {
         disabled: !hasGeotaggedPhotos,
         icon: isActive ? <PhotosIcon /> : <NoPhotosIcon />,
         label: "Geotagged photos",
-        onClick: handleToggle,
+        onClick: toggle,
         tooltip: tooltipText
       }
     ],
-    [handleToggle, hasGeotaggedPhotos, isActive, tooltipText]
+    [hasGeotaggedPhotos, isActive, toggle, tooltipText]
   );
 
   return (
     <Badge
       variant="information"
       hasNotification={hasGeotaggedPhotos}
-      notificationCount={geotaggedPhotosCount}
+      notificationCount={count}
       css={{
         "& div:has(> p[aria-label])": {
           top: 0,

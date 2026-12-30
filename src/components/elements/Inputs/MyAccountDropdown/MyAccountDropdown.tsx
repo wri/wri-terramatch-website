@@ -1,13 +1,13 @@
 import { Popover } from "@headlessui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
 import { PropsWithChildren, useMemo, useRef, useState } from "react";
 
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import List from "@/components/extensive/List/List";
 import { useMyUser } from "@/connections/User";
 import { logout } from "@/generated/v3/utils";
+import { useRouter } from "@/router/useRouter";
 
 import Text from "../../Text/Text";
 import { MyAccountDropdownVariant, VARIANT_MY_ACCOUNT_DROPDOWN } from "./MyAccountDropdownVariant";
@@ -23,20 +23,27 @@ const MyAccountDropdown = (props: PropsWithChildren<MyAccountDropdownProps>) => 
   const router = useRouter();
   const rootPath = router.asPath.split("?")[0].split("/")[1];
   const isOnDashboard = rootPath === "dashboard";
-  const [loaded, { isAdmin }] = useMyUser();
+  const [loaded, { isAdmin, isFunderOrGovernment }] = useMyUser();
   const variantClass = props.variant ?? VARIANT_MY_ACCOUNT_DROPDOWN;
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   let buttonRef = useRef<any>(undefined);
 
+  // Funders and government users only have access to the dashboard, so there is no other view to switch to.
+  const canSwitchView = !(isOnDashboard && isFunderOrGovernment);
+
   const OptionMyAccount = useMemo(() => {
     return props.isLoggedIn
       ? [
-          {
-            value: isOnDashboard ? (isAdmin ? "Admin view" : "Project Developer view") : "Dashboard",
-            title: isOnDashboard ? (isAdmin ? "Admin view" : "Project Developer view") : "Dashboard",
-            icon: IconNames.IC_SWITCH
-          },
+          ...(canSwitchView
+            ? [
+                {
+                  value: isOnDashboard ? (isAdmin ? "Admin view" : "Project Developer view") : "Dashboard",
+                  title: isOnDashboard ? (isAdmin ? "Admin view" : "Project Developer view") : "Dashboard",
+                  icon: IconNames.IC_SWITCH
+                }
+              ]
+            : []),
           {
             value: "Logout",
             title: "Logout",
@@ -50,7 +57,7 @@ const MyAccountDropdown = (props: PropsWithChildren<MyAccountDropdownProps>) => 
             icon: IconNames.LOGOUT
           }
         ];
-  }, [props.isLoggedIn, isOnDashboard, isAdmin]);
+  }, [props.isLoggedIn, isOnDashboard, isAdmin, canSwitchView]);
 
   const getCurrentPath = () => {
     if (typeof window !== "undefined") {

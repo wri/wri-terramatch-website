@@ -29,6 +29,7 @@ const MapControlsOverlayChampions: FC<MapControlsOverlayProps> = ({
   gallery,
   download,
   fullscreen,
+  geotaggedPhotos,
   showBaseMapControl = true
 }: MapControlsOverlayProps) => {
   const {
@@ -118,7 +119,7 @@ const MapControlsOverlayChampions: FC<MapControlsOverlayProps> = ({
           ) : null}
 
           <ControlGroup position="bottom-right" className="z-[19] gap-2">
-            {!hideMediaOnMap ? <GeotaggedPhotosControl /> : null}
+            {!hideMediaOnMap ? <GeotaggedPhotosControl {...geotaggedPhotos} /> : null}
             <ZoomControl
               map={map}
               isFullscreen={isFullscreen}

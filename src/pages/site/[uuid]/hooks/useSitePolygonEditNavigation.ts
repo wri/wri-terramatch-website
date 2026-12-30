@@ -1,4 +1,3 @@
-import { useRouter } from "next/router";
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -13,6 +12,7 @@ import type {
   SitePolygonLightDto,
   SitePolygonMapEntryDto
 } from "@/generated/v3/researchService/researchServiceSchemas";
+import { useRouter } from "@/router/useRouter";
 
 import type { PolygonFilterState } from "../components/polygonFilter.constants";
 import { ExistingPolygonDuplicate, useOpenSitePolygonInDrawer } from "./useOpenSitePolygonInDrawer";

@@ -1,11 +1,11 @@
 import { useMediaQuery } from "@mui/material";
-import { useRouter } from "next/router";
-import { cloneElement, DetailedHTMLProps, FC, HTMLAttributes, PropsWithChildren, ReactElement, useState } from "react";
+import { DetailedHTMLProps, FC, HTMLAttributes, PropsWithChildren } from "react";
 
 import { useGadmChoices } from "@/connections/Gadm";
 import { DashboardProvider } from "@/context/dashboard.provider";
 import { useLoading } from "@/context/loaderAdmin.provider";
 import HeaderDashboard from "@/pages/dashboard/components/HeaderDashboard";
+import { useRouter } from "@/router/useRouter";
 
 import Loader from "../Loading/Loader";
 import Sidebar from "../Sidebar/Sidebar";
@@ -15,19 +15,9 @@ interface DashboardLayoutProps extends DetailedHTMLProps<HTMLAttributes<HTMLDivE
   user?: { name: string; email: string }; // Example data to pass
 }
 
-export interface CountriesProps {
-  data: {
-    label: string;
-    icon: string;
-  };
-  id: number;
-  country_slug: string;
-}
-
 const DashboardLayout: FC<PropsWithChildren<DashboardLayoutProps>> = props => {
   const router = useRouter();
   const countryChoices = useGadmChoices({ level: 0 });
-  const [selectedCountry, setSelectedCountry] = useState<CountriesProps | undefined>(undefined);
   const { loading } = useLoading();
 
   const isImpactStoryPage = router.pathname.includes("dashboard/impact-story");
@@ -35,9 +25,6 @@ const DashboardLayout: FC<PropsWithChildren<DashboardLayoutProps>> = props => {
   const isProjectListPage = router.pathname === "/dashboard/project-list";
   const isProjectPage = router.pathname === "dashboard/project";
   const isHomepage = router.pathname === "/dashboard/learn-more";
-  const childrenWithProps = props.children
-    ? cloneElement(props.children as ReactElement<{ selectedCountry?: CountriesProps }>, { selectedCountry })
-    : null;
   const isMobile = useMediaQuery("(max-width: 1200px)");
   return (
     <DashboardProvider>
@@ -58,11 +45,9 @@ const DashboardLayout: FC<PropsWithChildren<DashboardLayoutProps>> = props => {
                 isHomepage={isHomepage}
                 isImpactStoryPage={isImpactStoryPage}
                 gadmCountries={countryChoices}
-                defaultSelectedCountry={selectedCountry}
-                setSelectedCountry={setSelectedCountry}
               />
             )}
-            {childrenWithProps}
+            {props.children}
           </>
         </main>
       </div>

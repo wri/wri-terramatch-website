@@ -1,6 +1,7 @@
 import classNames from "classnames";
-import Link from "next/link";
 import { DetailedHTMLProps, HTMLAttributes } from "react";
+
+import Link from "@/router/Link";
 
 import Button from "../Button/Button";
 import ImageCredit from "../ImageCredit/ImageCredit";

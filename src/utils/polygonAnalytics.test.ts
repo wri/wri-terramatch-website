@@ -6,7 +6,8 @@ import {
   inferUploadFileFormat,
   isFirstPassValidation,
   resolveActivePolygonFilterTypes,
-  resolveValidationErrorTypes
+  resolveValidationErrorTypes,
+  toPreviousValidationResult
 } from "./polygonAnalytics";
 
 describe("polygonAnalytics", () => {
@@ -61,11 +62,31 @@ describe("polygonAnalytics", () => {
     });
   });
 
+  describe("toPreviousValidationResult", () => {
+    it("maps the polygon validation status to the four previous results", () => {
+      expect(toPreviousValidationResult(null)).toBe("not_validated");
+      expect(toPreviousValidationResult("passed")).toBe("pass");
+      expect(toPreviousValidationResult("partial")).toBe("partial");
+      expect(toPreviousValidationResult("failed")).toBe("fail");
+    });
+
+    it("leaves an unknown status undefined", () => {
+      expect(toPreviousValidationResult(undefined)).toBeUndefined();
+    });
+  });
+
   describe("isFirstPassValidation", () => {
-    it("detects unchecked validation states", () => {
-      expect(isFirstPassValidation(undefined)).toBe(true);
-      expect(isFirstPassValidation("not_checked")).toBe(true);
-      expect(isFirstPassValidation("passed")).toBe(false);
+    it("counts only a pass of a polygon that was not validated", () => {
+      expect(isFirstPassValidation("not_validated", "pass")).toBe(true);
+      expect(isFirstPassValidation("not_validated", "partial")).toBe(false);
+      expect(isFirstPassValidation("not_validated", "fail")).toBe(false);
+      expect(isFirstPassValidation("pass", "pass")).toBe(false);
+      expect(isFirstPassValidation("partial", "pass")).toBe(false);
+      expect(isFirstPassValidation("fail", "pass")).toBe(false);
+    });
+
+    it("does not count an unknown previous state", () => {
+      expect(isFirstPassValidation(undefined, "pass")).toBe(false);
     });
   });
 

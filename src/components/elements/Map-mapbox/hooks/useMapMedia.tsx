@@ -19,12 +19,12 @@ import { isDrawingGeometry } from "../interactions/draw";
 import { removeMediaPhotoLayer, upsertMediaPhotoLayer } from "../layers/mediaPhotoLayer";
 import { removeMediaSymbolLayer, upsertMediaSymbolLayer } from "../layers/mediaSymbolLayer";
 import { MapMedia, MediaCallbacks } from "../layers/mediaTypes";
-import { useGeotaggedPhotosVisibility } from "./useGeotaggedPhotosVisibility";
 
 type UseMapMediaParams = {
   map: MutableRefObject<MapboxMap | null>;
   draw: MutableRefObject<MapboxDraw | null>;
   mediaFiles?: MapMedia[];
+  photosVisible: boolean;
   styleReady: boolean;
   styleVersion: number;
   entityData?: any;
@@ -36,16 +36,15 @@ type UseMapMediaParams = {
   closeModal: (id: string) => void;
   setShouldRefetchMediaData: (v: boolean) => void;
   router: { isReady: boolean; asPath: string };
-  alwaysShowPhotosOnMap?: boolean;
   hideMediaPopupActions?: boolean;
   hideMediaOnMap?: boolean;
-  isPolygonGeometryLoading?: boolean;
 };
 
 export function useMapMedia({
   map,
   draw,
   mediaFiles,
+  photosVisible,
   styleReady,
   styleVersion,
   entityData,
@@ -57,18 +56,11 @@ export function useMapMedia({
   closeModal,
   setShouldRefetchMediaData,
   router,
-  alwaysShowPhotosOnMap = false,
   hideMediaPopupActions = false,
-  hideMediaOnMap = false,
-  isPolygonGeometryLoading = false
+  hideMediaOnMap = false
 }: UseMapMediaParams) {
   const championsMap = useChampionsMap();
   const downloadToastMessages = useDownloadToastMessages();
-  const photosVisible = useGeotaggedPhotosVisibility({
-    alwaysShowPhotosOnMap,
-    hideMediaOnMap,
-    isPolygonGeometryLoading
-  });
   const [callbacks, setCallbacks] = useState<MediaCallbacks | null>(null);
   const isDrawing = useCallback(() => isDrawingGeometry(draw.current), [draw]);
 

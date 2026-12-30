@@ -1,8 +1,7 @@
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import { useRouter } from "next/router";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 import { Choice } from "@/admin/types/common";
 import CountryFlag from "@/components/dashboard/CountryFlag";
@@ -18,16 +17,13 @@ import { FILTER_SEARCH_BOX_AIRTABLE } from "@/components/elements/TableFilters/I
 import Text from "@/components/elements/Text/Text";
 import ToolTip from "@/components/elements/Tooltip/Tooltip";
 import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
-import { CountriesProps } from "@/components/generic/Layout/DashboardLayout";
-import { useDashboardContext } from "@/context/dashboard.provider";
-import { useLoading } from "@/context/loaderAdmin.provider";
+import { CountriesProps, useDashboardContext } from "@/context/dashboard.provider";
 import { DashboardProjectsLightDto } from "@/generated/v3/dashboardService/dashboardServiceSchemas";
 import { useLandscapeOptions } from "@/hooks/translation/useLandscapeMappings";
-import { useOnMount } from "@/hooks/useOnMount";
 import { EMPTY_I18N } from "@/i18n/util";
+import { useRouter } from "@/router/useRouter";
 import { OptionValue } from "@/types/common";
 import { isNotNull } from "@/utils/array";
-import { convertCodesToNames, convertNamesToCodes } from "@/utils/landscapeUtils";
 
 import { useDashboardData } from "../hooks/useDashboardData";
 import BlurContainer from "./BlurContainer";
@@ -43,25 +39,16 @@ interface HeaderDashboardProps {
   isHomepage?: boolean;
   isImpactStoryPage?: boolean;
   gadmCountries: Choice[];
-  defaultSelectedCountry: CountriesProps | undefined;
-  setSelectedCountry: (country?: CountriesProps) => void;
 }
 
 const HeaderDashboard = (props: HeaderDashboardProps) => {
-  const {
-    isProjectInsightsPage,
-    isProjectListPage,
-    isProjectPage,
-    isHomepage,
-    isImpactStoryPage,
-    gadmCountries,
-    setSelectedCountry
-  } = props;
+  const { isProjectInsightsPage, isProjectListPage, isProjectPage, isHomepage, isImpactStoryPage, gadmCountries } =
+    props;
   const t = useT();
   const landscapeOptions = useLandscapeOptions();
   const router = useRouter();
-  const { showLoader, hideLoader } = useLoading();
-  const { filters, setFilters, setSearchTerm, searchTerm, lastUpdatedAt, setLastUpdatedAt } = useDashboardContext();
+  const { filters, setFilters, openProject, setSearchTerm, searchTerm, lastUpdatedAt, setLastUpdatedAt } =
+    useDashboardContext();
   const { activeProjects, lastUpdatedAt: lastUpdatedFromData } = useDashboardData(filters);
 
   useEffect(() => {
@@ -119,199 +106,22 @@ const HeaderDashboard = (props: HeaderDashboardProps) => {
   ];
 
   const resetValues = () => {
-    setFilters({
-      programmes: [],
-      landscapes: [],
-      country: {
-        country_slug: "",
-        id: 0,
-        data: {
-          label: "",
-          icon: ""
-        }
-      },
-      organizations: [],
-      cohort: [],
-      uuid: ""
-    });
+    setFilters({ programmes: [], landscapes: [], country: "", organizations: [], cohort: [], uuid: "" });
     setSearchTerm("");
   };
 
-  const isFirstRender = useRef(true);
-  const isUpdatingRef = useRef(false);
-
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-
-    if (isUpdatingRef.current) {
-      return;
-    }
-
-    const query: any = {
-      ...router.query,
-      programmes: filters.programmes,
-      landscapes: convertNamesToCodes(filters.landscapes),
-      country: filters.country?.country_slug || undefined,
-      organizations: filters.organizations,
-      cohort: filters.cohort,
-      uuid: filters.uuid
-    };
-
-    Object.keys(query).forEach(key => !query[key]?.length && delete query[key]);
-
-    const currentQueryString = JSON.stringify(router.query);
-    const newQueryString = JSON.stringify(query);
-
-    if (currentQueryString !== newQueryString) {
-      isUpdatingRef.current = true;
-
-      router
-        .replace(
-          {
-            pathname: router.pathname,
-            query: query
-          },
-          undefined,
-          { shallow: true }
-        )
-        .finally(() => {
-          isUpdatingRef.current = false;
-        });
-    }
-  }, [
-    router,
-    filters.programmes,
-    filters.landscapes,
-    filters.country?.country_slug,
-    filters.organizations,
-    filters.cohort,
-    filters.uuid
-  ]);
-
-  useOnMount(() => {
-    const { programmes, landscapes, country, organizations, cohort, uuid } = router.query;
-    const countrySlug = Array.isArray(country) ? country[0] : country;
-    const selectedCountry = gadmCountries.find(
-      c => String(c.id).toLowerCase() === String(countrySlug ?? "").toLowerCase()
-    );
-
-    const newFilters = {
-      programmes: programmes ? (Array.isArray(programmes) ? programmes : [programmes]) : [],
-      landscapes: landscapes ? convertCodesToNames(Array.isArray(landscapes) ? landscapes : [landscapes]) : [],
-      country: countrySlug
-        ? {
-            country_slug: String(countrySlug),
-            id: 1,
-            data: {
-              label: selectedCountry?.name ?? "",
-              icon: `/flags/${String(countrySlug).toLowerCase()}.svg`
-            }
-          }
-        : filters.country,
-      organizations: organizations ? (Array.isArray(organizations) ? organizations : [organizations]) : [],
-      cohort: (Array.isArray(cohort) ? cohort : cohort ? [cohort] : []).map(value =>
-        value === "terrafund-3" ? "terrafund-cohort-3" : value
-      ),
-      uuid: (uuid as string) || ""
-    };
-
-    setFilters(newFilters);
-  });
-
-  useEffect(() => {
-    if (filters.country?.country_slug == null || filters.country.country_slug === "" || gadmCountries.length === 0) {
-      return;
-    }
-
-    const selectedCountry = gadmCountries.find(
-      country => String(country.id).toLowerCase() === String(filters.country.country_slug).toLowerCase()
-    );
-
-    if (selectedCountry == null) {
-      return;
-    }
-
-    if (filters.country.data.label === selectedCountry.name && filters.country.data.icon !== "") {
-      return;
-    }
-
-    setFilters(prevValues => ({
-      ...prevValues,
-      country: {
-        ...prevValues.country,
-        id: 1,
-        data: {
-          label: selectedCountry.name,
-          icon: `/flags/${String(prevValues.country.country_slug).toLowerCase()}.svg`
-        }
-      }
-    }));
-  }, [
-    filters.country?.country_slug,
-    filters.country?.data?.icon,
-    filters.country?.data?.label,
-    gadmCountries,
-    setFilters
-  ]);
-
-  const handleChange = (selectName: string, value: OptionValue[]) => {
-    setFilters(prevValues => ({
-      ...prevValues,
-      uuid: "",
-      [selectName]: value
-    }));
-  };
+  const handleChange = (selectName: "landscapes" | "organizations" | "cohort", value: OptionValue[]) =>
+    setFilters({ uuid: "", [selectName]: value.map(String) });
 
   const handleChangeCountry = (value: OptionValue[]) => {
-    const selectedCountry = activeCountries?.find((country: CountriesProps) => country.id === value[0]);
-
-    if (selectedCountry) {
-      setSelectedCountry(selectedCountry);
-      setFilters(prevValues => ({
-        ...prevValues,
-        uuid: "",
-        country: selectedCountry
-      }));
-    } else {
-      setFilters(prevValues => ({
-        ...prevValues,
-        uuid: "",
-        country: {
-          country_slug: "",
-          id: 0,
-          data: {
-            label: "",
-            icon: ""
-          }
-        }
-      }));
-    }
+    const selectedCountry = activeCountries.find(country => country.id === value[0]);
+    setFilters({ uuid: "", country: selectedCountry?.country_slug ?? "" });
   };
 
-  const valueForCountry = useMemo(() => {
-    if (filters.country?.country_slug == null || filters.country.country_slug === "") {
-      return [];
-    }
-
-    const countryExists = activeCountries.some(country => String(country.id) === String(filters.country?.id));
-
-    if (countryExists) {
-      return [filters.country.id];
-    }
-
-    if (filters.country.country_slug) {
-      const matchingCountry = activeCountries.find(country => country.country_slug === filters.country.country_slug);
-
-      if (matchingCountry) {
-        return [matchingCountry.id];
-      }
-    }
-
-    return [];
-  }, [filters.country, activeCountries]);
+  const valueForCountry = useMemo(
+    () => activeCountries.filter(country => country.country_slug === filters.country.country_slug).map(({ id }) => id),
+    [filters.country.country_slug, activeCountries]
+  );
 
   const valueForCohort = useMemo(
     () => (filters.cohort && filters.cohort.length > 0 ? filters.cohort : []),
@@ -460,7 +270,7 @@ const HeaderDashboard = (props: HeaderDashboardProps) => {
                   containerClassName="z-[4] w-full"
                 />
                 <ResponsiveDropdownContainer
-                  key={`country-${filters.country?.id || "empty"}-${valueForCountry.join("-")}`}
+                  key={`country-${filters.country.country_slug}-${valueForCountry.join("-")}`}
                   className="z-[3] min-w-[175px] lg:min-w-[195px] wide:min-w-[215px] [&:has([aria-expanded=true])]:z-[60]"
                   disabled={isProjectPage}
                   isMobile={isMobile}
@@ -478,19 +288,7 @@ const HeaderDashboard = (props: HeaderDashboardProps) => {
                     handleChangeCountry(value);
                   }}
                   onClear={() => {
-                    setSelectedCountry(undefined);
-                    setFilters(prevValues => ({
-                      ...prevValues,
-                      uuid: "",
-                      country: {
-                        country_slug: "",
-                        id: 0,
-                        data: {
-                          label: "",
-                          icon: ""
-                        }
-                      }
-                    }));
+                    handleChangeCountry([]);
                   }}
                   options={activeCountries.map((country: CountriesProps) => ({
                     title: t(country.data.label),
@@ -584,24 +382,7 @@ const HeaderDashboard = (props: HeaderDashboardProps) => {
                       render: () => (
                         <span
                           className="leading-[normal] tracking-[normal]"
-                          onClick={async () => {
-                            showLoader();
-                            setFilters(prevValues => ({
-                              ...prevValues,
-                              uuid: option.uuid,
-                              country:
-                                activeCountries?.find(country => country.country_slug === option.level0Project?.[0]) ||
-                                prevValues.country
-                            }));
-                            router.push({
-                              pathname: "/dashboard",
-                              query: {
-                                country: option.level0Project?.[0] ?? "",
-                                uuid: option.uuid
-                              }
-                            });
-                            hideLoader();
-                          }}
+                          onClick={() => openProject(option.uuid, option.level0Project?.[0])}
                         >
                           <Text variant="text-12-semibold" className="text-darkCustom" as="span">
                             {t(option.level0Project?.[0] ?? "")},&nbsp;{t(option.organisationName ?? "")},&nbsp;

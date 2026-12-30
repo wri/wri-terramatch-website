@@ -1,16 +1,12 @@
 import { FC, PropsWithChildren, useMemo } from "react";
-import { useLocation } from "react-router-dom";
 
+import { useAdminPathname } from "@/admin/hooks/useAdminPathname";
 import { EntityScopeProvider } from "@/context/entityScope.provider";
 import { resolveEntityScopeFromAdminLocation } from "@/context/entityScope.resolve";
 
 const AdminEntityScopeBridge: FC<PropsWithChildren> = ({ children }) => {
-  const { pathname, hash } = useLocation();
-
-  const scope = useMemo(
-    () => resolveEntityScopeFromAdminLocation(pathname) ?? resolveEntityScopeFromAdminLocation(hash),
-    [hash, pathname]
-  );
+  const pathname = useAdminPathname();
+  const scope = useMemo(() => resolveEntityScopeFromAdminLocation(pathname), [pathname]);
 
   if (scope == null) {
     return <>{children}</>;

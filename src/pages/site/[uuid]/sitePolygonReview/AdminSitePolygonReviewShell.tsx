@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import { SiteFullDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -8,6 +7,7 @@ import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import SiteBanner from "@/redesignComponents/content/Banner/SiteBanner/SiteBanner";
 import { SiteIcon } from "@/redesignComponents/foundations/Icons";
 import Layout from "@/redesignComponents/Layout/Layout";
+import { useRouter } from "@/router/useRouter";
 import { PAGE_CONTEXT_SITE_OVERVIEW } from "@/utils/analytics/pageContext";
 
 import SitePolygonsWorkspace from "./SitePolygonsWorkspace";
@@ -40,10 +40,10 @@ const AdminSitePolygonReviewShell: FC<AdminSitePolygonReviewShellProps> = ({ sit
         breadcrumbs={[
           {
             label: t("Sites"),
-            link: "/admin#/site?filter=%7B%7D&order=ASC&page=1&perPage=10&sort=",
+            link: "/admin/site?filter=%7B%7D&order=ASC&page=1&perPage=10&sort=",
             icon: <SiteIcon className="!text-theme-primary-900" />
           },
-          { label: site.name ?? "", link: `/admin#/site/${site.uuid}/show` }
+          { label: site.name ?? "", link: `/admin/site/${site.uuid}/show` }
         ]}
         suffix={
           <div className="flex gap-1.5">
@@ -51,7 +51,7 @@ const AdminSitePolygonReviewShell: FC<AdminSitePolygonReviewShellProps> = ({ sit
               variant="borderless"
               size="small"
               className="underline underline-offset-2"
-              onClick={() => router.push(`/admin#/project/${site.projectUuid}/show`)}
+              onClick={() => router.push(`/admin/project/${site.projectUuid}/show`)}
             >
               {t("Project Profile")}
             </Button>

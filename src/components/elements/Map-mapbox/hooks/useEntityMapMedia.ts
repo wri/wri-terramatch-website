@@ -13,7 +13,7 @@ type UseEntityMapMediaProps = {
 };
 
 export const useEntityMapMedia = ({ entity, uuid, enabled = true }: UseEntityMapMediaProps) => {
-  const { shouldRefetchMediaData, setShouldRefetchMediaData, setMediaFiles } = useMapAreaContext();
+  const { shouldRefetchMediaData, setShouldRefetchMediaData } = useMapAreaContext();
   const [, { data, refetch }] = useMediaMapIndex({ entity, uuid, enabled: enabled && entity != null && uuid != null });
 
   const key = `${entity}|${uuid}`;
@@ -22,10 +22,6 @@ export const useEntityMapMedia = ({ entity, uuid, enabled = true }: UseEntityMap
     if (data != null) setLoaded({ key, media: data.media });
   }, [data, key]);
   const media = loaded?.key === key ? loaded.media : undefined;
-
-  useEffect(() => {
-    setMediaFiles(media ?? []);
-  }, [media, setMediaFiles]);
 
   useValueChanged(shouldRefetchMediaData, () => {
     if (shouldRefetchMediaData) {

@@ -1,9 +1,9 @@
 import { isFunction } from "lodash";
-import { ReadonlyURLSearchParams, usePathname, useSearchParams } from "next/navigation";
-import { useRouter } from "next/router";
 import { SetStateAction, useCallback, useRef } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { FormFieldsProvider } from "@/context/wizardForm.provider";
+import { useRouter } from "@/router/useRouter";
 import Log from "@/utils/log";
 
 export const STEP_QUERY_PARAM = "formStepId";
@@ -11,7 +11,7 @@ export const SUMMARY_ID = "summary";
 
 type NavigationContext = {
   pathname: string;
-  searchParams: ReadonlyURLSearchParams;
+  searchParams: URLSearchParams;
   stepIds: string[];
   selectedStepIndex: number;
 };
@@ -23,8 +23,8 @@ export const useFormNavigation = (fieldsProvider: FormFieldsProvider) => {
   // recalculate every time the URL changes so that it can be a stable function to pass around
   // in component props.
   const context = useRef<NavigationContext>({} as NavigationContext);
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
   const currentStepId = searchParams.get(STEP_QUERY_PARAM);
   const stepIds = fieldsProvider.stepIds();
   const selectedStepIndex =

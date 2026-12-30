@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
+import { getNeedsActionStatuses, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
 import { indexSiteConnection, useFullProject } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import type { ProjectSitesMetaDto } from "@/generated/v3/entityService/entityServiceSchemas";
@@ -24,17 +24,18 @@ export type SiteProjectFilters = {
 export const useSiteProjectRows = (meta: ProjectSitesMetaDto, filters: SiteProjectFilters, enabled: boolean) => {
   const { search, statusFilters, updateFilters } = filters;
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statusFilters, updateRequestStatuses);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statusFilters, updateRequestStatuses) : statusFilters;
+    return {
       projectUuid: meta.uuid,
       search: search === "" ? undefined : search,
-      status: statusFilters.length > 0 ? statusFilters : undefined,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
       // While "Needs Action" is on, its update status only applies to the approved sites.
-      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined
-    }),
-    [meta.uuid, search, statusFilters, updateRequestStatuses]
-  );
+      needsAction: needsAction ? true : undefined
+    };
+  }, [meta.uuid, search, statusFilters, updateRequestStatuses]);
 
   const sites = useInfinitePages(indexSiteConnection, { enabled, filter }, SITE_PAGE_SIZE);
   const [metricsLoaded, { data: fullProjectData }] = useFullProject({ id: meta.uuid, enabled });

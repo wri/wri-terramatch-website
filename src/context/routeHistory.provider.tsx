@@ -1,6 +1,6 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 type RouteHistoryContextType = {
   history: History[];
@@ -31,7 +31,6 @@ const getPathname = (path: string) => path.split("?")[0] ?? path;
 
 const RouteHistoryProvider = ({ children }: RouterHistoryProviderProps) => {
   const [history, setHistory] = useState<History[]>([]);
-  const router = useRouter();
   const t = useT();
 
   const resolveTitle = useCallback(
@@ -84,41 +83,21 @@ const RouteHistoryProvider = ({ children }: RouterHistoryProviderProps) => {
     });
   }, []);
 
+  const { pathname } = useLocation();
   useEffect(() => {
-    const pathname = location.pathname;
     if (isAuthPath(pathname)) {
       return;
     }
 
-    push({
-      path: pathname,
-      title: resolveTitle(pathname, document.title)
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const onRouteChangeComplete = (url: string) => {
-      const pathname = getPathname(url);
-      if (isAuthPath(pathname)) {
-        return;
-      }
-
-      // Wait for the new page's <title> to be applied before reading document.title.
-      window.setTimeout(() => {
-        push({
-          path: pathname,
-          title: resolveTitle(pathname, window.document.title)
-        });
-      }, 0);
-    };
-
-    router.events.on("routeChangeComplete", onRouteChangeComplete);
-
-    return () => {
-      router.events.off("routeChangeComplete", onRouteChangeComplete);
-    };
-  }, [push, resolveTitle, router.events]);
+    // Wait for the new page's <title> to be applied before reading document.title.
+    const timeout = window.setTimeout(() => {
+      push({
+        path: pathname,
+        title: resolveTitle(pathname, window.document.title)
+      });
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, [pathname, push, resolveTitle]);
 
   const previousRoute = useMemo(() => {
     for (let index = history.length - 2; index >= 0; index -= 1) {

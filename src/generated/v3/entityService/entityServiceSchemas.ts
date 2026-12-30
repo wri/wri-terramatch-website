@@ -124,6 +124,7 @@ export type MediaDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -762,6 +763,10 @@ export type MediaMapEntryDto = {
    */
   thumbUrl: string | null;
   /**
+   * UUID of the site the media belongs to, directly or through a site report. Null for other owners.
+   */
+  siteUuid: string | null;
+  /**
    * @format date-time
    */
   createdAt: string;
@@ -1102,6 +1107,7 @@ export type DisturbanceDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -1159,6 +1165,10 @@ export type AuditStatusDto = {
   id: number;
   uuid: string;
   status: string | null;
+  /**
+   * The status after the change, on audits that record a status change. A polygon status change also holds the comment written with it.
+   */
+  newStatus: string | null;
   firstName: string | null;
   lastName: string | null;
   comment: string | null;
@@ -1176,7 +1186,6 @@ export type CreateAuditStatusAttributes = {
   comment?: string | null;
   status?: string | null;
   isActive?: boolean | null;
-  requestRemoved?: boolean | null;
 };
 
 export type CreateAuditStatusData = {
@@ -1193,7 +1202,6 @@ export type UpdateAuditStatusAttributes = {
   comment?: string | null;
   status?: string | null;
   isActive?: boolean | null;
-  requestRemoved?: boolean | null;
   isRead?: boolean;
 };
 
@@ -1472,6 +1480,7 @@ export type SiteLightDto = {
    */
   updateRequestStatus: "draft" | "pending-approval" | "approved" | "information-required" | null;
   name: string | null;
+  ppcExternalId: number | null;
   /**
    * The associated project name
    */
@@ -1624,6 +1633,7 @@ export type DisturbanceReportEntryDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -2178,6 +2188,7 @@ export type SiteFullDto = {
    */
   updateRequestStatus: "draft" | "pending-approval" | "approved" | "information-required" | null;
   name: string | null;
+  ppcExternalId: number | null;
   /**
    * The associated project name
    */
@@ -2208,6 +2219,14 @@ export type SiteFullDto = {
    */
   projectUuid: string | null;
   /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
+  /**
    * When true, report generation is paused for this site. Independent of project archival.
    */
   isArchived: boolean;
@@ -2220,7 +2239,6 @@ export type SiteFullDto = {
    */
   treesRegeneratingSpeciesCount: number;
   workdayCount: number;
-  ppcExternalId: number | null;
   sitingStrategy: string | null;
   descriptionSitingStrategy: string | null;
   description: string | null;
@@ -2330,6 +2348,14 @@ export type NurseryFullDto = {
   projectUuid: string | null;
   feedback: string | null;
   /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
+  /**
    * When true, report generation is paused for this nursery. Independent of project archival.
    */
   isArchived: boolean;
@@ -2398,6 +2424,14 @@ export type ProjectReportFullDto = {
   updatedAt: string;
   pctSurvivalToDate: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   feedbackFields: string[] | null;
   localEngagementDescription: string | null;
   equitableOpportunities: string | null;
@@ -2560,6 +2594,14 @@ export type NurseryReportFullDto = {
   nothingToReport: boolean | null;
   seedlingsYoungTrees: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   projectReportTitle: string | null;
   feedbackFields: string[] | null;
   interestingFacts: string | null;
@@ -2650,6 +2692,14 @@ export type SiteReportFullDto = {
   totalTreesRegeneratingSpeciesCount: number | null;
   numTreesRegenerating: number | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   projectReportTitle: string | null;
   feedbackFields: string[] | null;
   title: string | null;
@@ -2738,6 +2788,7 @@ export type FinancialIndicatorDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -2773,6 +2824,7 @@ export type FundingTypeDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -2830,6 +2882,10 @@ export type FinancialReportFullDto = {
    */
   updatedAt: string;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
   title: string | null;
   completion: number | null;
   nothingToReport: boolean | null;
@@ -2903,6 +2959,14 @@ export type DisturbanceReportFullDto = {
    */
   disturbanceEndDate: string | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   title: string | null;
   /**
    * @format date-time
@@ -2976,6 +3040,14 @@ export type SrpReportFullDto = {
    */
   submittedAt: string | null;
   feedback: string | null;
+  /**
+   * Framework key for analytics resolved from the entity, project or matching form
+   */
+  analyticsFrameworkKey: string | null;
+  /**
+   * The cohort of the associated project
+   */
+  cohort: string | null;
   title: string | null;
   nothingToReport: boolean | null;
   frameworkKey: string | null;
@@ -3433,6 +3505,7 @@ export type TrackingDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3483,6 +3556,7 @@ export type SeedingDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3518,6 +3592,7 @@ export type TreeSpeciesDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3552,6 +3627,7 @@ export type InvasiveDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.
@@ -3583,6 +3659,7 @@ export type StrataDto = {
     | "impactStories"
     | "financialIndicators"
     | "projectPitches"
+    | "users"
     | any;
   /**
    * The entity UUID this resource is associated with.

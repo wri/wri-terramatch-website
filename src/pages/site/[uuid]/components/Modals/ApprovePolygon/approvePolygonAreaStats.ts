@@ -19,18 +19,19 @@ export const APPROVED_AREA_LIMIT_PERCENTAGE = 125;
 export const exceedsApprovedAreaLimit = (afterApprovalPercentage: number): boolean =>
   afterApprovalPercentage > APPROVED_AREA_LIMIT_PERCENTAGE;
 
+export const sumAreaBeingApproved = (selectedPolygons: ApprovePolygonAreaInput[]): number =>
+  selectedPolygons
+    .filter(polygon => polygon.submission !== "approved")
+    .reduce((sum, polygon) => sum + (polygon.area ?? 0), 0);
+
 export const calculateApprovedProjectAreaStats = (
   projectGoal: number | null | undefined,
   currentApprovedArea: number | null | undefined,
-  selectedPolygons: ApprovePolygonAreaInput[]
+  areaBeingApproved: number
 ): ApprovedProjectAreaStats | null => {
   if (projectGoal == null || currentApprovedArea == null) {
     return null;
   }
-
-  const areaBeingApproved = selectedPolygons
-    .filter(polygon => polygon.submission !== "approved")
-    .reduce((sum, polygon) => sum + (polygon.area ?? 0), 0);
 
   const afterApprovalArea = currentApprovedArea + areaBeingApproved;
   const currentPercentage = projectGoal > 0 ? (currentApprovedArea / projectGoal) * 100 : 0;

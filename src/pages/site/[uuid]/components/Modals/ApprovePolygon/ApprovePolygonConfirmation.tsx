@@ -2,23 +2,19 @@ import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { FC, useCallback, useEffect, useMemo, useState } from "react";
 
-import { pruneEntityCache, useFullProject } from "@/connections/Entity";
-import { useMyUser } from "@/connections/User";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import CommentInput from "@/redesignComponents/content/Message/CommentInput";
 import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
 import { WarningIcon } from "@/redesignComponents/foundations/Icons";
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
 import InlineMessage from "@/redesignComponents/status/InlineMessage/InlineMessage";
-import { formatNumberLocaleString } from "@/utils/dashboardUtils";
 import { formatPolygonTargetId, trackPolygonApprovalWarningResolved } from "@/utils/polygonAnalytics";
 
 import type { PolygonTableRow } from "../../PolygonTableRow";
-import { calculateApprovedProjectAreaStats } from "./approvePolygonAreaStats";
+import ApprovalCommentBox from "./ApprovalCommentBox";
+import ApprovedProjectArea from "./ApprovedProjectArea";
+import { sumAreaBeingApproved } from "./approvePolygonAreaStats";
 import PolygonApprovalTable from "./PolygonApprovalTable";
-
-const formatAuthorName = (firstName?: string | null, lastName?: string | null): string =>
-  firstName == null && lastName == null ? "Unknown User" : `${firstName ?? ""} ${lastName ?? ""}`.trim();
+import { useApprovedProjectAreaStats } from "./useApprovedProjectAreaStats";
 
 export interface ApprovePolygonConfirmationProps {
   open: boolean;
@@ -36,21 +32,10 @@ const ApprovePolygonConfirmation: FC<ApprovePolygonConfirmationProps> = ({
   onApprove
 }) => {
   const t = useT();
-  const [, { user }] = useMyUser();
   const [isSaving, setIsSaving] = useState(false);
   const [comment, setComment] = useState("");
 
   const { selectedRows, handleRowSelected, onAllItemsSelected, setSelectedRowIds } = useTableSelection(true, polygons);
-
-  const [isProjectLoaded, { data: project }] = useFullProject({
-    id: projectUuid ?? ""
-  });
-
-  useEffect(() => {
-    if (projectUuid != null && projectUuid !== "") {
-      pruneEntityCache("projects", projectUuid);
-    }
-  }, [projectUuid, open]);
 
   useEffect(() => {
     if (!open) {
@@ -60,19 +45,8 @@ const ApprovePolygonConfirmation: FC<ApprovePolygonConfirmationProps> = ({
     setSelectedRowIds(new Set(polygons.map(polygon => polygon.id)));
   }, [open, polygons, setSelectedRowIds]);
 
-  const currentUserName = formatAuthorName(user?.firstName, user?.lastName);
-
-  const areaStats = useMemo(() => {
-    if (projectUuid == null || projectUuid === "" || !isProjectLoaded || project == null) {
-      return null;
-    }
-
-    return calculateApprovedProjectAreaStats(
-      project.totalHectaresRestoredGoal,
-      project.totalHectaresRestoredSum,
-      selectedRows
-    );
-  }, [isProjectLoaded, project, projectUuid, selectedRows]);
+  const areaBeingApproved = useMemo(() => sumAreaBeingApproved(selectedRows), [selectedRows]);
+  const areaStats = useApprovedProjectAreaStats(projectUuid, open, areaBeingApproved);
 
   const isSinglePolygon = polygons.length === 1;
   const exceedsApprovedAreaLimit = areaStats?.exceedsApprovedAreaLimit === true;
@@ -149,61 +123,9 @@ const ApprovePolygonConfirmation: FC<ApprovePolygonConfirmationProps> = ({
               />
             </Box>
             <SimpleDivider className="mb-4 mt-0.5" />
-            <Text textStyle="400-bold" color="primary.900">
-              {t("Approved project area")}
-            </Text>
-            <Flex flexDirection={"column"} gap={1} mt={2}>
-              <Flex alignItems={"center"} gap={2}>
-                <Text textStyle="300" color="neutral.700" lineHeight={"normal"}>
-                  {t("Current total:")}
-                </Text>
-                <Text textStyle="400" color="primary.900">
-                  {areaStats != null ? (
-                    <>
-                      <b>{formatNumberLocaleString(areaStats.currentArea)}</b>
-                      {" ha ("}
-                      <b>{formatNumberLocaleString(areaStats.currentPercentage)}</b>
-                      {"%)"}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </Text>
-              </Flex>
-              <Flex alignItems={"center"} gap={2}>
-                <Text textStyle="300" color="neutral.700" lineHeight={"normal"}>
-                  {t("After approval:")}
-                </Text>
-                <Text textStyle="400" color="primary.900">
-                  {areaStats != null ? (
-                    <>
-                      <b>{formatNumberLocaleString(areaStats.afterApprovalArea)}</b>
-                      {" ha ("}
-                      <b>{formatNumberLocaleString(areaStats.afterApprovalPercentage)}</b>
-                      {"%)"}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </Text>
-              </Flex>
-            </Flex>
+            <ApprovedProjectArea areaStats={areaStats} />
           </Box>
-          <Box bg="neutral.200" mb={-0.5}>
-            <SimpleDivider />
-            <CommentInput
-              label={t("Comment")}
-              showOptionalLabel={true}
-              caption={t("Add a comment about this approval.")}
-              name={currentUserName}
-              placeholder={t("Write a message...")}
-              value={comment}
-              onValueChange={setComment}
-              showSendIcon={false}
-              showAttachFileIcon={false}
-              className="px-4 pt-2 pb-4"
-            />
-          </Box>
+          <ApprovalCommentBox comment={comment} onCommentChange={setComment} />
         </Flex>
       }
       confirmButton={{

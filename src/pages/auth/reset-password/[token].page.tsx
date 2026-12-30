@@ -1,6 +1,5 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
 
@@ -8,6 +7,7 @@ import { usePasswordStrength } from "@/components/extensive/PasswordStrength/hoo
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import { useResetPassword } from "@/connections/ResetPassword";
+import { useRouter } from "@/router/useRouter";
 
 import ResetPasswordForm from "./components/ResetPasswordForm";
 

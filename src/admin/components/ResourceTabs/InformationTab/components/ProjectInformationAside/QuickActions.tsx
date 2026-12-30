@@ -1,6 +1,6 @@
 import { Button, Card, Divider, Stack, SxProps, Theme, Typography } from "@mui/material";
 import { FC, useState } from "react";
-import { Labeled, NumberField, useShowContext } from "react-admin";
+import { Labeled, NumberField, useBasename, useShowContext } from "react-admin";
 import { useNavigate } from "react-router";
 
 import { AddManagerDialog } from "@/admin/components/Dialogs/AddManagerDialog";
@@ -16,6 +16,7 @@ import Log from "@/utils/log";
 
 const QuickActions: FC = () => {
   const { record } = useShowContext();
+  const basename = useBasename();
   const [invitePartnerDialogOpen, setInvitePartnerDialogOpen] = useState(false);
   const [addManagerDialogOpen, setAddManagerDialogOpen] = useState(false);
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ const QuickActions: FC = () => {
       sort: "id"
     }).toString();
 
-    navigate(`/${view}?${queryParams}`);
+    navigate(`${basename}/${view}?${queryParams}`);
   };
 
   const inlineLabelSx: SxProps<Theme> = {

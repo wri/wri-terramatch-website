@@ -1,7 +1,6 @@
-import { useRouter } from "next/router";
-
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import EditEntityForm from "@/pages/entity/[entityName]/edit/[uuid]/EditEntityForm";
+import { useRouter } from "@/router/useRouter";
 import ProjectResponsiveTypography from "@/styles/ResponsiveTypography";
 import { EntityName } from "@/types/common";
 

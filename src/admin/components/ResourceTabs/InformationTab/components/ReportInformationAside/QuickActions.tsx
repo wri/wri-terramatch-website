@@ -1,6 +1,6 @@
 import { Box, Card, Divider, Stack, Typography } from "@mui/material";
 import { FC } from "react";
-import { Button, Link, useCreatePath, useShowContext } from "react-admin";
+import { Button, Link, useBasename, useCreatePath, useShowContext } from "react-admin";
 import { useNavigate } from "react-router";
 
 import modules from "@/admin/modules";
@@ -12,6 +12,7 @@ type QuickActionsProps = {
 
 const ReportQuickActions: FC<QuickActionsProps> = ({ type }) => {
   const { record } = useShowContext();
+  const basename = useBasename();
   const createPath = useCreatePath();
   const navigate = useNavigate();
 
@@ -39,7 +40,7 @@ const ReportQuickActions: FC<QuickActionsProps> = ({ type }) => {
       sort: "id"
     }).toString();
 
-    return `/${resource}?${queryParams}`;
+    return `${basename}/${resource}?${queryParams}`;
   };
 
   return (

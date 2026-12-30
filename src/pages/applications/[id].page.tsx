@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useMemo } from "react";
 
 import PageBody from "@/components/extensive/PageElements/Body/PageBody";
@@ -8,6 +7,7 @@ import { useApplication } from "@/connections/Application";
 import ApplicationHeader from "@/pages/applications/components/ApplicationHeader";
 import ApplicationOverview from "@/pages/applications/components/ApplicationOverview";
 import ApplicationStatus from "@/pages/applications/components/ApplicationStatus";
+import { useRouter } from "@/router/useRouter";
 
 import ApplicationTimeline from "./components/ApplicationTimeline";
 

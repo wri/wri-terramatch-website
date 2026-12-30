@@ -12,13 +12,11 @@ export const ModalId = {
   CONFIRMATION: "Confirmation",
   CONFIRM_EDIT: "ConfirmEdit",
   CONFIRM_SITES_STATUS_CHANGE: "ConfirmSiteStatusChange",
-  CONFIRM_SITE_DELETION: "ConfirmSiteDeletion",
   CONFIRM_DISTURBANCE_REPORT_DELETION: "ConfirmDisturbanceReportDeletion",
   CONFIRM_USER: "ConfirmUser",
   CONFIRM_PROJECT_DRAFT_DELETION: "ConfirmProjectDraftDeletion",
   CONFIRM_DELETE: "confirmDelete",
   CONFIRM_UPDATE: "ConfirmUpdate",
-  CONFIRM_NURSERY_DELETION: "ConfirmNurseryDeletion",
   CONFIRM_POLYGON_DELETION: "ConfirmPolygonDeletion",
   CONFIRM_ANR_MONITORING_PLOTS_DELETION: "ConfirmAnrMonitoringPlotsDeletion",
   CONFIRM_POLYGON_TYPE: "ConfirmPolygonType",
@@ -53,6 +51,5 @@ export const ModalId = {
   MODAL_NOTES: "ModalNotes",
   MODAL_SHARE_IMPACT_STORY: "ModalShareImpactStory",
   MODAL_STORY: "ModalStory",
-  BULK_NOTHING_TO_REPORT: "BulkNothingToReport",
-  BULK_TREE_IMPORT: "BulkTreeImport"
+  BULK_NOTHING_TO_REPORT: "BulkNothingToReport"
 };

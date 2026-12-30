@@ -1,5 +1,4 @@
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo } from "react";
 
 import Input from "@/components/elements/Inputs/Input/Input";
@@ -8,6 +7,7 @@ import { useOrganisations, useOrgCreate, useOrgJoin } from "@/connections/Organi
 import { useMyUser } from "@/connections/User";
 import { useRequestSuccess } from "@/hooks/useConnectionUpdate";
 import { useInputDelay } from "@/hooks/useInputDelay";
+import { useRouter } from "@/router/useRouter";
 import { first } from "@/utils/array";
 import Log from "@/utils/log";
 

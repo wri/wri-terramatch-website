@@ -1,7 +1,6 @@
 import { Box, TableCell, TableRow, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import classNames from "classnames";
-import Link from "next/link";
 import { type FC, memo, ReactNode, useCallback, useMemo, useState } from "react";
 
 import AttentionBadge from "@/components/extensive/EntityIndex/AttentionBadge";
@@ -42,6 +41,7 @@ import {
   SeedlingsIcon,
   TreeIcon
 } from "@/redesignComponents/foundations/Icons";
+import Link from "@/router/Link";
 import type { EntityIndexRowActionType } from "@/utils/analytics/entityIndexAnalytics";
 
 import type { SiteIndexProject, SiteIndexSite } from "./siteIndex.types";

@@ -1,6 +1,10 @@
 import { useEffect, useMemo } from "react";
 
-import { EntityNeedsActionSummary, isEntityNeedsActionSelection } from "@/components/extensive/EntityIndex/needsAction";
+import {
+  EntityNeedsActionSummary,
+  getNeedsActionStatuses,
+  isEntityNeedsActionSelection
+} from "@/components/extensive/EntityIndex/needsAction";
 import { indexProjectConnection, projectSitesMetaIndexConnection, useSiteCounts } from "@/connections/Entity";
 import { toFramework } from "@/context/framework.provider";
 import { useAllPages, useInfinitePages } from "@/hooks/useConnection";
@@ -17,7 +21,6 @@ export type SiteIndexQuery = {
   updateFilters: SiteIndexUpdate[];
   /** Only this project, for the project's sites tab. */
   projectUuid?: string;
-  enabled: boolean;
   /** Bumped after a bulk action, so the lists and counts are fetched again. */
   reloadNonce: number;
 };
@@ -31,21 +34,21 @@ export const useSiteIndexData = ({
   statusFilters,
   updateFilters,
   projectUuid,
-  enabled,
   reloadNonce
 }: SiteIndexQuery) => {
   const updateRequestStatuses = useMemo(() => toSiteIndexUpdateRequestStatuses(updateFilters), [updateFilters]);
-  const filter = useMemo(
-    () => ({
+  const filter = useMemo(() => {
+    const needsAction = isEntityNeedsActionSelection(statusFilters, updateRequestStatuses);
+    const selectedStatuses = needsAction ? getNeedsActionStatuses(statusFilters, updateRequestStatuses) : statusFilters;
+    return {
       search: search === "" ? undefined : search,
-      status: statusFilters.length > 0 ? statusFilters : undefined,
+      status: selectedStatuses.length > 0 ? selectedStatuses : undefined,
       updateRequestStatus: updateRequestStatuses.length === 0 ? undefined : updateRequestStatuses,
       // While "Needs Action" is on, its update status only applies to the approved sites.
-      needsAction: isEntityNeedsActionSelection(statusFilters, updateRequestStatuses) ? true : undefined,
+      needsAction: needsAction ? true : undefined,
       projectUuid
-    }),
-    [projectUuid, search, statusFilters, updateRequestStatuses]
-  );
+    };
+  }, [projectUuid, search, statusFilters, updateRequestStatuses]);
 
   useEffect(() => {
     if (reloadNonce === 0) return;
@@ -54,16 +57,16 @@ export const useSiteIndexData = ({
     ApiSlice.pruneCache("entityCounts");
   }, [reloadNonce]);
 
-  const metaList = useInfinitePages(projectSitesMetaIndexConnection, { enabled, filter }, PROJECT_PAGE_SIZE);
+  const metaList = useInfinitePages(projectSitesMetaIndexConnection, { filter }, PROJECT_PAGE_SIZE);
   // On the all-projects page the total comes from a count request. On a single project the meta already has the
   // matching count, so that request is skipped.
-  const [countLoaded, { data: counts }] = useSiteCounts(filter, enabled && projectUuid == null);
+  const [countLoaded, { data: counts }] = useSiteCounts(filter, projectUuid == null);
   // What the "Needs Action" quick filter matches with the current search and filters, other than the statuses.
   const needsActionFilter = useMemo(
     () => ({ ...filter, status: undefined, updateRequestStatus: undefined, needsAction: true }),
     [filter]
   );
-  const [, { data: needsActionCounts }] = useSiteCounts(needsActionFilter, enabled);
+  const [, { data: needsActionCounts }] = useSiteCounts(needsActionFilter);
   const needsAction = useMemo<EntityNeedsActionSummary>(
     () => ({
       count: needsActionCounts?.total ?? 0,
@@ -74,7 +77,7 @@ export const useSiteIndexData = ({
   );
   // The project list for the view dropdown and the add-site link. It is always loaded, because a user with a
   // single project is sent straight to that project's view and needs to know the count up front.
-  const [, projectRows] = useAllPages(indexProjectConnection, { enabled });
+  const [, projectRows] = useAllPages(indexProjectConnection, {});
 
   const metas = metaList.data;
   const projects = useMemo(
@@ -88,7 +91,7 @@ export const useSiteIndexData = ({
   );
 
   return {
-    loading: !enabled || !metaList.loaded || (projectUuid == null && !countLoaded),
+    loading: !metaList.loaded || (projectUuid == null && !countLoaded),
     error: metaList.loadFailure != null,
     metas,
     projects,

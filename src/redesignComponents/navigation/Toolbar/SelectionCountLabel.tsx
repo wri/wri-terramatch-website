@@ -12,7 +12,7 @@ const SelectionCountLabel = memo(function SelectionCountLabel({ count }: Selecti
   return (
     <Flex gap={1}>
       <Text color="neutral.100" textStyle="300-bold">
-        {count}
+        {count.toLocaleString()}
       </Text>
       <Text color="neutral.100" textStyle="300">
         {count > 1 ? t("items selected") : t("item selected")}

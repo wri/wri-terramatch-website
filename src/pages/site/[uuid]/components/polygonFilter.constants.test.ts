@@ -1,7 +1,9 @@
 import {
   EMPTY_POLYGON_FILTERS,
+  fromPolygonFilterUrl,
   PolygonFilterState,
   selectedOptionValues,
+  toPolygonFilterUrl,
   toSitePolygonFilter,
   withOptionCounts
 } from "./polygonFilter.constants";
@@ -71,5 +73,43 @@ describe("toSitePolygonFilter", () => {
     expect(toSitePolygonFilter(filters({ showDeleted: true, polygonStatus: ["approved"] }), "")).toEqual({
       deletedOnly: true
     });
+  });
+});
+
+describe("polygon filter URL conversion", () => {
+  const toUrl = (state: PolygonFilterState, search = "") => ({
+    ...toPolygonFilterUrl(state),
+    search: search === "" ? [] : [search]
+  });
+
+  it("round trips the search and filters", () => {
+    const state = filters({
+      polygonStatus: ["approved", "draft"],
+      validationStatus: ["failed"],
+      plantStartFrom: "2024-01-01",
+      calcAreaMin: 0,
+      calcAreaMax: 12.5,
+      practice: ["tree-planting"],
+      targetSys: ["agroforest"],
+      submissionCycle: ["2"],
+      hasOverlap: true
+    });
+
+    expect(fromPolygonFilterUrl(toUrl(state, "north"))).toEqual({ search: "north", filters: state });
+  });
+
+  it("leaves empty filters out of the URL", () => {
+    expect(Object.values(toUrl(EMPTY_POLYGON_FILTERS)).flat()).toEqual([]);
+  });
+
+  it("ignores values the filters don't offer", () => {
+    const url = {
+      ...toUrl(EMPTY_POLYGON_FILTERS),
+      polygonStatus: ["approved", "bogus"],
+      calcAreaMin: ["not-a-number"],
+      hasOverlap: ["yes"]
+    };
+
+    expect(fromPolygonFilterUrl(url).filters).toEqual(filters({ polygonStatus: ["approved"] }));
   });
 });

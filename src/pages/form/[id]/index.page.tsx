@@ -1,6 +1,4 @@
 import { useT } from "@transifex/react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import { useCallback, useMemo } from "react";
 
 import WizardFormIntro from "@/components/extensive/WizardForm/WizardFormIntro";
@@ -11,6 +9,8 @@ import { useForm } from "@/connections/Form";
 import { useSubmissionCreate } from "@/connections/FormSubmission";
 import { useFundingProgramme } from "@/connections/FundingProgramme";
 import { useRequestSuccess } from "@/hooks/useConnectionUpdate";
+import Link from "@/router/Link";
+import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 import { resolveFormIntroDeadline } from "@/utils/formIntroDeadline";
 import Log from "@/utils/log";

@@ -6,10 +6,12 @@ import { FC, useCallback } from "react";
 import IconButton from "@/redesignComponents/actions/Buttons/IconButton/IconButton";
 import { ChevronRightIcon } from "@/redesignComponents/foundations/Icons";
 
+export type CarouselNavigationAction = "next" | "back" | "jump";
+
 export interface CarouselNavigationProps {
   total: number;
   current: number;
-  onChange: (index: number) => void;
+  onChange: (index: number, action: CarouselNavigationAction) => void;
 }
 
 const CarouselNavigation: FC<CarouselNavigationProps> = ({ total, current, onChange }) => {
@@ -17,8 +19,8 @@ const CarouselNavigation: FC<CarouselNavigationProps> = ({ total, current, onCha
   const isFirst = current === 0;
   const isLast = current === total - 1;
 
-  const goToPrevious = useCallback(() => onChange(current - 1), [current, onChange]);
-  const goToNext = useCallback(() => onChange(current + 1), [current, onChange]);
+  const goToPrevious = useCallback(() => onChange(current - 1, "back"), [current, onChange]);
+  const goToNext = useCallback(() => onChange(current + 1, "next"), [current, onChange]);
 
   return (
     <Flex align="center" gap={4}>
@@ -40,7 +42,7 @@ const CarouselNavigation: FC<CarouselNavigationProps> = ({ total, current, onCha
             "bg-theme-primary-600": index === current,
             "bg-theme-neutral-400": index !== current
           })}
-          onClick={() => onChange(index)}
+          onClick={() => onChange(index, "jump")}
         />
       ))}
       <IconButton

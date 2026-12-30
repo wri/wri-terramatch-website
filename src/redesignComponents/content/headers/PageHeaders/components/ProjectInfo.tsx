@@ -1,6 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { FC, useCallback } from "react";
 import Twemoji from "react-twemoji";
 
@@ -11,6 +10,7 @@ import { useGetExportEntityHandler } from "@/hooks/entity/useGetExportEntityHand
 import Button from "@/redesignComponents/actions/Buttons/Button/Button";
 import { ProgressTag, ProgressTagProps } from "@/redesignComponents/actions/Tags/ProgressTag/ProgressTag";
 import { ChevronRightIcon, DownloadIcon } from "@/redesignComponents/foundations/Icons";
+import { useRouter } from "@/router/useRouter";
 
 import DateRange from "./DateRange";
 import DescriptionHeader from "./DescriptionHeader";

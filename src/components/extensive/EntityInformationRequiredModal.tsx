@@ -1,7 +1,6 @@
-import { Flex, Text } from "@chakra-ui/react";
+import { Text } from "@chakra-ui/react";
 import { useT } from "@transifex/react";
 import { kebabCase } from "lodash";
-import { useRouter } from "next/router";
 import { FC } from "react";
 
 import { STEP_QUERY_PARAM } from "@/components/extensive/WizardForm/useFormNavigation";
@@ -9,7 +8,8 @@ import { FormEntity } from "@/connections/Form";
 import { useGetReadableEntityName } from "@/hooks/entity/useGetReadableEntityName";
 import { withReportOrigin } from "@/pages/reports/reportIndex.utils";
 import ModalConfirmation from "@/redesignComponents/containers/Modal/ModalConfirmation";
-import { InformationRequiredIcon } from "@/redesignComponents/foundations/Icons";
+import ModalWarningContent from "@/redesignComponents/containers/Modal/ModalWarningContent";
+import { useRouter } from "@/router/useRouter";
 import { EntityName, isReportModelName, SingularEntityName } from "@/types/common";
 
 type EntityInformationRequiredModalProps = {
@@ -54,9 +54,9 @@ const EntityInformationRequiredModal: FC<EntityInformationRequiredModalProps> = 
       open={open}
       onOpenChange={open => !open && handleClose()}
       title={t("Information Required")}
+      contentLayout="custom"
       content={
-        <Flex direction="column" align="center" gap={3}>
-          <InformationRequiredIcon color="warning.500" boxSize={"2rem"} />
+        <ModalWarningContent>
           <Text textStyle="400" color="neutral.900">
             {t(
               "A Reviewer requested additional details on this {entityName}. Please review the feedback provided and update the relevant fields.",
@@ -66,7 +66,7 @@ const EntityInformationRequiredModal: FC<EntityInformationRequiredModalProps> = 
           <Text textStyle="400" color="neutral.900">
             {feedback ?? t("No feedback provided")}
           </Text>
-        </Flex>
+        </ModalWarningContent>
       }
       buttonsPrimary={[
         {

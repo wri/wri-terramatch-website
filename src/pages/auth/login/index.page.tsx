@@ -1,6 +1,5 @@
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useT } from "@transifex/react";
-import { useRouter } from "next/router";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
@@ -9,6 +8,7 @@ import { useLogin } from "@/connections/Login";
 import { ToastType, useToastContext } from "@/context/toast.provider";
 import { useSetInviteToken } from "@/hooks/useInviteToken";
 import { useValueChanged } from "@/hooks/useValueChanged";
+import { useRouter } from "@/router/useRouter";
 
 import LoginLayout from "../layout";
 import LoginForm from "./components/LoginForm";
@@ -19,7 +19,7 @@ export type LoginFormDataType = {
 };
 
 export const LoginFormDataSchema = (t: any) => {
-  return yup.object<LoginFormDataType>({
+  return yup.object({
     email: yup.string().email().required(),
     password: yup.string().required(t("Password is required"))
   });
@@ -43,9 +43,8 @@ const LoginPage = () => {
 
     let redirectTarget: string | null = null;
 
-    if (returnUrl && typeof returnUrl === "string") {
-      redirectTarget = decodeURIComponent(returnUrl);
-    } else if (typeof window !== "undefined") {
+    // Bootstrap sends the user on to the return URL, along with the other redirects after signing in.
+    if (returnUrl == null && typeof window !== "undefined") {
       const savedUrl = localStorage.getItem("dashboardReturnUrl");
       if (savedUrl) {
         redirectTarget = savedUrl;
