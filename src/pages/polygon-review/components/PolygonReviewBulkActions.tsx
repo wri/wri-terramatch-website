@@ -1,4 +1,3 @@
-import { useT } from "@transifex/react";
 import { noop } from "lodash";
 import { FC, useCallback, useMemo } from "react";
 
@@ -42,7 +41,6 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
   selectedCount,
   visible
 }) => {
-  const t = useT();
   const { bulkActions, reviewActions } = actions;
   const { handleSystemValidationCompleteModalChange } = bulkActions;
   const { openPolygonEditDrawerByPolygonId } = actions;
@@ -106,7 +104,6 @@ const PolygonReviewBulkActions: FC<PolygonReviewBulkActionsProps> = ({
         itemCount={selectedCount}
         isBulkEditDrawerOpen={bulkActions.showBulkEditDrawer || actions.selectAllActions.isEditOpen}
         isAdminReview
-        submitLabel={t("Approve")}
         polygons={selectedRows}
         approvableCount={actions.approvableTotals?.count}
         isDownloading={actions.isDownloading}

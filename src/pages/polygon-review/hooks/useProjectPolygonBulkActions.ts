@@ -117,7 +117,6 @@ export const useProjectPolygonBulkActions = ({
     selectedSubmittablePolygons: selection.selectedSubmittablePolygons,
     selectedSubmittablePolygonUuids: selection.selectedSubmittablePolygonUuids,
     selectedOverlapFixSummary: NO_OVERLAP_FIX_SUMMARY,
-    hasSelectedOverlapFailure: false,
     clearBulkTableSelection,
     refetchPolygons,
     fetchAllValidationPages: skipValidationsFetch,

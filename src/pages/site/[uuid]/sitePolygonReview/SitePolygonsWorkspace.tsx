@@ -427,6 +427,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     handleInformationRequestedModalChange,
     handleMapPopupSubmitConfirmationModalChange,
     handleOpenDeletePolygonModal,
+    handleFixSelectedOverlaps,
     handleOpenSubmitPolygonsModal,
     handlePolygonApprovedModalChange,
     handlePolygonSubmittedModalChange,
@@ -451,7 +452,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     selectedSubmittablePolygons,
     selectedSubmittablePolygonUuids,
     selectedOverlapFixSummary,
-    hasSelectedOverlapFailure,
     clearBulkTableSelection,
     refetchPolygons,
     fetchAllValidationPages: fetchPageValidations,
@@ -658,13 +658,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
     isEmpty: shouldShowNoResults,
     rowCount: tablePolygonRows.length
   });
-  const bulkToolbarSubmitLabel = useMemo(() => {
-    if (hasSelectedOverlapFailure) return t("Fix Overlap");
-    return isAdminReview ? t("Approve") : t("Submit");
-  }, [hasSelectedOverlapFailure, isAdminReview, t]);
-  const isBulkSubmitDisabled =
-    !hasSelectedOverlapFailure &&
-    (isAdminReview || (hasPolygonSelection && selectedSubmittablePolygonUuids.length === 0));
+  const isBulkSubmitDisabled = isAdminReview || (hasPolygonSelection && selectedSubmittablePolygonUuids.length === 0);
 
   const loadingLabel = tableLockLabel ?? t("Loading polygons");
 
@@ -854,7 +848,6 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
           itemCount={selectedRows.length}
           isBulkEditDrawerOpen={showBulkEditDrawer}
           isAdminReview={isAdminReview}
-          submitLabel={bulkToolbarSubmitLabel}
           polygons={selectedRows}
           isDownloading={isDownloadingSelectedPolygons}
           isValidating={isValidatingPolygons}
@@ -865,6 +858,7 @@ const SitePolygonsWorkspaceContent: FC<SitePolygonsWorkspaceProps> = ({ site, va
           onEdit={handleBulkEditDetails}
           onRunValidation={handleBulkRunValidation}
           onSubmit={handleOpenSubmitPolygonsModal}
+          onFixOverlap={handleFixSelectedOverlaps}
           onOpenApproveModal={handleOpenApprovePolygonModal}
           onOpenRequestInformationModal={handleOpenRequestInformationModal}
           isOverlapFixAction={hasSelectedOverlapFailure}

@@ -44,7 +44,7 @@ const SubmitPolygons: FC<SubmitPolygonsProps> = ({ open, onOpenChange, eligibleC
           {skippedCount > 0 && (
             <Text textStyle="400" color="neutral.900">
               {t(
-                "{skippedCount} polygons are already Pending Approval, Approved, or failed validations and won't be submitted.",
+                "{skippedCount} polygons are already Pending Approval, Approved, or not validated yet and won't be submitted.",
                 { skippedCount }
               )}
             </Text>

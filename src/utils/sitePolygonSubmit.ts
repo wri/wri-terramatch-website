@@ -8,7 +8,7 @@ import type { SitePolygonLightDto } from "@/generated/v3/researchService/researc
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
-type SubmitBlockingReason = "approved" | "submitted" | "not-started" | "failed-validation";
+type SubmitBlockingReason = "approved" | "submitted" | "not-started";
 
 type SubmitValidationStatus = "not-started" | "failed" | "partial" | "passed";
 
@@ -45,11 +45,7 @@ export const getSitePolygonSubmitBlockingReason = (
     return "submitted";
   }
 
-  const validationStatus = normalizeSubmitValidationStatus(polygon?.validationStatus);
-  if (validationStatus === "failed") {
-    return "failed-validation";
-  }
-  if (validationStatus !== "passed" && validationStatus !== "partial") {
+  if (normalizeSubmitValidationStatus(polygon?.validationStatus) === "not-started") {
     return "not-started";
   }
 
@@ -77,8 +73,6 @@ export const getSingleSitePolygonSubmitTooltip = (
       return t("This polygon has already been approved.");
     case "submitted":
       return t("This polygon has already been submitted.");
-    case "failed-validation":
-      return t("Validation failed. Review and correct the issues before submitting.");
     case "not-started":
       return t("Run validation before submitting this polygon.");
     default:
@@ -115,7 +109,7 @@ export const getMultipleSitePolygonsSubmitTooltip = (
   );
 
   if (reasons.size > 1) {
-    return t("These polygons have already been approved, submitted or failed validations.");
+    return t("These polygons have already been approved or submitted, or still need validation.");
   }
 
   switch (Array.from(reasons)[0]) {
@@ -123,8 +117,6 @@ export const getMultipleSitePolygonsSubmitTooltip = (
       return t("These polygons have already been approved.");
     case "submitted":
       return t("These polygons have already been submitted.");
-    case "failed-validation":
-      return t("These polygons failed validation. Review and correct the issues before submitting.");
     case "not-started":
       return t("Run validation before submitting these polygons.");
     default:

@@ -22,7 +22,6 @@ export type PolygonBulkActionToolbarProps = {
   itemCount: number;
   isBulkEditDrawerOpen?: boolean;
   isAdminReview?: boolean;
-  submitLabel: string;
   isDownloading?: boolean;
   isValidating?: boolean;
   onCancel: () => void;
@@ -31,6 +30,7 @@ export type PolygonBulkActionToolbarProps = {
   onDownload: (format: PolygonDownloadFormat) => void;
   onEdit: () => void;
   onSubmit: () => void;
+  onFixOverlap?: () => void;
   onOpenApproveModal: () => void;
   onOpenRequestInformationModal: () => void;
   onRunValidation: () => void;
@@ -54,7 +54,6 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
   itemCount,
   isBulkEditDrawerOpen = false,
   isAdminReview = false,
-  submitLabel,
   isDownloading = false,
   isValidating = false,
   onCancel,
@@ -63,6 +62,7 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
   onDownload,
   onEdit,
   onSubmit,
+  onFixOverlap,
   onOpenApproveModal,
   onOpenRequestInformationModal,
   polygons,
@@ -76,15 +76,16 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
   const { setSidebarCollapseDisabled } = useLayoutShell();
   const isActionLocked = usePolygonActionLocked();
   const t = useT();
-  const isOverlapAutoFixUnavailable = isOverlapFixAction && !canAutoFixOverlap;
+  const canFixOverlap = isOverlapFixAction && canAutoFixOverlap;
 
   const reviewPolygons = useMemo(() => polygons.map(toReviewAvailabilityPolygon), [polygons]);
 
   const submitDisabledTooltip = useMemo(
-    () =>
-      isAdminReview || isOverlapFixAction ? undefined : getSitePolygonsSubmitTooltipIfNoneEligible(reviewPolygons, t),
-    [isAdminReview, isOverlapFixAction, reviewPolygons, t]
+    () => (isAdminReview ? undefined : getSitePolygonsSubmitTooltipIfNoneEligible(reviewPolygons, t)),
+    [isAdminReview, reviewPolygons, t]
   );
+  const canSubmit = !isAdminReview && !isSubmitDisabled && submitDisabledTooltip == null;
+  const isOverlapAutoFixUnavailable = isOverlapFixAction && !canAutoFixOverlap && !canSubmit;
 
   const isApproveDisabled = useMemo(
     () =>
@@ -166,49 +167,58 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
     [isActionLocked, onDelete, t]
   );
 
-  const primaryAction = useMemo(
-    () =>
-      isAdminReview
-        ? isApproveDisabled
-          ? {
-              // No selected polygon can be approved: Request information is the only action.
-              children: t("Request information"),
-              disabled: isActionLocked,
-              onClick: onOpenRequestInformationModal
-            }
-          : {
-              // At least one selected polygon can be approved: Approve is the main action.
-              mainActionLabel: t("Approve"),
-              mainActionOnClick: onOpenApproveModal,
-              disabled: isActionLocked,
-              otherActions: [
-                {
-                  label: t("Request information"),
-                  value: "request-information",
-                  onClick: onOpenRequestInformationModal
-                }
-              ]
-            }
+  const primaryAction = useMemo(() => {
+    if (isAdminReview) {
+      return isApproveDisabled
+        ? {
+            // No selected polygon can be approved: Request information is the only action.
+            children: t("Request information"),
+            disabled: isActionLocked,
+            onClick: onOpenRequestInformationModal
+          }
         : {
-            children: submitLabel,
-            disabled:
-              isActionLocked || isOverlapAutoFixUnavailable || isSubmitDisabled || submitDisabledTooltip != null,
-            onClick: onSubmit
-          },
-    [
-      isActionLocked,
-      isOverlapAutoFixUnavailable,
-      isSubmitDisabled,
-      isApproveDisabled,
-      onSubmit,
-      onOpenApproveModal,
-      onOpenRequestInformationModal,
-      submitDisabledTooltip,
-      submitLabel,
-      isAdminReview,
-      t
-    ]
-  );
+            // At least one selected polygon can be approved: Approve is the main action.
+            mainActionLabel: t("Approve"),
+            mainActionOnClick: onOpenApproveModal,
+            disabled: isActionLocked,
+            otherActions: [
+              {
+                label: t("Request information"),
+                value: "request-information",
+                onClick: onOpenRequestInformationModal
+              }
+            ]
+          };
+    }
+
+    if (canFixOverlap && canSubmit) {
+      // Fixing the overlap is still the suggested action, but the polygons can be submitted without it.
+      return {
+        mainActionLabel: t("Fix Overlap"),
+        mainActionOnClick: () => onFixOverlap?.(),
+        disabled: isActionLocked,
+        otherActions: [{ label: t("Submit"), value: "submit", onClick: onSubmit }]
+      };
+    }
+
+    if (isOverlapFixAction && !canSubmit) {
+      return { children: t("Fix Overlap"), disabled: isActionLocked || !canFixOverlap, onClick: onFixOverlap };
+    }
+
+    return { children: t("Submit"), disabled: isActionLocked || !canSubmit, onClick: onSubmit };
+  }, [
+    canFixOverlap,
+    canSubmit,
+    isActionLocked,
+    isAdminReview,
+    isApproveDisabled,
+    isOverlapFixAction,
+    onFixOverlap,
+    onOpenApproveModal,
+    onOpenRequestInformationModal,
+    onSubmit,
+    t
+  ]);
 
   const overlapTooltip = useMemo(
     () =>
@@ -244,7 +254,7 @@ const PolygonBulkActionToolbar = memo(function PolygonBulkActionToolbar({
       deleteAction={deleteAction}
       actions={toolbarActions}
       primaryAction={primaryAction}
-      infoTooltip={overlapTooltip ?? adminApproveTooltip ?? (isAdminReview ? undefined : submitDisabledTooltip)}
+      infoTooltip={overlapTooltip ?? adminApproveTooltip ?? (canFixOverlap ? undefined : submitDisabledTooltip)}
     />
   );
 });

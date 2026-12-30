@@ -121,7 +121,6 @@ type UseSitePolygonBulkActionsParams = {
   selectedSubmittablePolygons: SitePolygonLightDto[];
   selectedSubmittablePolygonUuids: string[];
   selectedOverlapFixSummary: OverlapFixSelectionSummary;
-  hasSelectedOverlapFailure: boolean;
   clearBulkTableSelection: () => void;
   refetchPolygons: () => Promise<unknown>;
   fetchAllValidationPages: FetchValidations;
@@ -147,7 +146,6 @@ export const useSitePolygonBulkActions = ({
   selectedSubmittablePolygons,
   selectedSubmittablePolygonUuids,
   selectedOverlapFixSummary,
-  hasSelectedOverlapFailure,
   clearBulkTableSelection,
   refetchPolygons,
   fetchAllValidationPages,
@@ -712,20 +710,18 @@ export const useSitePolygonBulkActions = ({
     [fixOverlaps, onOverlapFixResultsOpen, runPolygonBackgroundJob, t, toastLabels]
   );
 
-  const handleOpenSubmitPolygonsModal = useCallback(() => {
-    if (hasSelectedOverlapFailure) {
-      const overlapSummary = selectedOverlapFixSummary;
-      const fixableIds = overlapSummary.fixableCandidates.map(candidate => candidate.id);
-      const analyticsEntity = getAnalyticsEntity(fixableIds);
-      trackPolygonEvent("polygon_overlap_fix_clicked", {
-        ...getPolygonAnalyticsContext({ entityType: analyticsEntity.entityType, entityId: analyticsEntity.entityUuid }),
-        polygon_id: formatPolygonTargetId(fixableIds)
-      });
-      clearBulkTableSelection();
-      void handleOverlapFix(overlapSummary);
-      return;
-    }
+  const handleFixSelectedOverlaps = useCallback(() => {
+    const fixableIds = selectedOverlapFixSummary.fixableCandidates.map(candidate => candidate.id);
+    const analyticsEntity = getAnalyticsEntity(fixableIds);
+    trackPolygonEvent("polygon_overlap_fix_clicked", {
+      ...getPolygonAnalyticsContext({ entityType: analyticsEntity.entityType, entityId: analyticsEntity.entityUuid }),
+      polygon_id: formatPolygonTargetId(fixableIds)
+    });
+    clearBulkTableSelection();
+    void handleOverlapFix(selectedOverlapFixSummary);
+  }, [clearBulkTableSelection, getAnalyticsEntity, handleOverlapFix, selectedOverlapFixSummary]);
 
+  const handleOpenSubmitPolygonsModal = useCallback(() => {
     const submittableRowIdsSet = new Set(
       selectedSubmittablePolygons
         .map(p => p.polygonUuid ?? p.uuid)
@@ -752,10 +748,6 @@ export const useSitePolygonBulkActions = ({
     setSubmitPolygonConfirmationModal(true);
   }, [
     clearBulkTableSelection,
-    getAnalyticsEntity,
-    handleOverlapFix,
-    hasSelectedOverlapFailure,
-    selectedOverlapFixSummary,
     selectedRows,
     selectedSitePolygons.length,
     selectedSubmittablePolygonUuids,
@@ -1256,6 +1248,7 @@ export const useSitePolygonBulkActions = ({
     handleInformationRequestedModalChange,
     handleMapPopupSubmitConfirmationModalChange,
     handleOpenDeletePolygonModal,
+    handleFixSelectedOverlaps,
     handleOpenSubmitPolygonsModal,
     handlePolygonApprovedModalChange,
     handlePolygonSubmittedModalChange,
