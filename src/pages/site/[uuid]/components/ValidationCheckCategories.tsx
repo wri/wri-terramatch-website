@@ -7,6 +7,7 @@ import {
   VALIDATION_CHECKS,
   ValidationCheckCategory as CategoryKey
 } from "@/constants/validationChecks";
+import { useValidationCategoryLabels } from "@/hooks/translation/useValidationCheckLabels";
 import { useMessageValidators } from "@/hooks/useMessageValidations";
 import type { ValidationCheckResult } from "@/redesignComponents/status/ValidationCheck/ValidationCheck";
 import ValidationCheckCategory, {
@@ -33,12 +34,7 @@ const ValidationCheckCategories: FC<ValidationCheckCategoriesProps> = ({ items, 
   const t = useT();
   const { getFormatedExtraInfo } = useMessageValidators();
 
-  const titles: Record<CategoryKey, string> = {
-    geometry: t("Geometry"),
-    dataCompleteness: t("Data Completeness"),
-    goalReconciliation: t("Site and Project Goal Reconciliation"),
-    siteReportReconciliation: t("Site Report Reconciliation")
-  };
+  const titles = useValidationCategoryLabels();
 
   const checksByCategory = useMemo(() => {
     const checks: Record<CategoryKey, ValidationCategoryCheck[]> = {

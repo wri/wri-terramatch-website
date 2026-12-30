@@ -41,3 +41,5 @@ export const VALIDATION_CHECKS = {
 } as const satisfies Record<string, ValidationCheckDefinition>;
 
 export type ValidationCheckKey = keyof typeof VALIDATION_CHECKS;
+
+export const VALIDATION_CHECK_KEYS = Object.keys(VALIDATION_CHECKS) as ValidationCheckKey[];
