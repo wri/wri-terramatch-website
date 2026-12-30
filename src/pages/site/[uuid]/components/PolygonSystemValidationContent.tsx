@@ -26,7 +26,7 @@ import {
 import type { PolygonOverlapFixCallback, PolygonRunValidationCallback } from "./polygonEdit.types";
 import { isValidatablePolygon } from "./polygonTableRow.utils";
 import SubmissionValidationTags from "./SubmissionValidationTags";
-import ValidationDetail from "./ValidationDetail";
+import ValidationCheckCategories from "./ValidationCheckCategories";
 
 export type PolygonSystemValidationContentProps = {
   siteUuid: string;
@@ -34,6 +34,7 @@ export type PolygonSystemValidationContentProps = {
   treatValidationAsNotStarted?: boolean;
   onOverlapFixed?: PolygonOverlapFixCallback;
   onRunValidation?: PolygonRunValidationCallback;
+  onFixInEditor?: () => void;
 };
 
 const formatValidationCheckedAt = (date: Date): string => {
@@ -53,21 +54,14 @@ const PolygonSystemValidationContent: FC<PolygonSystemValidationContentProps> = 
   polygon,
   treatValidationAsNotStarted = false,
   onOverlapFixed,
-  onRunValidation
+  onRunValidation,
+  onFixInEditor
 }) => {
   const t = useT();
   const toastLabels = useMemo(() => getPolygonOperationToastLabels(t), [t]);
   const polygonUuid = polygon?.polygonUuid ?? undefined;
-  const {
-    items,
-    hasValidation,
-    isLoadingValidation,
-    failedCount,
-    totalItems,
-    lastValidationDate,
-    hasOverlaps,
-    fixabilityResult
-  } = usePolygonValidationCriteria(polygonUuid, polygon?.validationStatus);
+  const { items, hasValidation, isLoadingValidation, lastValidationDate, hasOverlaps, fixabilityResult } =
+    usePolygonValidationCriteria(polygonUuid, polygon?.validationStatus);
   const [pendingClipping, setPendingClipping] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
 
@@ -164,7 +158,12 @@ const PolygonSystemValidationContent: FC<PolygonSystemValidationContentProps> = 
         <Flex direction="column" gap={3} className="mt-4">
           {hasValidation ? (
             <>
-              <ValidationDetail failedCount={failedCount} totalItems={totalItems} items={items} />
+              <ValidationCheckCategories
+                key={polygonUuid}
+                items={items}
+                polygonName={polygon?.name ?? t("Unnamed Polygon")}
+                onFixInEditor={onFixInEditor}
+              />
               {lastValidationDate != null && (
                 <Text textStyle="200" color="neutral.700">
                   {t("Last check at {date}", { date: formatValidationCheckedAt(lastValidationDate) })}
