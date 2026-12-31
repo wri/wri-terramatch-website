@@ -29,6 +29,7 @@ type SummaryItemProps = {
   submitButtonText?: string;
   onCancel?: () => void;
   hideSubmitButton?: boolean;
+  primarySaveAndExit?: boolean;
   enableSaveChangesButton?: boolean;
   saveChanges: () => void;
   feedback?: string | null;
@@ -51,6 +52,7 @@ const SummaryItem: FC<SummaryItemProps> = ({
   submitButtonText,
   onCancel,
   hideSubmitButton,
+  primarySaveAndExit,
   enableSaveChangesButton,
   saveChanges,
   feedback,
@@ -109,7 +111,9 @@ const SummaryItem: FC<SummaryItemProps> = ({
         )}
         cancelButtonProps={onCancel == null ? undefined : { children: t("Cancel"), onClick: onCancel }}
         primaryButtonProps={
-          hideSubmitButton
+          primarySaveAndExit
+            ? { children: t("Save and Exit"), onClick: saveChanges, disabled: submitButtonDisable }
+            : hideSubmitButton
             ? undefined
             : {
                 children: submitButtonText ?? t("Submit"),
@@ -118,7 +122,9 @@ const SummaryItem: FC<SummaryItemProps> = ({
               }
         }
         secondaryButtonProps={
-          hideSubmitButton
+          primarySaveAndExit
+            ? undefined
+            : hideSubmitButton
             ? { children: t("Save and Exit"), onClick: onSaveAndExit }
             : entity?.model != "organisations"
             ? {

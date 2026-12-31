@@ -1,11 +1,9 @@
 import { Provider as ReduxProvider } from "react-redux";
 
 import { LAYERS_NAMES } from "@/constants/layers";
-import { CountriesProps } from "@/context/dashboard.provider";
 import { useModalContext } from "@/context/modal.provider";
 import TooltipGridMap from "@/pages/dashboard/components/TooltipGridMap";
 import { usePopupData } from "@/pages/dashboard/hooks/usePopupsData";
-import { useRouter } from "@/router/useRouter";
 import ApiSlice from "@/store/apiSlice";
 
 import type { PopupComponentProps } from "../Map.d";
@@ -13,29 +11,12 @@ import PopupMapImage from "./PopupMapImage";
 
 export const DashboardPopup = (event: PopupComponentProps) => {
   const { popupType, popupData, items, label, isoCountry, itemUuid, layerName, projectFullDto } = usePopupData(event);
-  const { popup, setFilters, dashboardCountries, dashboardMode } = event;
-  const router = useRouter();
+  const { popup, openProject, dashboardMode } = event;
   const { closeModal } = useModalContext();
 
   const learnMoreEvent = () => {
     if (itemUuid != null && layerName === LAYERS_NAMES.CENTROIDS) {
-      const projectCountry = projectFullDto?.level0Project?.[0];
-      const selectedCountry = dashboardCountries?.find(
-        (country: CountriesProps) => country.country_slug === projectCountry
-      );
-
-      if (selectedCountry != null) {
-        setFilters?.(prev => ({
-          ...prev,
-          uuid: itemUuid,
-          country: selectedCountry
-        }));
-
-        router.push({
-          pathname: "/dashboard",
-          query: { country: projectCountry, uuid: itemUuid }
-        });
-      }
+      openProject?.(itemUuid, projectFullDto?.level0Project?.[0]);
     }
 
     popup?.remove();

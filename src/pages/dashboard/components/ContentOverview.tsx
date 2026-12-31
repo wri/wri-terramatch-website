@@ -103,7 +103,7 @@ const ContentOverview = (props: ContentOverviewProps<RowData>) => {
   const modalMapFunctions = useBaseMap();
   const dashboardMapFunctions = useBaseMap();
   const { openModal, closeModal, setModalLoading } = useModalContext();
-  const { filters, setFilters, dashboardCountries } = useDashboardContext();
+  const { filters, setFilters, openProject } = useDashboardContext();
 
   const [dashboardMapLoaded, setDashboardMapLoaded] = useState(false);
   const [modalMapLoaded, setModalMapLoaded] = useState(false);
@@ -203,8 +203,7 @@ const ContentOverview = (props: ContentOverviewProps<RowData>) => {
           onModalMapLoadComplete={setModalMapLoaded}
           selectedProjectUuid={selectedProjectUuid}
           hasAccess={hasAccess}
-          setFilters={setFilters}
-          dashboardCountries={dashboardCountries}
+          openProject={openProject}
           translate={t}
           nonProfitProjectCount={projectCounts?.totalNonProfitCount ?? 0}
           enterpriseProjectCount={projectCounts?.totalEnterpriseCount ?? 0}
@@ -220,7 +219,6 @@ const ContentOverview = (props: ContentOverviewProps<RowData>) => {
     currentZoom,
     currentMapStyle,
     dashboardMapFunctions,
-    dashboardCountries,
     handleCloseExpandedMapModal,
     closeModal,
     hasAccess,
@@ -228,13 +226,20 @@ const ContentOverview = (props: ContentOverviewProps<RowData>) => {
     modalMapFunctions,
     modalMapLoaded,
     openModal,
+    openProject,
     projectCounts?.totalEnterpriseCount,
     projectCounts?.totalNonProfitCount,
     selectedProjectUuid,
-    setFilters,
     t,
     contentOverviewTexts.MAP_TOOLTIP
   ]);
+
+  const hasCountrySelection = filters.country.country_slug !== "";
+
+  const handleRowClick = useCallback(
+    ({ uuid }: RowData) => setFilters(hasCountrySelection ? { uuid } : { uuid: "", country: uuid }),
+    [hasCountrySelection, setFilters]
+  );
 
   const openActiveTableModal = useCallback(() => {
     openModal(
@@ -257,26 +262,13 @@ const ContentOverview = (props: ContentOverviewProps<RowData>) => {
             classNameWrapper="mobile:px-0"
             onRowClick={row => {
               closeModal(MODAL_EXPAND_ID);
-              if (row?.country) {
-                setFilters(prevValues => ({
-                  ...prevValues,
-                  uuid: (row.uuid ?? "") as string,
-                  country: dashboardCountries?.find(c => c.country_slug === row?.country) ?? prevValues.country
-                }));
-              }
-
-              if (row.uuid) {
-                setFilters(prevValues => ({
-                  ...prevValues,
-                  uuid: (row.uuid ?? "") as string
-                }));
-              }
+              handleRowClick(row);
             }}
           />
         </div>
       </ModalExpand>
     );
-  }, [columns, closeModal, dashboardCountries, data, isMobile, openModal, setFilters, textTooltipTable, titleTable]);
+  }, [columns, closeModal, data, handleRowClick, isMobile, openModal, textTooltipTable, titleTable]);
 
   const impactStoriesModalColumns = useMemo(
     () => buildImpactStoriesModalColumns(t, openStoryFromListItem),
@@ -393,33 +385,8 @@ const ContentOverview = (props: ContentOverviewProps<RowData>) => {
           columns={isMobile ? mobileTableColumns : columns}
           data={data}
           classNameWrapper="mobile:px-0"
-          onRowClick={row => {
-            if (row?.country && filters.country.id === 0) {
-              setFilters(prevValues => ({
-                ...prevValues,
-                uuid: "",
-                country: {
-                  country_slug: row.uuid as string,
-                  id: 1,
-                  data: {
-                    label: row.country?.split("_")[0] ?? "",
-                    icon: `/flags/${(row.uuid as string).toLowerCase()}.svg`
-                  }
-                }
-              }));
-              return;
-            }
-
-            if (row.uuid) {
-              setFilters(prevValues => ({
-                ...prevValues,
-                uuid: row.uuid
-              }));
-            }
-          }}
-          classNameTableWrapper={
-            filters.country.id === 0 ? "" : "!max-h-[391px] lg:!max-h-[423px] wide:!max-h-[457  px]"
-          }
+          onRowClick={handleRowClick}
+          classNameTableWrapper={!hasCountrySelection ? "" : "!max-h-[391px] lg:!max-h-[423px] wide:!max-h-[457  px]"}
           variant={VARIANT_TABLE_DASHBOARD_COUNTRIES}
         />
       </PageCard>

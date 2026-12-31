@@ -6,7 +6,7 @@ import { MapFunctions } from "@/components/elements/Map-mapbox/Map.d";
 import { MapStyle } from "@/components/elements/Map-mapbox/MapControls/types";
 import { buildDashboardMapProps } from "@/components/elements/Map-mapbox/mapProps.builders";
 import LoadingContainerOpacity from "@/components/generic/Loading/LoadingContainerOpacity";
-import { CountriesProps, DashboardFilters } from "@/context/dashboard.provider";
+import { OpenDashboardProject } from "@/context/dashboard.provider";
 
 export type DashboardExpandedMapModalContentProps = {
   modalMapFunctions: MapFunctions;
@@ -21,8 +21,7 @@ export type DashboardExpandedMapModalContentProps = {
   onModalMapLoadComplete: (loaded: boolean) => void;
   selectedProjectUuid: string | undefined;
   hasAccess?: boolean;
-  setFilters: DashboardFilters;
-  dashboardCountries: CountriesProps[];
+  openProject: OpenDashboardProject;
   translate: (key: string, options?: Record<string, string | number>) => string;
   nonProfitProjectCount: number;
   enterpriseProjectCount: number;
@@ -43,8 +42,7 @@ export function DashboardExpandedMapModalContent({
   onModalMapLoadComplete,
   selectedProjectUuid,
   hasAccess,
-  setFilters,
-  dashboardCountries,
+  openProject,
   translate,
   nonProfitProjectCount,
   enterpriseProjectCount,
@@ -85,7 +83,7 @@ export function DashboardExpandedMapModalContent({
             setLoader: onModalMapLoadComplete,
             projectUUID: selectedProjectUuid,
             hasAccess,
-            dashboardContext: { setFilters, dashboardCountries, dashboardMode: "modal" },
+            dashboardContext: { openProject, dashboardMode: "modal" },
             className: "custom-popup-close-button !h-full",
             initialTileVersion,
             initialPolygonFingerprint

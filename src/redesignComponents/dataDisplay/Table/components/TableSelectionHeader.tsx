@@ -70,16 +70,15 @@ const TableSelectionHeader: FC<TableSelectionHeaderProps> = ({
           {resolvedLabels.excluded(excludedCount.toLocaleString())}
         </Text>
       )}
-      {isEverythingSelected ? (
+      {canSelectAll && (
+        <Button variant="outline" size="small" onClick={onSelectAll}>
+          {resolvedLabels.selectAll(total)}
+        </Button>
+      )}
+      {isAllSelected && (
         <Button variant="outline" size="small" onClick={onUndo}>
           {resolvedLabels.undo}
         </Button>
-      ) : (
-        (canSelectAll || hasExclusions) && (
-          <Button variant="outline" size="small" onClick={onSelectAll}>
-            {resolvedLabels.selectAll(total)}
-          </Button>
-        )
       )}
     </Flex>
   );
