@@ -37,6 +37,7 @@ type ProjectContextPickerContentProps = {
 
 type ProjectContextPickerProps = ProjectContextPickerContentProps & {
   open: boolean;
+  isProjectLoading: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -172,7 +173,12 @@ const ProjectContextPickerContent: FC<
   );
 };
 
-const ProjectContextPicker: FC<ProjectContextPickerProps> = ({ open, onOpenChange, ...contentProps }) => {
+const ProjectContextPicker: FC<ProjectContextPickerProps> = ({
+  open,
+  isProjectLoading,
+  onOpenChange,
+  ...contentProps
+}) => {
   const t = useT();
   const { filters, selectedProject } = contentProps;
   const getLabel = useProjectFacetLabels();
@@ -186,7 +192,7 @@ const ProjectContextPicker: FC<ProjectContextPickerProps> = ({ open, onOpenChang
   return (
     <HighLevelPopoverSelector
       open={open}
-      placeholder={t("Select a project")}
+      placeholder={isProjectLoading ? t("Loading project...") : t("Select a project")}
       value={selectedProject?.name}
       subtitle={subtitle}
       width="25rem"

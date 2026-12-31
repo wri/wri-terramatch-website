@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { NavigationType, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { useStableProps } from "@/hooks/useStableProps";
@@ -9,6 +9,13 @@ export type UrlFilters<K extends string> = Record<K, string[]>;
 
 /** The query string values for a single value filter: none when it's empty. */
 export const toUrlValue = (value: string) => (value === "" ? [] : [value]);
+
+const FILTER_CHANGE_STATE = { isFilterChange: true };
+
+export const useIsFilterChangeUrl = (): boolean => {
+  const { state } = useLocation();
+  return useNavigationType() === NavigationType.Replace && state?.isFilterChange === true;
+};
 
 /**
  * Filter state kept in the query string, so that a page refresh or a copied link keeps it. The URL is the
@@ -44,7 +51,7 @@ export const useUrlFilters = <K extends string>(keys: readonly K[]) => {
 
       // A second change before the next render then builds on this one.
       searchRef.current = `?${nextSearch}`;
-      navigate({ search: nextSearch }, { replace: true, preventScrollReset: true });
+      navigate({ search: nextSearch }, { replace: true, preventScrollReset: true, state: FILTER_CHANGE_STATE });
     },
     [navigate, searchRef]
   );

@@ -82,7 +82,15 @@ type PolygonReviewIndexContentProps = {
 };
 
 const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ projectContext }) => {
-  const { selectedProject, filters, userSetFacets, setFacetValues, applyProject } = projectContext;
+  const {
+    selectedProject,
+    isProjectLoading,
+    filters,
+    userSetFacets,
+    setFacetValues,
+    applyProject,
+    clearProjectContext
+  } = projectContext;
   const t = useT();
   const router = useRouter();
   const [isUserLoaded, { isAdmin }] = useMyUser();
@@ -340,10 +348,10 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ project
   );
   const selectProjectFromMap = useCallback((uuid: string) => selectProject(uuid, "map"), [selectProject]);
 
-  const clearProjectContext = useCallback(() => {
+  const handleClearProject = useCallback(() => {
     markFilterReset("silent");
-    projectContext.clearProjectContext();
-  }, [markFilterReset, projectContext]);
+    clearProjectContext();
+  }, [clearProjectContext, markFilterReset]);
 
   const { setPolygonData, resetSiteMapInteractionState, editPhotoDetailsMediaUuid, setEditPhotoDetailsMediaUuid } =
     useMapAreaContext();
@@ -432,10 +440,11 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ project
             filterOptions={filterOptions}
             filters={filters}
             selectedProject={selectedProject}
+            isProjectLoading={isProjectLoading}
             onOpenChange={setIsPickerOpen}
             onFacetChange={setFacetValues}
             onSelectProject={selectProject}
-            onClear={clearProjectContext}
+            onClear={handleClearProject}
           />
         }
       />
@@ -452,6 +461,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ project
             search={sitePolygonFilter.search}
             searchQuery={searchQuery}
             searchInputKey={searchInputKey}
+            isProjectLoading={isProjectLoading}
             isLocked={polygonBulkActions.isTableLocked}
             onSearchChange={setSearchQuery}
             onApplyFilters={setPolygonFilters}
@@ -460,6 +470,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ project
           <PolygonReviewMap
             projects={projects}
             selectedProject={selectedProject}
+            isProjectLoading={isProjectLoading}
             siteUuids={siteUuids}
             polygonFilter={sitePolygonFilter}
             polygonTableHighlight={polygonTableHighlight}
@@ -505,7 +516,8 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ project
                 onDrawPolygon={startNewPolygonFlow}
                 onUpload={openUploadModal}
               />
-              {selectedProject == null || (hasNoMatchingPolygons && !polygonBulkActions.isTableLocked) ? (
+              {(selectedProject == null && !isProjectLoading) ||
+              (hasNoMatchingPolygons && !polygonBulkActions.isTableLocked) ? (
                 <Flex
                   direction="column"
                   overflow="hidden"
@@ -524,7 +536,7 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ project
               ) : (
                 <SitePolygonTableSection
                   tableContainerRef={tableContainerRef}
-                  isSitePolygonsLoading={!polygonsLoaded || polygonBulkActions.isTableLocked}
+                  isSitePolygonsLoading={isProjectLoading || !polygonsLoaded || polygonBulkActions.isTableLocked}
                   polygonRows={polygonRows}
                   columns={columns}
                   selectedRows={selectedRows}

@@ -19,6 +19,7 @@ type PolygonReviewToolbarProps = {
   search?: string;
   searchQuery: string;
   searchInputKey: number;
+  isProjectLoading: boolean;
   isLocked: boolean;
   onSearchChange: (search: string) => void;
   onApplyFilters: (filters: PolygonFilterState) => void;
@@ -35,6 +36,7 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
   search,
   searchQuery,
   searchInputKey,
+  isProjectLoading,
   isLocked,
   onSearchChange,
   onApplyFilters,
@@ -70,7 +72,9 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
         }}
         selectedFilters={activeFilterLabels}
         lockedMessage={
-          projectUuid == null
+          isProjectLoading
+            ? t("Loading polygons...")
+            : projectUuid == null
             ? t("Select a project to search and filter polygons")
             : isLocked || isActionLocked
             ? t("Search and filters are unavailable while polygons are processing")

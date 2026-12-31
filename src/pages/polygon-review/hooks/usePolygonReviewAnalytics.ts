@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
+import { useIsFilterChangeUrl } from "@/hooks/useUrlFilters";
 import type { SortColumn } from "@/redesignComponents/dataDisplay/Table/tableUtils";
 import {
   trackPolygonsIndexFiltersChanged,
@@ -36,6 +37,7 @@ export const usePolygonReviewAnalytics = ({
   selectedRows,
   selectAllCounts
 }: UsePolygonReviewAnalyticsParams) => {
+  const isFilterChangeUrl = useIsFilterChangeUrl();
   const previousFiltersRef = useRef(polygonFilters);
   const nextFilterChangeSourceRef = useRef<PolygonFilterChangeSource>("user");
 
@@ -51,10 +53,10 @@ export const usePolygonReviewAnalytics = ({
     const source = nextFilterChangeSourceRef.current;
     nextFilterChangeSourceRef.current = "user";
 
-    if (previous === polygonFilters || source === "silent") return;
+    if (previous === polygonFilters || source === "silent" || !isFilterChangeUrl) return;
 
     trackPolygonsIndexFiltersChanged({ previous, next: polygonFilters, clearedAll: source === "cleared_all" });
-  }, [polygonFilters]);
+  }, [isFilterChangeUrl, polygonFilters]);
 
   const lastTrackedSearchRef = useRef(search);
   useEffect(() => {

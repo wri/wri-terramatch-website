@@ -5,7 +5,8 @@ import { useLightSite } from "@/connections/Entity";
 import { useProjectMapIndex } from "@/connections/ProjectMapIndex";
 import type { ProjectMapEntryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useStableProps } from "@/hooks/useStableProps";
-import { useUrlFilters } from "@/hooks/useUrlFilters";
+import { UrlFilters, useIsFilterChangeUrl, useUrlFilters } from "@/hooks/useUrlFilters";
+import { useValueChanged } from "@/hooks/useValueChanged";
 
 import {
   EMPTY_POLYGON_FILTER_URL,
@@ -27,14 +28,21 @@ const toProjectUrl = (project: ProjectMapEntryDto, currentFilters: ProjectContex
   ...pick(getProjectFacetFilters(project, currentFilters), PICKER_FACETS)
 });
 
+const getUserSetFacets = (urlFilters: UrlFilters<(typeof URL_KEYS)[number]>) =>
+  urlFilters.projectUuid.length > 0 ? [] : PICKER_FACETS.filter(facet => urlFilters[facet].length > 0);
+
 export const useProjectContext = (enabled: boolean) => {
   const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(URL_KEYS);
   const filters = useStableProps<ProjectContextFilters>(
     useMemo(() => ({ ...EMPTY_PROJECT_CONTEXT_FILTERS, ...pick(urlFilters, PICKER_FACETS) }), [urlFilters])
   );
   const [userSetFacets, setUserSetFacets] = useState<PickerFacet[]>([]);
+  const isFilterChangeUrl = useIsFilterChangeUrl();
+  useValueChanged(urlFilters, () => {
+    if (!isFilterChangeUrl) setUserSetFacets(getUserSetFacets(urlFilters));
+  });
 
-  const [, { data: allProjects }] = useProjectMapIndex({ enabled, filter: ALL_PROJECTS_QUERY });
+  const [areProjectsLoaded, { data: allProjects }] = useProjectMapIndex({ enabled, filter: ALL_PROJECTS_QUERY });
   const projectUuid = urlFilters.projectUuid[0];
   const selectedProject = useMemo(
     () => allProjects?.projects.find(({ uuid }) => uuid === projectUuid) ?? null,
@@ -42,13 +50,25 @@ export const useProjectContext = (enabled: boolean) => {
   );
 
   const linkedSiteUuid = projectUuid == null ? urlFilters.siteUuid[0] : undefined;
-  const [, { data: linkedSite }] = useLightSite({ id: linkedSiteUuid, enabled: enabled && linkedSiteUuid != null });
+  const [isLinkedSiteLoaded, { data: linkedSite }] = useLightSite({
+    id: linkedSiteUuid,
+    enabled: enabled && linkedSiteUuid != null
+  });
+  const linkedProject = useMemo(
+    () =>
+      linkedSiteUuid == null || linkedSite == null
+        ? undefined
+        : allProjects?.projects.find(({ uuid }) => uuid === linkedSite.projectUuid),
+    [allProjects, linkedSite, linkedSiteUuid]
+  );
   useEffect(() => {
-    if (linkedSiteUuid == null || linkedSite == null) return;
+    if (linkedProject != null) setUrlFilters(toProjectUrl(linkedProject, filters));
+  }, [filters, linkedProject, setUrlFilters]);
 
-    const project = allProjects?.projects.find(({ uuid }) => uuid === linkedSite.projectUuid);
-    if (project != null) setUrlFilters(toProjectUrl(project, filters));
-  }, [allProjects, filters, linkedSite, linkedSiteUuid, setUrlFilters]);
+  const isProjectLoading =
+    linkedProject != null ||
+    (projectUuid != null && !areProjectsLoaded) ||
+    (linkedSiteUuid != null && !(areProjectsLoaded && isLinkedSiteLoaded));
 
   const setFacetValues = useCallback(
     (facet: PickerFacet, values: string[]) => {
@@ -68,7 +88,15 @@ export const useProjectContext = (enabled: boolean) => {
     setUserSetFacets([]);
   }, [setUrlFilters]);
 
-  return { selectedProject, filters, userSetFacets, setFacetValues, applyProject, clearProjectContext };
+  return {
+    selectedProject,
+    isProjectLoading,
+    filters,
+    userSetFacets,
+    setFacetValues,
+    applyProject,
+    clearProjectContext
+  };
 };
 
 export type ProjectContext = ReturnType<typeof useProjectContext>;
