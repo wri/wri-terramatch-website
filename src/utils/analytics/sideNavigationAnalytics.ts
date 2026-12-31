@@ -10,7 +10,8 @@ export type SideNavItem =
   | "polygons"
   | "nurseries"
   | "reports"
-  | "opportunities";
+  | "opportunities"
+  | "tasks";
 export type SideNavState = "expanded" | "collapsed";
 export type SideNavInputMethod = "mouse" | "keyboard" | "touch";
 export type SideNavOpenMode = "same_tab" | "new_tab";

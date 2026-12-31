@@ -29,6 +29,7 @@ const PAGES: RouteObject[] = [
   page("/my-projects", () => import("@/pages/my-projects/index.page")),
   page("/opportunities", () => import("@/pages/opportunities/index.page")),
   page("/polygon-review", () => import("@/pages/polygon-review/index.page")),
+  page("/tasks", () => import("@/pages/tasks/index.page")),
 
   page("/admin/*", () => import("@/pages/admin/index.page")),
   page("/admin/auth/reset-password", () => import("@/pages/admin/auth/reset-password/index.page")),

@@ -106,6 +106,8 @@ const NavbarMobileDrawer: FC<NavbarMobileDrawerProps> = ({
                     {group.links.map(link => (
                       <SideNavigationItem
                         key={link.label}
+                        // Only Tasks reports its clicks from this menu.
+                        navItem={link.navItem === "tasks" ? link.navItem : undefined}
                         icon={link.icon}
                         label={link.label}
                         href={link.href}

@@ -22,6 +22,7 @@ import {
   trackSideNavItemClicked,
   trackSideNavTooltipViewed
 } from "@/utils/analytics/sideNavigationAnalytics";
+import { recordSideNavigationClick } from "@/utils/analytics/visitHistory";
 
 import { useIsRouteActive } from "./useIsRouteActive";
 import { useSideNavUserRole } from "./useSideNavUserRole";
@@ -101,13 +102,22 @@ const SideNavigationLinkItem: FC<SideNavigationLinkItemProps> = ({
     });
   };
 
+  const recordEntryClick = (opensNewTab: boolean) => recordSideNavigationClick(href.split("?")[0], opensNewTab);
+
   // Middle-click never fires onClick, only auxclick.
   const handleLinkAuxClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.button === 1) trackItemClick(event);
+    if (event.button !== 1) return;
+    trackItemClick(event);
+    recordEntryClick(true);
   };
+
+  // "Open in new tab" from the context menu fires no click.
+  const handleLinkContextMenu = () => recordEntryClick(true);
 
   const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     trackItemClick(event);
+    // Shift opens a new window, which starts a new visit like a new tab does.
+    recordEntryClick(getSideNavOpenMode(event) === "new_tab" || event.shiftKey);
     if (router.pathname !== href.split("?")[0]) return;
     event.preventDefault();
     resetPage();
@@ -150,6 +160,7 @@ const SideNavigationLinkItem: FC<SideNavigationLinkItemProps> = ({
           className="min-w-0 flex-1 after:absolute after:-inset-0.5 after:rounded-md focus:outline-none"
           onClick={handleLinkClick}
           onAuxClick={handleLinkAuxClick}
+          onContextMenu={handleLinkContextMenu}
           onMouseEnter={() => startTooltipTimer("hover")}
           onMouseLeave={clearTooltipTimer}
           onFocus={handleFocus}
