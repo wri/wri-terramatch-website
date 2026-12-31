@@ -84,6 +84,7 @@ describe("polygon filter URL conversion", () => {
 
   it("round trips the search and filters", () => {
     const state = filters({
+      sites: [{ value: "site-1", label: "site-1" }],
       polygonStatus: ["approved", "draft"],
       validationStatus: ["failed"],
       plantStartFrom: "2024-01-01",

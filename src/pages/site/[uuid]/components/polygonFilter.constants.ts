@@ -159,12 +159,10 @@ export const RESTORATION_PRACTICE_VALUES: restorationStrategyType[] = [
   "direct-seeding"
 ];
 
-/**
- * The URL query params that hold the search term and filters of a site's polygon table. The site filter isn't
- * kept: the table is already scoped to its site.
- */
+/** The URL query params that hold the search term and filters of a polygon table. */
 export const POLYGON_FILTER_URL_KEYS = [
   "search",
+  "siteUuid",
   "polygonStatus",
   "validationStatus",
   "plantStartFrom",
@@ -195,7 +193,7 @@ const URL_FLAG = "true";
 export const fromPolygonFilterUrl = (url: PolygonFilterUrlFilters) => ({
   search: url.search[0] ?? "",
   filters: {
-    ...EMPTY_POLYGON_FILTERS,
+    sites: url.siteUuid.map(uuid => ({ value: uuid, label: uuid })),
     polygonStatus: allowedValues(POLYGON_STATUSES, url.polygonStatus),
     validationStatus: allowedValues(POLYGON_VALIDATION_STATUSES, url.validationStatus),
     plantStartFrom: url.plantStartFrom[0] ?? "",
@@ -212,6 +210,7 @@ export const fromPolygonFilterUrl = (url: PolygonFilterUrlFilters) => ({
 });
 
 export const toPolygonFilterUrl = (filters: PolygonFilterState): Omit<PolygonFilterUrlFilters, "search"> => ({
+  siteUuid: filters.sites.map(({ value }) => value),
   polygonStatus: filters.polygonStatus,
   validationStatus: filters.validationStatus,
   plantStartFrom: toUrlValue(filters.plantStartFrom),
@@ -225,3 +224,8 @@ export const toPolygonFilterUrl = (filters: PolygonFilterState): Omit<PolygonFil
   hasDisturbance: filters.hasDisturbance ? [URL_FLAG] : [],
   showDeleted: filters.showDeleted ? [URL_FLAG] : []
 });
+
+export const EMPTY_POLYGON_FILTER_URL: PolygonFilterUrlFilters = {
+  ...toPolygonFilterUrl(EMPTY_POLYGON_FILTERS),
+  search: []
+};

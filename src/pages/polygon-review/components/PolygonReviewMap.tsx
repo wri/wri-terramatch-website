@@ -24,9 +24,12 @@ import { getProjectMarkersBbox, toProjectMarkerPoints } from "../utils/projectMa
 
 const NO_POLYGONS: SitePolygonMapEntryDto[] = [];
 
+const NO_PROJECTS: ProjectMapEntryDto[] = [];
+
 type PolygonReviewMapProps = {
   projects: ProjectMapEntryDto[];
   selectedProject: ProjectMapEntryDto | null;
+  isProjectLoading: boolean;
   siteUuids: string[];
   polygonFilter: SitePolygonMapIndexFilter;
   polygonTableHighlight: ComponentProps<typeof MapContainer>["polygonTableHighlight"];
@@ -45,6 +48,7 @@ type PolygonReviewMapProps = {
 const PolygonReviewMap: FC<PolygonReviewMapProps> = ({
   projects,
   selectedProject,
+  isProjectLoading,
   siteUuids,
   polygonFilter,
   polygonTableHighlight,
@@ -89,13 +93,14 @@ const PolygonReviewMap: FC<PolygonReviewMapProps> = ({
 
   const mapIndexPolygons = projectUuid != null ? projectPolygons : hasPolygonLayers ? NO_POLYGONS : undefined;
 
+  const visibleProjects = isProjectLoading ? NO_PROJECTS : projects;
   const projectMarkers = useMemo(
-    () => (selectedProject != null ? undefined : toProjectMarkerPoints(projects)),
-    [projects, selectedProject]
+    () => (selectedProject != null ? undefined : toProjectMarkerPoints(visibleProjects)),
+    [selectedProject, visibleProjects]
   );
   const markersBbox = useMemo(
-    () => getProjectMarkersBbox(toProjectMarkerPoints(selectedProject != null ? [selectedProject] : projects)),
-    [projects, selectedProject]
+    () => getProjectMarkersBbox(toProjectMarkerPoints(selectedProject != null ? [selectedProject] : visibleProjects)),
+    [selectedProject, visibleProjects]
   );
   // In the deleted audit view, zoom to the deleted polygons themselves (matches the site page), not the active ones.
   const deletedPolygonUuids = useMemo(() => {
@@ -132,7 +137,9 @@ const PolygonReviewMap: FC<PolygonReviewMapProps> = ({
       maxHeight={600}
     >
       <Box position="relative" flex="1" className={getPolygonMapEditClassName(isEditPolygonOpen, true)}>
-        <LoadingMap loading={projectUuid != null && projectPolygons == null && polygonLoadFailure == null} />
+        <LoadingMap
+          loading={isProjectLoading || (projectUuid != null && projectPolygons == null && polygonLoadFailure == null)}
+        />
         <MapContainer
           championsMap
           mapFunctions={mapFunctions}

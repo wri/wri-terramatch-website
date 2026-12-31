@@ -7,13 +7,7 @@ import { useProjectFilterOptions } from "@/connections/ProjectFilterOptions";
 import { useReportingFrameworks } from "@/connections/ReportingFramework";
 import { getProjectCohortOptions } from "@/constants/options/cohort";
 
-import {
-  EMPTY_PROJECT_CONTEXT_FILTERS,
-  ProjectContextFacet,
-  toProjectFilterQuery
-} from "../utils/projectContextFilter";
-
-const ALL_PROJECTS_QUERY = toProjectFilterQuery(EMPTY_PROJECT_CONTEXT_FILTERS);
+import { ALL_PROJECTS_QUERY, ProjectContextFacet } from "../utils/projectContextFilter";
 
 export const useProjectFacetLabels = () => {
   const t = useT();

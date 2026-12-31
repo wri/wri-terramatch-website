@@ -223,7 +223,10 @@ export const loadSiteIndex = connectionLoader(indexSiteConnection);
 export const useSiteIndex = connectionHook(indexSiteConnection);
 export const useCreateSite = creationHook(createEntityCreateConnection<SiteFullDto, SiteCreateData>("sites"));
 const lightSiteConnection = createEntityGetConnection<SiteLightDto, SiteUpdateData>("sites");
+export const loadLightSite = connectionLoader(lightSiteConnection);
 export const useLightSite = connectionHook(lightSiteConnection);
+const siteListConnection = v3Resource("sites").list<SiteLightDto>().buildConnection();
+export const useLightSiteList = connectionHook(siteListConnection);
 
 // Nurseries
 const fullNurseryConnection = createEntityGetConnection<NurseryFullDto, EntityUpdateData>("nurseries");

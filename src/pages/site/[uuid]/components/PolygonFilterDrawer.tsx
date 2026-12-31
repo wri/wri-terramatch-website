@@ -2,7 +2,7 @@ import type { DateValue } from "@ark-ui/react";
 import { Flex } from "@chakra-ui/react";
 import { CalendarDate } from "@internationalized/date";
 import { useT } from "@transifex/react";
-import React, { FC, useCallback, useEffect, useMemo, useState } from "react";
+import React, { FC, useCallback, useMemo, useState } from "react";
 
 import { PolygonEntityScopeProps } from "@/connections/SitePolygons";
 import { useRestorationPracticeLabels } from "@/hooks/translation/useRestorationPracticeLabels";
@@ -13,6 +13,7 @@ import { useTargetLandUseLabels } from "@/hooks/translation/useTargetLandUseLabe
 import { useTargetLandUseOptions } from "@/hooks/translation/useTargetLandUseOptions";
 import { useValidationStatusLabels } from "@/hooks/translation/useValidationStatusLabels";
 import { useValidationStatusOptions } from "@/hooks/translation/useValidationStatusOptions";
+import { useValueChanged } from "@/hooks/useValueChanged";
 import SiteFilterCombobox from "@/pages/polygon-review/components/SiteFilterCombobox";
 import ButtonGroup from "@/redesignComponents/actions/Buttons/ButtonGroup/ButtonGroup";
 import FeedbackTag from "@/redesignComponents/actions/Tags/FeedbackTag/FeedbackTag";
@@ -97,11 +98,13 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
   const targetLandUseLabels = useTargetLandUseLabels();
   const [draftFilters, setDraftFilters] = useState<PolygonFilterState>(filters);
 
-  useEffect(() => {
-    if (open === true) {
-      setDraftFilters(filters);
-    }
-  }, [filters, open]);
+  useValueChanged(open, () => {
+    if (open === true) setDraftFilters(filters);
+  });
+  const draftSites = useMemo(
+    () => draftFilters.sites.map(site => filters.sites.find(({ value }) => value === site.value) ?? site),
+    [draftFilters.sites, filters.sites]
+  );
 
   const facetCounts = usePolygonFilterFacetCounts({
     scope: facetCountScope,
@@ -285,7 +288,7 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                 <FilterCard label={t("Site")}>
                   <SiteFilterCombobox
                     projectUuid={siteFilterProjectUuid}
-                    value={draftFilters.sites}
+                    value={draftSites}
                     onChange={handleSiteChange}
                   />
                 </FilterCard>
