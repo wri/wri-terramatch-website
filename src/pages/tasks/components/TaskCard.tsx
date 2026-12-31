@@ -14,6 +14,7 @@ import EllipsisDivider from "@/redesignComponents/miscellaneous/Dividers/Ellipsi
 import SimpleDivider from "@/redesignComponents/miscellaneous/Dividers/SimpleDivider";
 import Avatar from "@/redesignComponents/navigation/Avatar/Avatar";
 import { useRouter } from "@/router/useRouter";
+import { trackTaskActionClicked } from "@/utils/analytics/tasksAnalytics";
 import {
   getUserTaskProgress,
   getUserTaskSection,
@@ -62,6 +63,7 @@ const TaskCard: FC<TaskCardProps> = ({ task, countryName }) => {
   const senderName = `${sentBy.firstName} ${sentBy.lastName}`;
 
   const openReports = useCallback(() => {
+    trackTaskActionClicked(task, "view_reports");
     const period = getReportingPeriod(dueAt);
     router.push(
       getReportsIndexUrl("project", projectUuid, {
@@ -74,7 +76,7 @@ const TaskCard: FC<TaskCardProps> = ({ task, countryName }) => {
         }
       })
     );
-  }, [dueAt, progress.state, projectUuid, router]);
+  }, [dueAt, progress.state, projectUuid, router, task]);
 
   return (
     <Flex

@@ -26,7 +26,8 @@ type TasksFilterDrawerProps = {
   open: boolean;
   filters: TasksFilters;
   options: TasksFilterOptions;
-  onApplyFilters: (filters: TasksFilters) => void;
+  /** `clearedAll` is true when the filters were emptied with "Clear all". */
+  onApplyFilters: (filters: TasksFilters, clearedAll: boolean) => void;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -36,9 +37,12 @@ const TasksFilterDrawer: FC<TasksFilterDrawerProps> = ({ open, filters, options,
   const projectItems = useMemo(() => toItems(options.projects), [options.projects]);
   const countryItems = useMemo(() => toItems(options.countries), [options.countries]);
   const [draft, setDraft] = useState(filters);
+  const [isClearAllPressed, setIsClearAllPressed] = useState(false);
 
   useEffect(() => {
-    if (open) setDraft(filters);
+    if (!open) return;
+    setDraft(filters);
+    setIsClearAllPressed(false);
   }, [filters, open]);
 
   const setDraftValues = useCallback(
@@ -64,8 +68,14 @@ const TasksFilterDrawer: FC<TasksFilterDrawerProps> = ({ open, filters, options,
     setDraft(current => ({ ...current, [key]: without(current[key], value) }));
   }, []);
 
-  const clearDraftFilters = useCallback(() => setDraft(EMPTY_TASKS_FILTERS), []);
-  const applyDraftFilters = useCallback(() => onApplyFilters(draft), [draft, onApplyFilters]);
+  const clearDraftFilters = useCallback(() => {
+    setDraft(EMPTY_TASKS_FILTERS);
+    setIsClearAllPressed(true);
+  }, []);
+  const applyDraftFilters = useCallback(
+    () => onApplyFilters(draft, isClearAllPressed && TASKS_FILTER_KEYS.every(key => draft[key].length === 0)),
+    [draft, isClearAllPressed, onApplyFilters]
+  );
 
   return (
     <IndexFilterDrawer

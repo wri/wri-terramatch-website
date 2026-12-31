@@ -1,14 +1,17 @@
 import { useT } from "@transifex/react";
 import { groupBy, isEqual } from "lodash";
-import { FC, useCallback, useMemo } from "react";
+import { FC, useCallback, useEffect, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
 
 import PageContent from "@/components/extensive/PageElements/PageContent/PageContent";
 import { useGadmOptions } from "@/connections/Gadm";
 import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
+import { useSearchTracking } from "@/hooks/useSearchTracking";
 import { useUrlFilters } from "@/hooks/useUrlFilters";
 import { useUserTasks } from "@/hooks/useUserTasks";
 import NoResults from "@/redesignComponents/content/NoResults/NoResults";
 import ResponsiveTypography from "@/styles/ResponsiveTypography";
+import { trackTasksFiltersChanged, trackTasksOpened, trackTasksSearchUsed } from "@/utils/analytics/tasksAnalytics";
 import { getUserTaskSection, USER_TASK_SECTIONS } from "@/utils/userTasks";
 
 import TaskSection from "./components/TaskSection";
@@ -27,7 +30,7 @@ import {
 const TasksPage: FC = () => {
   const t = useT();
   const { tasks } = useUserTasks();
-  const { setQuery, debouncedQuery: query, inputKey } = useIndexUrlSearch();
+  const { query: searchInput, setQuery, debouncedQuery: query, inputKey } = useIndexUrlSearch();
   const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(TASKS_FILTER_URL_KEYS);
   const filters = useMemo(() => fromTasksUrlFilters(urlFilters), [urlFilters]);
   const gadmOptions = useGadmOptions({ level: 0 });
@@ -39,11 +42,48 @@ const TasksPage: FC = () => {
   const sectionLabels = getTaskSectionLabels(t);
   const isFiltered = query !== "" || !isEqual(filters, EMPTY_TASKS_FILTERS);
 
-  const applyFilters = useCallback(
-    (nextFilters: TasksFilters) => setUrlFilters(toTasksUrlFilters(nextFilters)),
-    [setUrlFilters]
+  const pendingCount = tasksBySection.pending?.length ?? 0;
+
+  const { search } = useLocation();
+  const isOpenTrackedRef = useRef(false);
+  useEffect(() => {
+    if (isOpenTrackedRef.current) return;
+    isOpenTrackedRef.current = true;
+    trackTasksOpened({ search, pendingCount });
+  }, [pendingCount, search]);
+
+  const { trackSearchQueryChanged, trackSearchSubmitted } = useSearchTracking(trackTasksSearchUsed, {
+    resultCount: visibleTasks.length,
+    loading: searchInput.trim() !== query
+  });
+  const changeQuery = useCallback(
+    (nextQuery: string) => {
+      setQuery(nextQuery);
+      trackSearchQueryChanged(nextQuery);
+    },
+    [setQuery, trackSearchQueryChanged]
   );
-  const clearFilters = useCallback(() => applyFilters(EMPTY_TASKS_FILTERS), [applyFilters]);
+  const submitQuery = useCallback(
+    (nextQuery: string) => {
+      setQuery(nextQuery);
+      trackSearchSubmitted(nextQuery);
+    },
+    [setQuery, trackSearchSubmitted]
+  );
+
+  const changeFilters = useCallback(
+    (nextFilters: TasksFilters, clearedAll: boolean) => {
+      const countries = filterOptions.countries.map(({ value }) => value);
+      trackTasksFiltersChanged({ previous: filters, next: nextFilters, clearedAll, countries });
+      setUrlFilters(toTasksUrlFilters(nextFilters));
+    },
+    [filterOptions.countries, filters, setUrlFilters]
+  );
+  const applyFilters = useCallback(
+    (nextFilters: TasksFilters, clearedAll = false) => changeFilters(nextFilters, clearedAll),
+    [changeFilters]
+  );
+  const clearFilters = useCallback(() => changeFilters(EMPTY_TASKS_FILTERS, true), [changeFilters]);
 
   return (
     <>
@@ -51,13 +91,14 @@ const TasksPage: FC = () => {
       <title>{t("Tasks")}</title>
       <TasksHeader
         key={inputKey}
-        pendingCount={tasksBySection.pending?.length ?? 0}
+        pendingCount={pendingCount}
         filters={filters}
         filterOptions={filterOptions}
         onApplyFilters={applyFilters}
         onClearFilters={clearFilters}
         initialQuery={query}
-        onQueryChange={setQuery}
+        onQueryChange={changeQuery}
+        onQuerySubmit={submitQuery}
       />
       <PageContent className="h-auto flex-1 gap-6 pt-0">
         {visibleTasks.length === 0 ? (

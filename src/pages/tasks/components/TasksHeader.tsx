@@ -16,11 +16,12 @@ type TasksHeaderProps = {
   pendingCount: number;
   filters: TasksFilters;
   filterOptions: TasksFilterOptions;
-  onApplyFilters: (filters: TasksFilters) => void;
+  onApplyFilters: (filters: TasksFilters, clearedAll?: boolean) => void;
   onClearFilters: () => void;
   /** The search term in effect when the page loads, shown in the search input. */
   initialQuery: string;
   onQueryChange: (query: string) => void;
+  onQuerySubmit: (query: string) => void;
 };
 
 const TasksHeader: FC<TasksHeaderProps> = ({
@@ -30,7 +31,8 @@ const TasksHeader: FC<TasksHeaderProps> = ({
   onApplyFilters,
   onClearFilters,
   initialQuery,
-  onQueryChange
+  onQueryChange,
+  onQuerySubmit
 }) => {
   const t = useT();
   const router = useRouter();
@@ -63,7 +65,7 @@ const TasksHeader: FC<TasksHeaderProps> = ({
         }
       />
       <ToolbarTable
-        className="!bg-theme-neutral-200 sticky top-11 z-10 !px-6 !pb-6 !pt-5 mobile:!mb-0"
+        className="sticky top-11 z-10 !bg-theme-neutral-200 !px-6 !pb-6 !pt-5 mobile:!mb-0"
         classNameContentLeft="w-full"
         classNameContentSearch="w-[15.25rem] max-w-full mobile:w-auto mobile:min-w-0 mobile:flex-1"
         search={{
@@ -74,7 +76,7 @@ const TasksHeader: FC<TasksHeaderProps> = ({
           count: pendingCount,
           label: pendingCount === 1 ? t("Task") : t("Tasks"),
           onQueryChange,
-          onSearchSubmit: onQueryChange
+          onSearchSubmit: onQuerySubmit
         }}
         selectedFilters={selectedFilters}
         showClearFilters={selectedFilters.length > 0}

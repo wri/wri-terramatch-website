@@ -83,6 +83,8 @@ export type WhatsNewEventName =
   | "whats_new_link_clicked"
   | "whats_new_modal_closed";
 
+export type TasksEventName = "activity_center_opened" | "task_action_clicked";
+
 export type Ga4EntityType = "project" | "site" | "nursery";
 
 /** Every parameter key sent by any GA4 event. Keep this list alphabetical. */
@@ -141,12 +143,14 @@ const GA4_PARAM_KEYS = [
   "open_mode",
   "outcome",
   "page_context",
+  "pending_count",
   "period_status",
   "polygon_count",
   "polygon_id",
   "polygon_source",
   "polygon_type",
   "previous_validation_result",
+  "project_id",
   "result_count",
   "search_scope",
   "section_name",
@@ -160,8 +164,12 @@ const GA4_PARAM_KEYS = [
   "sort_field",
   "source",
   "status",
+  "tab",
   "target_form_step_id",
   "target_section",
+  "task_category",
+  "task_id",
+  "task_state",
   "to_status",
   "tooltip_trigger",
   "user_role",
@@ -308,6 +316,10 @@ export const trackOnboardingCardEvent = (eventName: OnboardingCardEventName, par
 };
 
 export const trackReportsIndexEvent = (eventName: ReportsIndexEventName, params: Ga4EventParams): void => {
+  trackGa4Event(eventName, { user_role: getAnalyticsUserRole(), ...params });
+};
+
+export const trackTasksEvent = (eventName: TasksEventName, params: Ga4EventParams): void => {
   trackGa4Event(eventName, { user_role: getAnalyticsUserRole(), ...params });
 };
 

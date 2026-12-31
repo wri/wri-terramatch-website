@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import { storeLocale } from "@/context/locale.provider";
 import { stripLegacyLocale } from "@/router/legacyLocale";
 import { ROUTES } from "@/router/routes";
+import { recordVisitedPath } from "@/utils/analytics/visitHistory";
 
 /**
  * Rewrites URLs from before the app used react-router, before the router reads the location:
@@ -36,6 +37,8 @@ export const getAppRouter = () => {
   if (appRouter == null) {
     normalizeInitialUrl();
     appRouter = createBrowserRouter(ROUTES);
+    recordVisitedPath(appRouter.state.location.pathname);
+    appRouter.subscribe(({ location }) => recordVisitedPath(location.pathname));
   }
   return appRouter;
 };
