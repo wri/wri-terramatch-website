@@ -56,7 +56,7 @@ export const usePolygonReviewAnalytics = ({
     trackPolygonsIndexFiltersChanged({ previous, next: polygonFilters, clearedAll: source === "cleared_all" });
   }, [polygonFilters]);
 
-  const lastTrackedSearchRef = useRef<string | undefined>(undefined);
+  const lastTrackedSearchRef = useRef(search);
   useEffect(() => {
     if (search == null) {
       lastTrackedSearchRef.current = undefined;

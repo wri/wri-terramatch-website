@@ -17,7 +17,8 @@ type PolygonReviewToolbarProps = {
   polygonFilters: PolygonFilterState;
   activeFilterLabels: SelectedFilter[];
   search?: string;
-  searchResetKey: number;
+  searchQuery: string;
+  searchInputKey: number;
   isLocked: boolean;
   onSearchChange: (search: string) => void;
   onApplyFilters: (filters: PolygonFilterState) => void;
@@ -32,7 +33,8 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
   polygonFilters,
   activeFilterLabels,
   search,
-  searchResetKey,
+  searchQuery,
+  searchInputKey,
   isLocked,
   onSearchChange,
   onApplyFilters,
@@ -55,7 +57,8 @@ const PolygonReviewToolbar: FC<PolygonReviewToolbarProps> = ({
           placeholder: t("Search polygons"),
           options: [],
           displayResults: "none",
-          resetKey: searchResetKey,
+          resetKey: searchInputKey,
+          defaultValue: searchQuery,
           onQueryChange: onSearchChange,
           count: matchingPolygonCount,
           label:

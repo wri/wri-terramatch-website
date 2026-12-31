@@ -16,6 +16,7 @@ import {
   FacetOption,
   getFacetOptions,
   getFacetValue,
+  PickerFacet,
   PROJECT_CONTEXT_FACETS,
   ProjectContextEntry,
   ProjectContextFacet,
@@ -29,7 +30,7 @@ type ProjectContextPickerContentProps = {
   filterOptions: ProjectFilterOptionsDto | undefined;
   filters: ProjectContextFilters;
   selectedProject: ProjectMapEntryDto | null;
-  onFacetChange: (facet: ProjectContextFacet, values: string[]) => void;
+  onFacetChange: (facet: PickerFacet, values: string[]) => void;
   onSelectProject: (uuid: string, method: ProjectSelectionMethod) => void;
   onClear: () => void;
 };

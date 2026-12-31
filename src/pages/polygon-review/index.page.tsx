@@ -15,8 +15,10 @@ import { MapAreaProvider, useMapAreaContext } from "@/context/mapArea.provider";
 import { PolygonEditDrawerProvider } from "@/context/polygonEditDrawer.provider";
 import { openPolygonEditDrawerForSitePolygon } from "@/context/polygonEditDrawer.utils";
 import { setPolygonTableHoveredUuid, useSyncPolygonTableSelectionStore } from "@/context/polygonTableInteraction.store";
-import type { ProjectMapEntryDto, SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import type { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
+import { useIndexUrlSearch } from "@/hooks/useIndexViewState";
 import { useRetainedWhileReloading } from "@/hooks/useRetainedWhileReloading";
+import { useStableProps } from "@/hooks/useStableProps";
 import PageHeader from "@/redesignComponents/content/headers/PageHeaders/PageHeader";
 import TableSelectionHeader, {
   type TableSelectionHeaderLabels
@@ -55,10 +57,9 @@ import PolygonReviewSiteSync from "./components/PolygonReviewSiteSync";
 import PolygonReviewTableActions from "./components/PolygonReviewTableActions";
 import PolygonReviewToolbar from "./components/PolygonReviewToolbar";
 import ProjectContextPicker from "./components/ProjectContextPicker";
-import { useInitialPolygonReviewState } from "./hooks/useInitialPolygonReviewState";
 import { usePolygonReviewAnalytics } from "./hooks/usePolygonReviewAnalytics";
 import { usePolygonSelection } from "./hooks/usePolygonSelection";
-import { useProjectContextFilters } from "./hooks/useProjectContextFilters";
+import { ProjectContext, useProjectContext } from "./hooks/useProjectContext";
 import { useProjectPolygonBulkActions } from "./hooks/useProjectPolygonBulkActions";
 import { useProjectPolygonIssues } from "./hooks/useProjectPolygonIssues";
 import { PolygonMetricTotals, useProjectPolygonMetrics } from "./hooks/useProjectPolygonMetrics";
@@ -77,16 +78,15 @@ const clearTableHover = () => setPolygonTableHoveredUuid(null);
  * clearing that filter returns the page to its initial (unscoped) state.
  */
 type PolygonReviewIndexContentProps = {
-  selectedProject: ProjectMapEntryDto | null;
-  setSelectedProject: (project: ProjectMapEntryDto | null) => void;
+  projectContext: ProjectContext;
 };
 
-const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selectedProject, setSelectedProject }) => {
+const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ projectContext }) => {
+  const { selectedProject, filters, userSetFacets, setFacetValues, applyProject } = projectContext;
   const t = useT();
   const router = useRouter();
   const [isUserLoaded, { isAdmin }] = useMyUser();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const { filters, userSetFacets, setFacetValues, applyProjectFilters, clearFilters } = useProjectContextFilters();
   const projectQuery = useMemo(() => toProjectFilterQuery(filters), [filters]);
   const [, { data: mapIndex }] = useProjectMapIndex({ enabled: isAdmin, filter: projectQuery });
   const [, { data: filterOptions }] = useProjectFilterOptions({ enabled: isAdmin, filter: projectQuery });
@@ -94,16 +94,10 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const columns = useMemo(() => buildPolygonTableColumns(t, { showEntityColumns: true }), [t]);
 
-  const {
-    polygonFilters,
-    sitePolygonFilter,
-    activeFilterLabels,
-    setPolygonSearch,
-    setPolygonFilters,
-    handleClearPolygonFilters
-  } = useSitePolygonFilters({ t });
-  const [searchResetKey, setSearchResetKey] = useState(0);
-  const siteUuids = useMemo(() => polygonFilters.sites.map(({ value }) => value), [polygonFilters.sites]);
+  const { polygonFilters, sitePolygonFilter, activeFilterLabels, setPolygonFilters, handleClearPolygonFilters } =
+    useSitePolygonFilters({ t });
+  const { query: searchQuery, setQuery: setSearchQuery, inputKey: searchInputKey } = useIndexUrlSearch();
+  const siteUuids = useStableProps(polygonFilters.sites.map(({ value }) => value));
   const hasLevel2Filters = !isEmpty(sitePolygonFilter) || siteUuids.length > 0;
   const singleSiteUuid = siteUuids.length === 1 ? siteUuids[0] : undefined;
   const [, { data: singleSite }] = useFullSite({ id: singleSiteUuid ?? "", enabled: singleSiteUuid != null });
@@ -182,15 +176,17 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     selectedRows,
     selectAllCounts: isAllSelected ? { selected: selectedCount, approvable: approvableTotals?.count } : undefined
   });
-  const resetPolygonFilters = useCallback(
+  // Call right before clearing the polygon filters.
+  const markFilterReset = useCallback(
     (source: "cleared_all" | "silent") => {
-      if (polygonFilters !== EMPTY_POLYGON_FILTERS) markNextFilterChange(source);
-      handleClearPolygonFilters();
-      setSearchResetKey(current => current + 1);
+      if (!isEqual(polygonFilters, EMPTY_POLYGON_FILTERS)) markNextFilterChange(source);
     },
-    [handleClearPolygonFilters, markNextFilterChange, polygonFilters]
+    [markNextFilterChange, polygonFilters]
   );
-  const clearPolygonFilters = useCallback(() => resetPolygonFilters("cleared_all"), [resetPolygonFilters]);
+  const clearPolygonFilters = useCallback(() => {
+    markFilterReset("cleared_all");
+    handleClearPolygonFilters();
+  }, [handleClearPolygonFilters, markFilterReset]);
   const selectionHeaderLabels = useMemo<Partial<TableSelectionHeaderLabels>>(
     () => ({
       allSelected: total => t("All {total} polygons that match the filters are selected", { total }),
@@ -323,37 +319,6 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 
   const projects = useMemo(() => sortProjectsByName(mapIndex?.projects ?? []), [mapIndex]);
 
-  const applyProject = useCallback(
-    (project: ProjectMapEntryDto) => {
-      setSelectedProject(project);
-      applyProjectFilters(project);
-    },
-    [applyProjectFilters, setSelectedProject]
-  );
-
-  const { initialState, clearInitialStateQuery } = useInitialPolygonReviewState(isAdmin);
-  // Not a ref: it must change in the same render as the scope, or the effect below clears the query params at once.
-  const [hasAppliedInitialState, setHasAppliedInitialState] = useState(false);
-  useEffect(() => {
-    if (initialState == null || hasAppliedInitialState) return;
-    const initialProject = projects.find(({ uuid }) => uuid === initialState.projectUuid);
-    if (initialProject == null) return;
-
-    setHasAppliedInitialState(true);
-    applyProject(initialProject);
-    markNextFilterChange("silent");
-    setPolygonFilters(initialState.polygonFilters);
-  }, [applyProject, hasAppliedInitialState, initialState, markNextFilterChange, projects, setPolygonFilters]);
-
-  useEffect(() => {
-    if (initialState == null || !hasAppliedInitialState) return;
-
-    const initialSiteUuids = initialState.polygonFilters.sites.map(({ value }) => value);
-    if (selectedProjectUuid !== initialState.projectUuid || !isEqual(siteUuids, initialSiteUuids)) {
-      clearInitialStateQuery();
-    }
-  }, [clearInitialStateQuery, hasAppliedInitialState, initialState, selectedProjectUuid, siteUuids]);
-
   const openPicker = useCallback(() => setIsPickerOpen(true), []);
 
   const selectProject = useCallback(
@@ -361,9 +326,9 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
       const project = projects.find(project => project.uuid === uuid);
       if (project == null) return;
 
+      markFilterReset("silent");
       applyProject(project);
       setIsPickerOpen(false);
-      resetPolygonFilters("silent");
       trackPolygonProjectSelected({
         projectUuid: uuid,
         selectionMethod: method,
@@ -371,15 +336,14 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
         countryFacetUsed: userSetFacets.includes("country")
       });
     },
-    [applyProject, projects, resetPolygonFilters, userSetFacets]
+    [applyProject, markFilterReset, projects, userSetFacets]
   );
   const selectProjectFromMap = useCallback((uuid: string) => selectProject(uuid, "map"), [selectProject]);
 
   const clearProjectContext = useCallback(() => {
-    clearFilters();
-    setSelectedProject(null);
-    resetPolygonFilters("silent");
-  }, [clearFilters, resetPolygonFilters, setSelectedProject]);
+    markFilterReset("silent");
+    projectContext.clearProjectContext();
+  }, [markFilterReset, projectContext]);
 
   const { setPolygonData, resetSiteMapInteractionState, editPhotoDetailsMediaUuid, setEditPhotoDetailsMediaUuid } =
     useMapAreaContext();
@@ -486,9 +450,10 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
             polygonFilters={polygonFilters}
             activeFilterLabels={activeFilterLabels}
             search={sitePolygonFilter.search}
-            searchResetKey={searchResetKey}
+            searchQuery={searchQuery}
+            searchInputKey={searchInputKey}
             isLocked={polygonBulkActions.isTableLocked}
-            onSearchChange={setPolygonSearch}
+            onSearchChange={setSearchQuery}
             onApplyFilters={setPolygonFilters}
             onClearFilters={clearPolygonFilters}
           />
@@ -632,14 +597,15 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
 };
 
 const PolygonReviewIndexPage: FC = () => {
-  const [selectedProject, setSelectedProject] = useState<ProjectMapEntryDto | null>(null);
+  const [, { isAdmin }] = useMyUser();
+  const projectContext = useProjectContext(isAdmin);
 
   return (
     <MapAreaProvider>
-      <FrameworkProvider frameworkKey={selectedProject?.frameworkKey}>
+      <FrameworkProvider frameworkKey={projectContext.selectedProject?.frameworkKey}>
         <AnrMapOverlayProvider>
           <PolygonEditDrawerProvider>
-            <PolygonReviewIndexContent selectedProject={selectedProject} setSelectedProject={setSelectedProject} />
+            <PolygonReviewIndexContent projectContext={projectContext} />
           </PolygonEditDrawerProvider>
         </AnrMapOverlayProvider>
       </FrameworkProvider>

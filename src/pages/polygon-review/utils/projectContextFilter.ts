@@ -9,6 +9,10 @@ export type ProjectContextEntry = ProjectMapEntryDto & {
 
 export type ProjectContextFacet = (typeof PROJECT_CONTEXT_FACETS)[number];
 
+export const PICKER_FACETS = ["frameworkKey", "country", "organisation"] as const;
+
+export type PickerFacet = (typeof PICKER_FACETS)[number];
+
 export type ProjectContextFilters = Record<ProjectContextFacet, string[]>;
 
 export type FacetOption = { value: string; count: number };
@@ -58,6 +62,8 @@ export const toProjectFilterQuery = (filters: ProjectContextFilters) => {
     "organisationUuid[]": filters.organisation.length === 0 ? undefined : filters.organisation
   };
 };
+
+export const ALL_PROJECTS_QUERY = toProjectFilterQuery(EMPTY_PROJECT_CONTEXT_FILTERS);
 
 /**
  * Selected values stay visible as checked options even when the server no longer lists them (for example an
