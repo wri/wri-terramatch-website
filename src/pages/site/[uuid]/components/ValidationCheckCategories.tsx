@@ -44,12 +44,12 @@ const ValidationCheckCategories: FC<ValidationCheckCategoriesProps> = ({ items, 
       siteReportReconciliation: []
     };
 
-    items.forEach(item => {
-      const check = Object.values(VALIDATION_CHECKS).find(({ criteriaId }) => criteriaId === Number(item.id));
-      if (check == null) return;
+    Object.values(VALIDATION_CHECKS).forEach(({ criteriaId, category }) => {
+      const item = items.find(({ id }) => Number(id) === criteriaId);
+      if (item == null) return;
 
       const messages = getFormatedExtraInfo(item.extra_info, item.id);
-      checks[check.category].push({
+      checks[category].push({
         id: String(item.id),
         result: SEVERITY_RESULTS[getItemSeverity(item)],
         title: item.label,

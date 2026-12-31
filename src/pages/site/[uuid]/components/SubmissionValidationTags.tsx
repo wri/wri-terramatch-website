@@ -4,13 +4,18 @@ import { FC } from "react";
 
 import { SitePolygonLightDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
+import ActionStatusTag from "@/redesignComponents/actions/Tags/ActionStatusTag/ActionStatusTag";
 import MappedTag from "@/redesignComponents/actions/Tags/MappedTag/MappedTag";
 import ValidationTag from "@/redesignComponents/actions/Tags/ValidationTag/ValidationTag";
+import { WarningIcon } from "@/redesignComponents/foundations/Icons";
 import {
   mapSitePolygonStatusToMappedTagState,
   mapSiteValidationStatusToTagState
 } from "@/utils/mapStatusToTagStateEntity";
 import { previewSubmissionStatusAfterEdit } from "@/utils/polygonStatusPreview";
+
+import { usePolygonValidationCriteria } from "../hooks/usePolygonValidationCriteria";
+import { getItemSeverity } from "./Modals/validationCriteria";
 
 export type SubmissionValidationTagsProps = {
   polygon?: SitePolygonLightDto;
@@ -23,6 +28,8 @@ const SubmissionValidationTags: FC<SubmissionValidationTagsProps> = ({
 }) => {
   const t = useT();
   const isAdmin = useIsAdmin();
+  const { items } = usePolygonValidationCriteria(polygon?.polygonUuid, polygon?.validationStatus);
+  const reviewCount = items.filter(item => getItemSeverity(item) === "warning").length;
   const submissionStatus = previewSubmissionStatusAfterEdit(
     polygon?.status ?? null,
     treatValidationAsNotStarted,
@@ -44,7 +51,15 @@ const SubmissionValidationTags: FC<SubmissionValidationTagsProps> = ({
         <Text textStyle="200" color="neutral.800">
           {t("Validation:")}
         </Text>
-        <ValidationTag status={validationTagStatus} />
+        {validationTagStatus === "partially-passed" ? (
+          <ActionStatusTag
+            state="attention"
+            icon={<WarningIcon boxSize={3} color="warning.500" aria-hidden="true" />}
+            label={reviewCount > 0 ? t("Needs review · {count}", { count: reviewCount }) : t("Needs review")}
+          />
+        ) : (
+          <ValidationTag status={validationTagStatus} />
+        )}
       </Flex>
     </Flex>
   );
