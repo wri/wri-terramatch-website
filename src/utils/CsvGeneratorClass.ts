@@ -4,7 +4,14 @@ export class CSVGenerator {
   private csvRows: string[] = [];
 
   pushRow(cells: (string | number | undefined)[]) {
-    this.csvRows.push(cells.map(cell => (!cell ? "" : `"${cell}"`)).join(","));
+    this.csvRows.push(
+      cells
+        .map(cell => {
+          if (cell == null || cell === "" || cell === 0 || Number.isNaN(cell)) return "";
+          return `"${String(cell).replaceAll('"', '""')}"`;
+        })
+        .join(",")
+    );
   }
 
   getCSVText() {
