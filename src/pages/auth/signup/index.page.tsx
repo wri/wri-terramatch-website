@@ -6,6 +6,7 @@ import * as yup from "yup";
 
 import { usePasswordStrength } from "@/components/extensive/PasswordStrength/hooks/usePasswordStrength";
 import { useUserCreation } from "@/connections/User";
+import { SIGNUP_CONFIRM_EMAIL_KEY } from "@/constants/confirmEmailStorage";
 import { useRequestComplete } from "@/hooks/useConnectionUpdate";
 import { useRouter } from "@/router/useRouter";
 
@@ -52,7 +53,8 @@ const SignUpPage = ({
     useCallback(
       failure => {
         if (failure == null) {
-          return router.push(`/auth/signup/confirm?email=${encodeURIComponent(newUser?.emailAddress ?? "")}`);
+          sessionStorage.setItem(SIGNUP_CONFIRM_EMAIL_KEY, newUser?.emailAddress ?? "");
+          return router.push("/auth/signup/confirm");
         } else {
           let message: string;
           if (failure.statusCode == 422 && failure.message == "User already exists") {

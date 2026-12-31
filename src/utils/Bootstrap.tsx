@@ -82,12 +82,12 @@ const useRedirect = () => {
         matcher.startsWith("/auth")?.allow();
         // The landing page keeps its query string, so GA4 still reads the UTM params.
         matcher.when(router.pathname === "/")?.allow();
-        // Admin reset password links carry a token or an email address, which must not end up in the login link.
+        // Admin reset password links carry a token, which must not end up in the login link.
         matcher.startsWith("/admin/auth")?.redirect(LOGIN_PATH);
         matcher.redirect(loginPath(router.asPath));
       });
 
-      matcher.when(user!.emailAddressVerifiedAt == null)?.ensure(`/auth/signup/confirm?email=${user!.emailAddress}`);
+      matcher.when(user!.emailAddressVerifiedAt == null)?.ensure("/auth/signup/confirm");
 
       // If they were already on dashboard, they were caught by the dashboard allow() at the top.
       matcher.when(isFunderOrGovernment)?.redirect("/dashboard/learn-more?tab=about-us");
