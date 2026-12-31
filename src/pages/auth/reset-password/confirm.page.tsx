@@ -7,8 +7,8 @@ import Icon, { IconNames } from "@/components/extensive/Icon/Icon";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
 import { sendRequestPasswordReset, useRequestPassword } from "@/connections/ResetPassword";
+import { PASSWORD_RESET_CONFIRM_EMAIL_KEY } from "@/constants/confirmEmailStorage";
 import { useOnMount } from "@/hooks/useOnMount";
-import { useQueryString } from "@/hooks/useQueryString";
 import { useValueChanged } from "@/hooks/useValueChanged";
 import { useRouter } from "@/router/useRouter";
 
@@ -18,7 +18,7 @@ const SignupConfirmPage = () => {
   const router = useRouter();
   const isAdmin = router.asPath.includes("/admin");
   const baseAuthPath = isAdmin ? "/admin/auth" : "/auth";
-  const email = useQueryString().email as string;
+  const email = sessionStorage.getItem(PASSWORD_RESET_CONFIRM_EMAIL_KEY);
 
   useOnMount(() => {
     if (email == null) router.push(`${baseAuthPath}/reset-password`);
@@ -32,6 +32,8 @@ const SignupConfirmPage = () => {
       timer.start();
     }
   });
+
+  if (email == null) return null;
 
   const handleResend = async () =>
     sendRequestPasswordReset(email, window.location.origin + `${baseAuthPath}/reset-password`);

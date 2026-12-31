@@ -7,17 +7,19 @@ import Confirmation from "@/components/extensive/Confirmation/Confirmation";
 import { IconNames } from "@/components/extensive/Icon/Icon";
 import BackgroundLayout from "@/components/generic/Layout/BackgroundLayout";
 import ContentLayout from "@/components/generic/Layout/ContentLayout";
+import { useMyUser } from "@/connections/User";
 import { useResendVerification } from "@/connections/VerificationUser";
+import { SIGNUP_CONFIRM_EMAIL_KEY } from "@/constants/confirmEmailStorage";
 import { zendeskSupportLink } from "@/constants/links";
 import { useOnMount } from "@/hooks/useOnMount";
-import { useQueryString } from "@/hooks/useQueryString";
 import { useRouter } from "@/router/useRouter";
 
 const SignupConfirmPage = () => {
   const t = useT();
   const timer = useTimer({ initialTime: 30, timerType: "DECREMENTAL", autostart: true, endTime: 0 });
   const router = useRouter();
-  const email = useQueryString().email as string;
+  const [, { user }] = useMyUser();
+  const email = user?.emailAddress ?? sessionStorage.getItem(SIGNUP_CONFIRM_EMAIL_KEY);
 
   const { create, isCreating } = useResendVerification({}, () => {
     timer.reset();
@@ -28,13 +30,15 @@ const SignupConfirmPage = () => {
     if (email == null) router.push("/auth/signup");
   });
 
+  if (email == null) return null;
+
   const handleResend = () =>
     create({
       emailAddress: email,
       callbackUrl: window.location.origin + "/auth/verify/email/"
     });
 
-  return email == null ? null : (
+  return (
     <BackgroundLayout>
       <ContentLayout>
         <Confirmation icon={IconNames.MAIL_SENT} title={t("Confirm your email address")}>
