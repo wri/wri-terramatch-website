@@ -3,6 +3,8 @@ import { FC, MouseEventHandler, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 
 interface IconButtonProps {
+  "aria-controls"?: string;
+  "aria-expanded"?: boolean;
   "aria-label"?: string;
   className?: string;
   disabled?: boolean;
@@ -27,7 +29,7 @@ const IconButton: FC<IconButtonProps> = ({
       disabled={disabled}
       onClick={onClick}
       {...props}
-      className={twMerge("h-6 w-6 rounded-sm hover:bg-theme-primary-500/20 active:bg-theme-primary-500/40", className)}
+      className={twMerge("hover:bg-theme-primary-500/20 active:bg-theme-primary-500/40 h-6 w-6 rounded-sm", className)}
     />
   );
 };

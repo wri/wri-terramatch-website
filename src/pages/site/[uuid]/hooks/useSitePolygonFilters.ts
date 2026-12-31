@@ -3,6 +3,7 @@ import { SetStateAction, useCallback, useEffect, useMemo, useState } from "react
 import { useRestorationPracticeLabels } from "@/hooks/translation/useRestorationPracticeLabels";
 import { useSubmissionStatusLabels } from "@/hooks/translation/useSubmissionStatusLabels";
 import { useTargetLandUseLabels } from "@/hooks/translation/useTargetLandUseLabels";
+import { useValidationCheckLabels } from "@/hooks/translation/useValidationCheckLabels";
 import { useValidationStatusLabels } from "@/hooks/translation/useValidationStatusLabels";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { toUrlValue, useUrlFilters } from "@/hooks/useUrlFilters";
@@ -30,6 +31,7 @@ export const useSitePolygonFilters = ({ t, inUrl = false }: UseSitePolygonFilter
   const validationStatusLabels = useValidationStatusLabels();
   const restorationPracticeLabels = useRestorationPracticeLabels();
   const targetLandUseLabels = useTargetLandUseLabels();
+  const validationCheckLabels = useValidationCheckLabels();
   const [localSearch, setLocalSearch] = useState("");
   const [localFilters, setLocalFilters] = useState<PolygonFilterState>(EMPTY_POLYGON_FILTERS);
   const { filters: urlFilters, setFilters: setUrlFilters } = useUrlFilters(POLYGON_FILTER_URL_KEYS);
@@ -164,6 +166,15 @@ export const useSitePolygonFilters = ({ t, inUrl = false }: UseSitePolygonFilter
         category: t("Submission Cycle")
       });
     }
+    for (const issue of polygonFilters.issues) {
+      labels.push({
+        label: [validationCheckLabels[issue]],
+        onRemove: () => {
+          setPolygonFilters(current => ({ ...current, issues: current.issues.filter(value => value !== issue) }));
+        },
+        category: t("Issues")
+      });
+    }
     if (polygonFilters.hasOverlap) {
       labels.push({
         label: t("Overlaps"),
@@ -188,6 +199,7 @@ export const useSitePolygonFilters = ({ t, inUrl = false }: UseSitePolygonFilter
     submissionStatusLabels,
     t,
     targetLandUseLabels,
+    validationCheckLabels,
     validationStatusLabels
   ]);
 

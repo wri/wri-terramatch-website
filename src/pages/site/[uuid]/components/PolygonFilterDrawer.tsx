@@ -11,6 +11,7 @@ import { useSubmissionStatusLabels } from "@/hooks/translation/useSubmissionStat
 import { useSubmissionStatusOptions } from "@/hooks/translation/useSubmissionStatusOptions";
 import { useTargetLandUseLabels } from "@/hooks/translation/useTargetLandUseLabels";
 import { useTargetLandUseOptions } from "@/hooks/translation/useTargetLandUseOptions";
+import { useValidationCheckLabels } from "@/hooks/translation/useValidationCheckLabels";
 import { useValidationStatusLabels } from "@/hooks/translation/useValidationStatusLabels";
 import { useValidationStatusOptions } from "@/hooks/translation/useValidationStatusOptions";
 import SiteFilterCombobox from "@/pages/polygon-review/components/SiteFilterCombobox";
@@ -25,6 +26,7 @@ import SelectInput from "@/redesignComponents/Forms/Inputs/SelectInput";
 
 import { usePolygonFilterFacetCounts } from "../hooks/usePolygonFilterFacetCounts";
 import HectaresFilterCard from "./HectaresFilterCard";
+import IssuesFilterCard, { IssuesFilterValue } from "./IssuesFilterCard";
 import {
   CalcAreaBounds,
   CalcAreaRange,
@@ -95,6 +97,7 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
   const validationStatusLabels = useValidationStatusLabels();
   const restorationPracticeLabels = useRestorationPracticeLabels();
   const targetLandUseLabels = useTargetLandUseLabels();
+  const validationCheckLabels = useValidationCheckLabels();
   const [draftFilters, setDraftFilters] = useState<PolygonFilterState>(filters);
 
   useEffect(() => {
@@ -148,6 +151,9 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
     for (const cycle of draftFilters.submissionCycle) {
       tags.push({ id: `submissionCycle:${cycle}`, label: SUBMISSION_CYCLE_LABELS[cycle] });
     }
+    for (const issue of draftFilters.issues) {
+      tags.push({ id: `issues:${issue}`, label: validationCheckLabels[issue] });
+    }
     if (draftFilters.hasOverlap) {
       tags.push({ id: "hasOverlap", label: t("Overlaps") });
     }
@@ -159,7 +165,15 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
     }
 
     return tags;
-  }, [draftFilters, restorationPracticeLabels, submissionStatusLabels, t, targetLandUseLabels, validationStatusLabels]);
+  }, [
+    draftFilters,
+    restorationPracticeLabels,
+    submissionStatusLabels,
+    t,
+    targetLandUseLabels,
+    validationCheckLabels,
+    validationStatusLabels
+  ]);
 
   const removeFilter = (id: string) => {
     const [category, value] = id.split(":");
@@ -181,6 +195,8 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
           return { ...current, plantStartTo: "" };
         case "calcArea":
           return { ...current, calcAreaMin: null, calcAreaMax: null };
+        case "issues":
+          return { ...current, issues: current.issues.filter(s => s !== value) };
         case "hasOverlap":
           return { ...current, hasOverlap: false };
         case "hasDisturbance":
@@ -235,12 +251,8 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
     }));
   };
 
-  const handleOverlapChange = (_name: string, checked: boolean) => {
-    setDraftFilters(current => ({ ...current, hasOverlap: checked }));
-  };
-
-  const handleDisturbanceChange = (_name: string, checked: boolean) => {
-    setDraftFilters(current => ({ ...current, hasDisturbance: checked }));
+  const handleIssuesChange = (value: Partial<IssuesFilterValue>) => {
+    setDraftFilters(current => ({ ...current, ...value }));
   };
 
   const handleShowDeletedChange = (_name: string, showDeleted: boolean) => {
@@ -312,6 +324,11 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   multiple
                 />
               </FilterCard>
+              <IssuesFilterCard
+                value={draftFilters}
+                disabled={draftFilters.showDeleted}
+                onChange={handleIssuesChange}
+              />
               <FilterCard label={t("Plant Start Date")}>
                 <DateRangeInput
                   size="small"
@@ -361,24 +378,6 @@ const PolygonFilterDrawer: FC<PolygonFilterDrawerProps> = ({
                   onChange={handleSubmissionCycleChange}
                   multiple
                 />
-              </FilterCard>
-              <FilterCard label={t("Issues")}>
-                <Switch
-                  name="overlap"
-                  checked={draftFilters.hasOverlap}
-                  disabled={draftFilters.showDeleted}
-                  onChange={handleOverlapChange}
-                >
-                  {t("Show Overlaps")}
-                </Switch>
-                <Switch
-                  name="disturbance"
-                  checked={draftFilters.hasDisturbance}
-                  disabled={draftFilters.showDeleted}
-                  onChange={handleDisturbanceChange}
-                >
-                  {t("Show Disturbances")}
-                </Switch>
               </FilterCard>
               {isAdminReview && (
                 <FilterCard label={t("Deleted Polygons")}>

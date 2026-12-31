@@ -1,5 +1,6 @@
 import { restorationStrategyType, targetLandUseType } from "@/constants/polygons";
 import { type PolygonStatus, POLYGON_STATUSES } from "@/constants/polygonStatuses";
+import { type ValidationCheckKey, VALIDATION_CHECK_KEYS } from "@/constants/validationChecks";
 import { SitePolygonsIndexQueryParams } from "@/generated/v3/researchService/researchServiceComponents";
 import type { SitePolygonSummaryDto } from "@/generated/v3/researchService/researchServiceSchemas";
 import { toUrlValue, UrlFilters } from "@/hooks/useUrlFilters";
@@ -32,6 +33,12 @@ export const POLYGON_VALIDATION_STATUSES = ["not_checked", "failed", "partial", 
 
 export type PolygonValidationStatus = (typeof POLYGON_VALIDATION_STATUSES)[number];
 
+export type PolygonIssue = Exclude<ValidationCheckKey, "overlap">;
+
+export const POLYGON_ISSUE_OPTIONS = VALIDATION_CHECK_KEYS.filter(
+  (check): check is PolygonIssue => check !== "overlap"
+);
+
 export type SiteFilterOption = { label: string; value: string };
 
 export const toSiteFilterOption = ({ uuid, name }: { uuid: string; name: string | null }): SiteFilterOption => ({
@@ -50,6 +57,7 @@ export type PolygonFilterState = {
   practice: restorationStrategyType[];
   targetSys: targetLandUseType[];
   submissionCycle: SubmissionCycleOption[];
+  issues: PolygonIssue[];
   hasOverlap: boolean;
   hasDisturbance: boolean;
   showDeleted: boolean;
@@ -66,6 +74,7 @@ export const EMPTY_POLYGON_FILTERS: PolygonFilterState = {
   practice: [],
   targetSys: [],
   submissionCycle: [],
+  issues: [],
   hasOverlap: false,
   hasDisturbance: false,
   showDeleted: false
@@ -111,6 +120,7 @@ export const toSitePolygonFilter = (filters: PolygonFilterState, search: string)
   if (filters.practice.length > 0) filter.practice = filters.practice;
   if (filters.targetSys.length > 0) filter.targetSys = filters.targetSys;
   if (filters.submissionCycle.length > 0) filter.submissionCycle = filters.submissionCycle;
+  // TODO (TM-4442): send `filters.issues` when the API can filter polygons by check.
   if (filters.hasOverlap) filter.hasOverlap = true;
   if (filters.hasDisturbance) filter.hasDisturbance = true;
   return filter as Partial<SitePolygonsIndexQueryParams>;
@@ -174,6 +184,7 @@ export const POLYGON_FILTER_URL_KEYS = [
   "practice",
   "targetSys",
   "submissionCycle",
+  "issues",
   "hasOverlap",
   "hasDisturbance",
   "showDeleted"
@@ -205,6 +216,7 @@ export const fromPolygonFilterUrl = (url: PolygonFilterUrlFilters) => ({
     practice: allowedValues(RESTORATION_PRACTICE_VALUES, url.practice),
     targetSys: allowedValues(TARGET_LAND_USE_VALUES, url.targetSys),
     submissionCycle: allowedValues(SUBMISSION_CYCLE_OPTIONS, url.submissionCycle),
+    issues: allowedValues(POLYGON_ISSUE_OPTIONS, url.issues),
     hasOverlap: url.hasOverlap[0] === URL_FLAG,
     hasDisturbance: url.hasDisturbance[0] === URL_FLAG,
     showDeleted: url.showDeleted[0] === URL_FLAG
@@ -221,6 +233,7 @@ export const toPolygonFilterUrl = (filters: PolygonFilterState): Omit<PolygonFil
   practice: filters.practice,
   targetSys: filters.targetSys,
   submissionCycle: filters.submissionCycle,
+  issues: filters.issues,
   hasOverlap: filters.hasOverlap ? [URL_FLAG] : [],
   hasDisturbance: filters.hasDisturbance ? [URL_FLAG] : [],
   showDeleted: filters.showDeleted ? [URL_FLAG] : []
