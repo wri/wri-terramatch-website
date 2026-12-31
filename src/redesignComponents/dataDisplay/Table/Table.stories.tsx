@@ -171,32 +171,19 @@ const SELECTION_HEADER_PAGE_SIZE = 10;
 
 /**
  * Uses the shared select-all pieces (`useTableSelectAll` + `TableSelectionHeader`), like the Polygon Review table:
- * the header checkbox selects the page, "Select all" selects every row across pages, and unticking a row in that
- * state adds it to the exclusions. The "Sort by" menu replaces the sort buttons that the header covers.
+ * the header checkbox ticks or unticks the page, "Select all" selects every row across pages, and in that state
+ * unticking a row adds it to the exclusions and the header checkbox clears the selection. The "Sort by" menu replaces
+ * the sort buttons that the header covers.
  */
 const SelectionHeaderDemo = () => {
   const [currentPage, setCurrentPage] = useState(1);
-  const { selectedRows, selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } = useTableSelection(
-    true,
-    defaultData
-  );
   const pageRows = useMemo(
     () => defaultData.slice((currentPage - 1) * SELECTION_HEADER_PAGE_SIZE, currentPage * SELECTION_HEADER_PAGE_SIZE),
     [currentPage]
   );
-  const {
-    selectedCount,
-    selectionHeaderProps,
-    handleRowSelected: handleSelectAllAwareRowSelected,
-    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
-  } = useTableSelectAll<StoryRowData>({
-    pageRows,
-    totalCount: defaultData.length,
-    selectedRowIds,
-    setSelectedRowIds,
-    onRowSelected: handleRowSelected,
-    onAllItemsSelected
-  });
+  const { selectedRowIds, selectedCount, selectionHeaderProps, handleRowSelected, handleAllItemsSelected } =
+    useTableSelectAll<StoryRowData>({ pageRows, totalCount: defaultData.length });
+  const selectedRows = useMemo(() => defaultData.filter(({ id }) => selectedRowIds.has(id)), [selectedRowIds]);
 
   return (
     <Table<StoryRowData>
@@ -204,8 +191,8 @@ const SelectionHeaderDemo = () => {
       columns={selectionHeaderColumns}
       selectable
       selectedRows={selectedRows}
-      onRowSelected={handleSelectAllAwareRowSelected}
-      onAllItemsSelected={handleSelectAllAwareAllItemsSelected}
+      onRowSelected={handleRowSelected}
+      onAllItemsSelected={handleAllItemsSelected}
       renderDataCell={defaultRenderDataCell}
       pageSize={SELECTION_HEADER_PAGE_SIZE}
       currentPage={currentPage}

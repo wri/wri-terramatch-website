@@ -294,15 +294,13 @@ const MapContainerInner: FC<MapContainerInnerProps> = ({
 
   const context = useSitePolygonData();
   const contextMapArea = useMapAreaContext();
-  const dashboardContextFromHook = useDashboardContext();
-  const { setFilters, dashboardCountries } = dashboardContextFromHook ?? {};
+  const { openProject } = useDashboardContext();
 
   const resolvedDashboardContext: DashboardPopupContext | undefined =
     dashboardMode != null
       ? {
           dashboardMode,
-          setFilters: dashboardContext?.setFilters ?? setFilters,
-          dashboardCountries: dashboardContext?.dashboardCountries ?? dashboardCountries
+          openProject: dashboardContext?.openProject ?? openProject
         }
       : undefined;
 

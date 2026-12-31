@@ -23,7 +23,6 @@ import TableSelectionHeader, {
 } from "@/redesignComponents/dataDisplay/Table/components/TableSelectionHeader";
 import Table from "@/redesignComponents/dataDisplay/Table/Table";
 import { useTableSelectAll } from "@/redesignComponents/dataDisplay/Table/useTableSelectAll";
-import { useTableSelection } from "@/redesignComponents/dataDisplay/Table/useTableSelection";
 import { PolygonsIcon } from "@/redesignComponents/foundations/Icons";
 import Layout from "@/redesignComponents/Layout/Layout";
 import ToolbarObject from "@/redesignComponents/navigation/Toolbar/ToolbarObject";
@@ -144,23 +143,18 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
     [pagePolygons, t]
   );
 
-  const { selectedRowIds, setSelectedRowIds, handleRowSelected, onAllItemsSelected } =
-    useTableSelection<PolygonTableRow>(true, polygonRows);
   const {
     isAllSelected,
+    selectedRowIds,
     excludedRowIds,
     selectedCount,
     selectionHeaderProps,
     replaceSelection,
-    handleRowSelected: handleSelectAllAwareRowSelected,
-    handleAllItemsSelected: handleSelectAllAwareAllItemsSelected
+    handleRowSelected,
+    handleAllItemsSelected
   } = useTableSelectAll<PolygonTableRow>({
     pageRows: polygonRows,
-    totalCount: matchingPolygonCount ?? 0,
-    selectedRowIds,
-    setSelectedRowIds,
-    onRowSelected: handleRowSelected,
-    onAllItemsSelected
+    totalCount: matchingPolygonCount ?? 0
   });
   const { selectionPolygons, selectedRows, isSelectionLoading } = useSelectedProjectPolygons({
     projectUuid: selectedProjectUuid,
@@ -208,16 +202,16 @@ const PolygonReviewIndexContent: FC<PolygonReviewIndexContentProps> = ({ selecte
   const handleTrackedRowSelected = useCallback<typeof handleRowSelected>(
     (row, checked) => {
       markUserSelection();
-      handleSelectAllAwareRowSelected(row, checked);
+      handleRowSelected(row, checked);
     },
-    [handleSelectAllAwareRowSelected, markUserSelection]
+    [handleRowSelected, markUserSelection]
   );
-  const handleTrackedAllItemsSelected = useCallback<typeof onAllItemsSelected>(
+  const handleTrackedAllItemsSelected = useCallback<typeof handleAllItemsSelected>(
     (checked, dataByPage) => {
       markUserSelection();
-      handleSelectAllAwareAllItemsSelected(checked, dataByPage);
+      handleAllItemsSelected(checked, dataByPage);
     },
-    [handleSelectAllAwareAllItemsSelected, markUserSelection]
+    [handleAllItemsSelected, markUserSelection]
   );
   const { onSelectAll, onUndo } = selectionHeaderProps;
   const handleTrackedSelectAll = useCallback(() => {
