@@ -411,6 +411,7 @@ export type TaskLightDto = {
    */
   lightResource: boolean;
   uuid: string;
+  projectUuid: string;
   projectName: string;
   organisationName: string;
   frameworkKey: string;
@@ -423,6 +424,10 @@ export type TaskLightDto = {
    * @format date-time
    */
   updatedAt: string;
+  /**
+   * The number of project, site and nursery reports in this task that need action from the project developer: due, draft or information required, or approved with an information required change request.
+   */
+  needsActionCount: number;
 };
 
 export type ProjectReportLightDto = {
@@ -689,6 +694,7 @@ export type TaskFullDto = {
    */
   lightResource: boolean;
   uuid: string;
+  projectUuid: string;
   projectName: string;
   organisationName: string;
   frameworkKey: string;
@@ -701,6 +707,10 @@ export type TaskFullDto = {
    * @format date-time
    */
   updatedAt: string;
+  /**
+   * The number of project, site and nursery reports in this task that need action from the project developer: due, draft or information required, or approved with an information required change request.
+   */
+  needsActionCount: number;
   treesPlantedCount: number;
 };
 
